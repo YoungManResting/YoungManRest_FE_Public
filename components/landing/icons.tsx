@@ -19,58 +19,11 @@ function Svg({ children, ...props }: IconProps) {
   );
 }
 
-/* ---------------- macOS menu bar ---------------- */
-
-export function AppleIcon(props: IconProps) {
-  return (
-    <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" {...props}>
-      <path d="M16.36 12.68c.02 2.5 2.19 3.33 2.22 3.34-.02.06-.35 1.2-1.15 2.37-.7 1.02-1.42 2.03-2.56 2.05-1.12.02-1.48-.66-2.76-.66-1.28 0-1.68.64-2.74.68-1.1.04-1.94-1.1-2.64-2.11-1.53-2.22-2.7-6.27-1.13-9 .78-1.36 2.17-2.22 3.68-2.24 1.08-.02 2.1.73 2.76.73.66 0 1.9-.9 3.2-.77.55.02 2.09.2 3.08 1.5-.08.05-1.84 1.07-1.82 3.2M14.3 4.4c.58-.7.98-1.68.87-2.65-.85.03-1.88.57-2.49 1.27-.54.62-1.01 1.62-.88 2.57.95.08 1.9-.48 2.5-1.19" />
-    </svg>
-  );
-}
-
-export function WifiIcon(props: IconProps) {
-  return (
-    <Svg {...props}>
-      <path d="M2.5 8.5a13.5 13.5 0 0 1 19 0M5.8 12a9 9 0 0 1 12.4 0M9 15.4a4.5 4.5 0 0 1 6 0" />
-      <circle cx="12" cy="18.8" r=".9" fill="currentColor" stroke="none" />
-    </Svg>
-  );
-}
-
-export function BatteryIcon(props: IconProps) {
-  return (
-    <Svg {...props}>
-      <rect x="2" y="8" width="17" height="8" rx="2.4" />
-      <path d="M21 11v2" />
-      <rect
-        x="3.6"
-        y="9.6"
-        width="11"
-        height="4.8"
-        rx="1.2"
-        fill="currentColor"
-        stroke="none"
-      />
-    </Svg>
-  );
-}
-
 export function SearchIcon(props: IconProps) {
   return (
     <Svg {...props}>
       <circle cx="11" cy="11" r="6.5" />
       <path d="m16 16 4.5 4.5" />
-    </Svg>
-  );
-}
-
-export function ControlCenterIcon(props: IconProps) {
-  return (
-    <Svg {...props}>
-      <path d="M4 8h16M4 16h16" />
-      <circle cx="9" cy="8" r="2" fill="currentColor" stroke="none" />
-      <circle cx="15" cy="16" r="2" fill="currentColor" stroke="none" />
     </Svg>
   );
 }
