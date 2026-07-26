@@ -11,12 +11,7 @@ type MenuItem = {
 };
 
 const MENUS: MenuItem[] = [
-  { label: "쉬었음", href: "/" },
-  { label: "파일" },
-  { label: "편집" },
   { label: "스터디", href: "/study" },
-  { label: "일정" },
-  { label: "창" },
   { label: "도움말" },
 ];
 
@@ -46,12 +41,24 @@ export function SiteHeader() {
 
   return (
     <header className="sticky top-0 z-40 border-b border-white/5 bg-black/25 backdrop-blur-xl">
-      <div className="mx-auto flex h-8 max-w-[1600px] items-center gap-1 px-3 text-[12.5px] text-white/80">
-        <nav aria-label="메뉴 바" className="hidden items-center gap-1 sm:flex">
-          {MENUS.map((item, i) => {
+      <div className="grid h-8 grid-cols-[1fr_auto_1fr] items-center px-4 text-[12.5px] text-white/80">
+        {/* 1. 로고 — 좌측 고정 */}
+        <Link
+          href="/"
+          className="justify-self-start rounded px-1 font-semibold text-white transition-colors hover:bg-white/10"
+        >
+          쉬었음<span className="font-normal text-white/40">.com</span>
+        </Link>
+
+        {/* 2. 메뉴 — 가운데 */}
+        <nav
+          aria-label="메뉴 바"
+          className="hidden items-center gap-1 justify-self-center sm:flex"
+        >
+          {MENUS.map((item) => {
             const active = item.href ? isActive(pathname, item.href) : false;
             const className = `rounded px-2 py-0.5 transition-colors hover:bg-white/10 ${
-              i === 0 || active ? "font-semibold text-white" : ""
+              active ? "font-semibold text-white" : ""
             }`;
 
             return item.href ? (
@@ -70,13 +77,11 @@ export function SiteHeader() {
             );
           })}
         </nav>
-        <Link href="/" className="font-semibold text-white sm:hidden">
-          쉬었음
-        </Link>
 
+        {/* 3. 시계 — 우측 고정 */}
         <span
           suppressHydrationWarning
-          className="ml-auto text-right tabular-nums text-white/90"
+          className="col-start-3 justify-self-end tabular-nums text-white/90"
         >
           {clock ?? "7월 26일 (일) 오후 9:41"}
         </span>

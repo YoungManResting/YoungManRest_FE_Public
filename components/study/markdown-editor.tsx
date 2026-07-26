@@ -70,7 +70,6 @@ export function MarkdownEditor({
               language="markdown"
               onChange={onChange}
               onCursorChange={onCursorChange}
-              minimap={false}
               label={`${fileName} 마크다운 편집기`}
             />
           </div>

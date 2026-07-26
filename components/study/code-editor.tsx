@@ -11,36 +11,17 @@ export type CursorPosition = { line: number; column: number };
 const TEXT = "font-mono text-[12.5px] leading-[1.7]";
 const PAD = "px-4 py-3";
 
-function Minimap({ lines }: { lines: string[] }) {
-  return (
-    <div
-      aria-hidden="true"
-      className="hidden w-[56px] shrink-0 flex-col gap-[3px] overflow-hidden border-l border-code-border/70 bg-code-bg px-2 py-3 xl:flex"
-    >
-      {lines.slice(0, 90).map((line, i) => (
-        <span
-          key={i}
-          className="h-[2px] shrink-0 rounded-full bg-code-fg/25"
-          style={{ width: `${Math.min(100, line.trim().length * 1.6)}%` }}
-        />
-      ))}
-    </div>
-  );
-}
-
 export function CodeEditor({
   value,
   language,
   onChange,
   onCursorChange,
-  minimap = true,
   label,
 }: {
   value: string;
   language: Language;
   onChange: (next: string) => void;
   onCursorChange?: (position: CursorPosition) => void;
-  minimap?: boolean;
   label: string;
 }) {
   const textareaRef = useRef<HTMLTextAreaElement>(null);
@@ -135,8 +116,6 @@ export function CodeEditor({
           className={`thin-scroll absolute inset-0 size-full resize-none whitespace-pre bg-transparent text-transparent caret-white outline-none selection:bg-accent/40 ${TEXT} ${PAD}`}
         />
       </div>
-
-      {minimap && <Minimap lines={lines} />}
     </div>
   );
 }
