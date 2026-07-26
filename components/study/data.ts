@@ -2,7 +2,6 @@
 
 export type FileKind = "java" | "py" | "md";
 export type Language = "java" | "python" | "markdown";
-
 export type WorkspaceFile = {
   id: string;
   name: string;
@@ -13,12 +12,6 @@ export type WorkspaceFile = {
   /** Source control state, like VS Code's explorer decorations. */
   status?: "M" | "U";
   content: string;
-};
-
-export const KIND_META: Record<FileKind, { label: string; color: string }> = {
-  java: { label: "JAVA", color: "text-[#cc3e44]" },
-  py: { label: "PY", color: "text-[#519aba]" },
-  md: { label: "MD", color: "text-[#8f9bff]" },
 };
 
 const BINARY_SEARCH_JAVA = String.raw`import java.io.BufferedReader;

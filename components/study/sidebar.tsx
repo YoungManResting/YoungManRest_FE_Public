@@ -4,7 +4,8 @@ import { useState } from "react";
 
 import { CheckIcon, ChevronIcon, FolderIcon } from "@/components/icons";
 
-import { FILE_MAP, KIND_META, TREE, type TreeNode } from "./data";
+import { FILE_MAP, TREE, type TreeNode } from "./data";
+import { FileKindIcon } from "./file-icon";
 
 function FileRow({
   id,
@@ -20,7 +21,6 @@ function FileRow({
   onOpen: (id: string) => void;
 }) {
   const file = FILE_MAP[id];
-  const meta = KIND_META[file.kind];
 
   return (
     <button
@@ -34,9 +34,7 @@ function FileRow({
           : "text-code-dim hover:bg-code-hover/60 hover:text-code-fg"
       }`}
     >
-      <span className={`w-6 shrink-0 font-mono text-[9px] font-bold ${meta.color}`}>
-        {meta.label}
-      </span>
+      <FileKindIcon kind={file.kind} className="size-4 shrink-0" />
       <span className="truncate">{file.name}</span>
       {dirty ? (
         <span className="ml-auto size-1.5 shrink-0 rounded-full bg-[#e2c08d]" />

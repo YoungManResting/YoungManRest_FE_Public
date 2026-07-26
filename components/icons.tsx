@@ -232,3 +232,58 @@ export function ArrowRightIcon(props: IconProps) {
     </Svg>
   );
 }
+
+
+/* ---------------- 언어 로고 (직접 그린 커스텀 SVG) ---------------- */
+
+/**
+ * Java — 커피 컵과 증기. 공식 로고 색을 따른다.
+ * 증기 #e76f00, 컵/받침 #5382a1
+ */
+export function JavaIcon(props: IconProps) {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" aria-hidden="true" {...props}>
+      <g stroke="#e76f00" strokeLinecap="round">
+        <path
+          d="M11.3 2.1c-1.9 1.5-1.9 2.7 0 4.1 1.9 1.4 1.9 2.6 0 4"
+          strokeWidth="1.5"
+        />
+        <path
+          d="M15.2 4c-1.2.9-1.2 1.7 0 2.6 1.2.9 1.2 1.6 0 2.5"
+          strokeWidth="1.3"
+        />
+      </g>
+      <path
+        d="M6.5 10.5h9.6v3.3a3.6 3.6 0 0 1-3.6 3.6h-2.4a3.6 3.6 0 0 1-3.6-3.6z"
+        fill="#5382a1"
+      />
+      <g stroke="#5382a1" strokeLinecap="round" fill="none">
+        <path d="M16.6 11.4c1.9-.5 3.1.2 3.1 1.5 0 1.2-1 2-2.6 2.3" strokeWidth="1.4" />
+        <path d="M4.8 19.2c4.3 1.6 10.5 1.6 14.8 0" strokeWidth="1.6" />
+        <path d="M7.2 21.6c2.9.8 6.9.8 9.8 0" strokeWidth="1.4" />
+      </g>
+    </svg>
+  );
+}
+
+/**
+ * Python — 맞물린 두 마리 뱀. 위쪽 파랑 #3776ab, 아래쪽 노랑 #ffd43b.
+ * 아래쪽은 같은 실루엣을 중심점 기준 180° 회전해 그린다.
+ */
+const PYTHON_HALF =
+  "M8.5 2H15.5A2.5 2.5 0 0 1 18 4.5V7.5A2.5 2.5 0 0 1 15.5 10H12V11.5A2.5 2.5 0 0 1 9.5 14H4.5A2.5 2.5 0 0 1 2 11.5V10.5A2.5 2.5 0 0 1 4.5 8H6V4.5A2.5 2.5 0 0 1 8.5 2Z";
+
+export function PythonIcon(props: IconProps) {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" aria-hidden="true" {...props}>
+      <g>
+        <path d={PYTHON_HALF} fill="#3776ab" />
+        <circle cx="8.8" cy="5.2" r="1" fill="#ffffff" />
+      </g>
+      <g transform="rotate(180 12 12)">
+        <path d={PYTHON_HALF} fill="#ffd43b" />
+        <circle cx="8.8" cy="5.2" r="1" fill="#ffffff" />
+      </g>
+    </svg>
+  );
+}

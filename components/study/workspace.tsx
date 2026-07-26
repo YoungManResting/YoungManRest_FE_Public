@@ -11,8 +11,8 @@ import {
   FILE_MAP,
   INITIAL_ACTIVE_ID,
   INITIAL_TAB_IDS,
-  KIND_META,
 } from "./data";
+import { FileKindIcon } from "./file-icon";
 import { MarkdownEditor } from "./markdown-editor";
 import { Explorer } from "./sidebar";
 
@@ -108,7 +108,6 @@ export function Workspace() {
           >
             {tabIds.map((id) => {
               const file = FILE_MAP[id];
-              const meta = KIND_META[file.kind];
               const isActive = id === activeId;
               const isDirty = dirtyIds.includes(id);
 
@@ -127,11 +126,7 @@ export function Workspace() {
                     aria-pressed={isActive}
                     className="flex items-center gap-2 py-1.5 pl-3.5 pr-2 text-[12.5px]"
                   >
-                    <span
-                      className={`font-mono text-[9px] font-bold ${meta.color}`}
-                    >
-                      {meta.label}
-                    </span>
+                    <FileKindIcon kind={file.kind} className="size-4 shrink-0" />
                     <span className={isActive ? "italic" : ""}>{file.name}</span>
                   </button>
                   <button
