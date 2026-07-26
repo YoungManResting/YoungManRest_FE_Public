@@ -11,16 +11,6 @@ export function Hero() {
       <SiteHeader />
 
       <div className="relative mx-auto w-full max-w-[1180px] px-4 pt-8 sm:pt-12">
-        <div className="rise mb-6 flex justify-center">
-          <span className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/[0.06] px-3.5 py-1.5 text-[12.5px] text-white/70 backdrop-blur">
-            <span className="relative flex size-1.5">
-              <span className="absolute inline-flex size-1.5 animate-ping rounded-full bg-[#28c840]/70" />
-              <span className="relative inline-flex size-1.5 rounded-full bg-[#28c840]" />
-            </span>
-            2026 하반기 코딩테스트 시즌 · 스터디 모집 중
-          </span>
-        </div>
-
         {/* IDE window */}
         <div
           className="rise window-shadow overflow-hidden rounded-xl border border-white/[0.08] bg-code-bg/95 backdrop-blur-xl"
