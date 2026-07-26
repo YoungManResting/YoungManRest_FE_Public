@@ -195,27 +195,6 @@ const README = `# 쉬었음 스터디
 터미널에서 \`npm run study\` 를 실행하면 오늘의 문제를 볼 수 있어요.
 `;
 
-const CONFIG = `{
-  "name": "쉬었음-스터디",
-  "members": ["정", "지원", "현우", "민서"],
-  "schedule": {
-    "days": ["월", "수", "금"],
-    "at": "21:00",
-    "timezone": "Asia/Seoul"
-  },
-  "review": {
-    "requiredApprovals": 1,
-    "slaHours": 24,
-    "autoAssign": true
-  },
-  "problemQueue": {
-    "source": "boj",
-    "perDay": 1,
-    "difficulty": ["silver", "gold"]
-  }
-}
-`;
-
 export const FILES: WorkspaceFile[] = [
   {
     id: "binary-search",
@@ -268,14 +247,6 @@ export const FILES: WorkspaceFile[] = [
     breadcrumbs: ["쉬었음-스터디", "README.md"],
     content: README,
   },
-  {
-    id: "config",
-    name: "스터디.json",
-    kind: "json",
-    language: "json",
-    breadcrumbs: ["쉬었음-스터디", "스터디.json"],
-    content: CONFIG,
-  },
 ];
 
 export const FILE_MAP: Record<string, WorkspaceFile> = Object.fromEntries(
@@ -307,7 +278,6 @@ export const TREE: TreeNode[] = [
     children: [{ type: "file", id: "schedule" }],
   },
   { type: "file", id: "readme" },
-  { type: "file", id: "config" },
 ];
 
 export const INITIAL_TAB_IDS = ["binary-search", "retro", "readme"];

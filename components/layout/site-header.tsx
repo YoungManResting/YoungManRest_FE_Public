@@ -40,7 +40,7 @@ export function SiteHeader() {
   }, []);
 
   return (
-    <header className="sticky top-0 z-40 border-b border-white/5 bg-black/25 backdrop-blur-xl">
+    <header className="sticky top-0 z-40 bg-black/25 backdrop-blur-xl">
       <div className="grid h-8 grid-cols-[1fr_auto_1fr] items-center px-4 text-[12.5px] text-white/80">
         {/* 1. 로고 — 좌측 고정 */}
         <Link
