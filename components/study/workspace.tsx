@@ -140,9 +140,6 @@ export function Workspace() {
                 </div>
               );
             })}
-            <span className="ml-auto hidden shrink-0 items-center px-3 font-mono text-[11px] text-code-faint lg:flex">
-              ⌘K 로 문제 검색
-            </span>
           </div>
 
           {activeFile ? (
