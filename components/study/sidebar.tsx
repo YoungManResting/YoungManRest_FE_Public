@@ -36,18 +36,8 @@ function FileRow({
     >
       <FileKindIcon kind={file.kind} className="size-4 shrink-0" />
       <span className="truncate">{file.name}</span>
-      {dirty ? (
+      {dirty && (
         <span className="ml-auto size-1.5 shrink-0 rounded-full bg-[#e2c08d]" />
-      ) : (
-        file.status && (
-          <span
-            className={`ml-auto shrink-0 font-mono text-[11px] ${
-              file.status === "M" ? "text-[#e2c08d]" : "text-[#73c991]"
-            }`}
-          >
-            {file.status}
-          </span>
-        )
       )}
     </button>
   );

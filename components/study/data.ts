@@ -9,8 +9,6 @@ export type WorkspaceFile = {
   language: Language;
   /** Editor breadcrumb trail. */
   breadcrumbs: string[];
-  /** Source control state, like VS Code's explorer decorations. */
-  status?: "M" | "U";
   content: string;
 };
 
@@ -238,7 +236,6 @@ export const FILES: WorkspaceFile[] = [
     kind: "java",
     language: "java",
     breadcrumbs: ["쉬었음-스터디", "자바", "BinarySearch.java", "contains"],
-    status: "M",
     content: BINARY_SEARCH_JAVA,
   },
   {
@@ -255,7 +252,6 @@ export const FILES: WorkspaceFile[] = [
     kind: "py",
     language: "python",
     breadcrumbs: ["쉬었음-스터디", "파이썬", "graph_bfs.py", "bfs"],
-    status: "U",
     content: BFS_PYTHON,
   },
   {
@@ -272,7 +268,6 @@ export const FILES: WorkspaceFile[] = [
     kind: "md",
     language: "markdown",
     breadcrumbs: ["쉬었음-스터디", "회고", "2026-07-4주차.md"],
-    status: "M",
     content: RETRO,
   },
   {
