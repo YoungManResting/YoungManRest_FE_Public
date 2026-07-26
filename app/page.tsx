@@ -1,6 +1,6 @@
+import { SiteFooter } from "@/components/layout/site-footer";
 import { Cta } from "@/components/landing/cta";
 import { Features } from "@/components/landing/features";
-import { Footer } from "@/components/landing/footer";
 import { Hero } from "@/components/landing/hero";
 import { Review } from "@/components/landing/review";
 import { Schedule } from "@/components/landing/schedule";
@@ -17,7 +17,7 @@ export default function Home() {
         <Steps />
         <Cta />
       </main>
-      <Footer />
+      <SiteFooter />
     </>
   );
 }

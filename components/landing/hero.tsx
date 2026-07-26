@@ -1,6 +1,6 @@
+import { SiteHeader } from "@/components/layout/site-header";
 import { Dock } from "./dock";
 import { Editor } from "./editor";
-import { MenuBar } from "./menu-bar";
 import { TerminalPanel } from "./terminal";
 import { ActivityBar, Explorer, StatusBar, TitleBar } from "./window-chrome";
 import { GhostLink, PrimaryLink } from "./ui";
@@ -8,7 +8,7 @@ import { GhostLink, PrimaryLink } from "./ui";
 export function Hero() {
   return (
     <section className="desktop grain relative isolate overflow-hidden">
-      <MenuBar />
+      <SiteHeader />
 
       <div className="relative mx-auto w-full max-w-[1180px] px-4 pt-8 sm:pt-12">
         <div className="rise mb-6 flex justify-center">

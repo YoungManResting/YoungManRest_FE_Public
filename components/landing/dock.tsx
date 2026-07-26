@@ -7,7 +7,7 @@ import {
   TerminalIcon,
   TrophyIcon,
   UsersIcon,
-} from "./icons";
+} from "@/components/icons";
 
 const APPS = [
   { icon: TerminalIcon, tint: "from-[#3a3a3c] to-[#1c1c1e]", running: true },

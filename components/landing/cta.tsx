@@ -1,4 +1,4 @@
-import { GithubIcon } from "./icons";
+import { GithubIcon } from "@/components/icons";
 import { Reveal } from "./reveal";
 import { GhostButton, PrimaryButton } from "./ui";
 

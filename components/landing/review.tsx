@@ -1,4 +1,4 @@
-import { CheckIcon, PullRequestIcon } from "./icons";
+import { CheckIcon, PullRequestIcon } from "@/components/icons";
 import { Reveal } from "./reveal";
 import { Panel, SectionHeading } from "./ui";
 

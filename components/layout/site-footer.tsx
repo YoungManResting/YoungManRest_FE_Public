@@ -1,4 +1,4 @@
-import { BranchIcon, GithubIcon, TerminalIcon } from "./icons";
+import { BranchIcon, GithubIcon, TerminalIcon } from "@/components/icons";
 
 const COLUMNS = [
   {
@@ -15,7 +15,8 @@ const COLUMNS = [
   },
 ];
 
-export function Footer() {
+/** 사이트 공통 푸터. */
+export function SiteFooter() {
   return (
     <footer className="border-t border-white/5 bg-code-panel">
       <div className="mx-auto grid max-w-[1180px] gap-10 px-4 py-14 sm:grid-cols-2 lg:grid-cols-[1.4fr_repeat(3,1fr)]">

@@ -5,7 +5,7 @@ import {
   PullRequestIcon,
   TrophyIcon,
   UsersIcon,
-} from "./icons";
+} from "@/components/icons";
 import { Reveal } from "./reveal";
 import { SectionHeading } from "./ui";
 

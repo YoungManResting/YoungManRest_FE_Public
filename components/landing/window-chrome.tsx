@@ -12,7 +12,7 @@ import {
   GearIcon,
   SearchIcon,
   WarnIcon,
-} from "./icons";
+} from "@/components/icons";
 
 /* ------------------------------------------------------------------ */
 /* macOS traffic lights                                                */
