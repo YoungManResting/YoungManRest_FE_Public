@@ -46,7 +46,7 @@ export function Review() {
   return (
     <section
       id="review"
-      className="scroll-mt-16 border-t border-white/5 bg-desk-soft px-4 py-20 sm:py-28"
+      className="scroll-mt-4 border-t border-white/5 bg-desk-soft px-4 py-14 sm:py-20"
     >
       <div className="mx-auto max-w-[1180px]">
         <Reveal>
@@ -57,7 +57,7 @@ export function Review() {
           />
         </Reveal>
 
-        <div className="mt-14 grid gap-4 lg:grid-cols-[1.15fr_0.85fr]">
+        <div className="mt-12 grid gap-4 lg:grid-cols-[1.15fr_0.85fr]">
           <Reveal>
             <Panel
               title="이분탐색.ts — 변경 사항"

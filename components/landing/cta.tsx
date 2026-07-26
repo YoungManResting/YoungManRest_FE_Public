@@ -6,7 +6,7 @@ export function Cta() {
   return (
     <section
       id="start"
-      className="grain relative isolate scroll-mt-16 overflow-hidden border-t border-white/5 px-4 py-24 sm:py-32"
+      className="grain relative isolate scroll-mt-4 overflow-hidden border-t border-white/5 px-4 py-16 sm:py-24"
     >
       <div className="relative mx-auto max-w-3xl text-center">
         <Reveal>

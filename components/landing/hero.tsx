@@ -1,37 +1,26 @@
-import { SiteHeader } from "@/components/layout/site-header";
-import { Dock } from "./dock";
 import { Editor } from "./editor";
 import { TerminalPanel } from "./terminal";
-import { ActivityBar, Explorer, StatusBar, TitleBar } from "./window-chrome";
 import { GhostLink, PrimaryLink } from "./ui";
 
+/**
+ * 편집기 영역의 첫 화면. 셸이 이미 창 크롬(탐색기·상태 바)을 그리므로
+ * 여기서는 편집기 본문과 터미널, 그리고 CTA만 담는다.
+ */
 export function Hero() {
   return (
-    <section className="grain relative isolate overflow-hidden">
-      <SiteHeader />
+    <section id="intro" className="scroll-mt-0">
+      {/* 편집기 본문 — 탭·브레드크럼·미니맵은 Editor가 직접 그린다 */}
+      <div className="rise flex h-[380px] flex-col border-b border-code-border sm:h-[440px]">
+        <Editor />
+      </div>
 
-      <div className="relative mx-auto w-full max-w-[1180px] px-4 pt-8 sm:pt-12">
-        {/* IDE window */}
-        <div
-          className="rise window-shadow overflow-hidden rounded-xl border border-white/[0.08] bg-code-bg/95 backdrop-blur-xl"
-          style={{ animationDelay: "80ms" }}
-        >
-          <TitleBar title="쉬었음.ts — 쉬었음-스터디" />
-          <div className="flex h-[560px] sm:h-[620px]">
-            <ActivityBar />
-            <Explorer />
-            <div className="flex min-w-0 flex-1 flex-col">
-              <Editor />
-              <TerminalPanel />
-            </div>
-          </div>
-          <StatusBar />
-        </div>
+      <TerminalPanel />
 
-        {/* calls to action */}
+      {/* calls to action */}
+      <div className="grain relative isolate border-t border-code-border px-4 py-12 sm:py-16">
         <div
-          className="rise mt-9 flex flex-col items-center gap-4"
-          style={{ animationDelay: "180ms" }}
+          className="rise relative mx-auto flex max-w-3xl flex-col items-center gap-4"
+          style={{ animationDelay: "120ms" }}
         >
           <div className="flex flex-col gap-3 sm:flex-row">
             <PrimaryLink href="#start">스터디 시작하기</PrimaryLink>
@@ -41,34 +30,6 @@ export function Hero() {
             가입 없이 데모 스터디를 둘러볼 수 있어요 · 매주 월 · 수 · 금 21:00
           </p>
         </div>
-
-        <nav
-          aria-label="섹션 바로가기"
-          className="rise mt-10 flex flex-wrap items-center justify-center gap-x-1 gap-y-2 font-mono text-[12px] text-white/40"
-          style={{ animationDelay: "240ms" }}
-        >
-          {[
-            { href: "#features", label: "기능" },
-            { href: "#schedule", label: "일정 관리" },
-            { href: "#review", label: "코드 리뷰" },
-            { href: "#steps", label: "사용 흐름" },
-            { href: "#start", label: "시작하기" },
-          ].map((item, i) => (
-            <span key={item.href} className="flex items-center gap-1">
-              {i > 0 && <span className="text-white/20">/</span>}
-              <a
-                href={item.href}
-                className="rounded px-2 py-1 transition-colors hover:bg-white/10 hover:text-white/80"
-              >
-                {item.label}
-              </a>
-            </span>
-          ))}
-        </nav>
-      </div>
-
-      <div className="mt-12">
-        <Dock />
       </div>
     </section>
   );

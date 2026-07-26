@@ -26,7 +26,7 @@ export function Steps() {
   return (
     <section
       id="steps"
-      className="scroll-mt-16 border-t border-white/5 px-4 py-20 sm:py-28"
+      className="scroll-mt-4 border-t border-white/5 px-4 py-14 sm:py-20"
     >
       <div className="mx-auto max-w-[1180px]">
         <Reveal>
@@ -37,7 +37,7 @@ export function Steps() {
           />
         </Reveal>
 
-        <ol className="relative mt-14 grid gap-4 lg:grid-cols-3">
+        <ol className="relative mt-12 grid gap-4 lg:grid-cols-3">
           <span
             aria-hidden="true"
             className="absolute left-0 right-0 top-[46px] hidden border-t border-dashed border-white/10 lg:block"

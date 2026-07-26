@@ -52,7 +52,7 @@ export function Features() {
   return (
     <section
       id="features"
-      className="scroll-mt-16 border-t border-white/5 bg-desk-soft px-4 py-20 sm:py-28"
+      className="scroll-mt-4 border-t border-white/5 bg-desk-soft px-4 py-14 sm:py-20"
     >
       <div className="mx-auto max-w-[1180px]">
         <Reveal>
@@ -68,7 +68,7 @@ export function Features() {
           />
         </Reveal>
 
-        <ul className="mt-14 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <ul className="mt-12 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {FEATURES.map(({ icon: Icon, title, body, meta }, i) => (
             <li key={title}>
               <Reveal delay={i * 70} className="h-full">

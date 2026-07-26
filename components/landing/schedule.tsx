@@ -133,7 +133,7 @@ export function Schedule() {
   return (
     <section
       id="schedule"
-      className="scroll-mt-16 border-t border-white/5 px-4 py-20 sm:py-28"
+      className="scroll-mt-4 border-t border-white/5 px-4 py-14 sm:py-20"
     >
       <div className="mx-auto max-w-[1180px]">
         <Reveal>
@@ -144,7 +144,7 @@ export function Schedule() {
           />
         </Reveal>
 
-        <div className="mt-14 grid gap-4 lg:grid-cols-[1.05fr_0.95fr]">
+        <div className="mt-12 grid gap-4 lg:grid-cols-[1.05fr_0.95fr]">
           <Reveal>
             <Panel title="스터디-캘린더.tsx — 쉬었음-스터디">
               <Calendar />

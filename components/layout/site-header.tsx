@@ -6,14 +6,10 @@ import { useEffect, useState } from "react";
 
 type MenuItem = {
   label: string;
-  /** Decorative menu items have no href. */
-  href?: string;
+  href: string;
 };
 
-const MENUS: MenuItem[] = [
-  { label: "스터디", href: "/study" },
-  { label: "도움말" },
-];
+const MENUS: MenuItem[] = [{ label: "스터디", href: "/study" }];
 
 const formatter = new Intl.DateTimeFormat("ko-KR", {
   month: "numeric",
@@ -79,24 +75,19 @@ export function SiteHeader() {
           className="hidden items-center gap-1 justify-self-center sm:flex"
         >
           {MENUS.map((item) => {
-            const active = item.href ? isActive(pathname, item.href) : false;
-            const className = `rounded px-2 py-0.5 transition-colors hover:bg-white/10 ${
-              active ? "font-semibold text-white" : ""
-            }`;
+            const active = isActive(pathname, item.href);
 
-            return item.href ? (
+            return (
               <Link
                 key={item.label}
                 href={item.href}
-                className={className}
+                className={`rounded px-2 py-0.5 transition-colors hover:bg-white/10 ${
+                  active ? "font-semibold text-white" : ""
+                }`}
                 aria-current={active ? "page" : undefined}
               >
                 {item.label}
               </Link>
-            ) : (
-              <span key={item.label} className={className}>
-                {item.label}
-              </span>
             );
           })}
         </nav>
