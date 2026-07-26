@@ -45,7 +45,7 @@ const P = ({ children }: { children: React.ReactNode }) => (
 );
 
 /* ------------------------------------------------------------------ */
-/* 쉬었음.ts — the hero copy, written as a source file                  */
+/* Study.java — the hero copy, written as a source file                */
 /* ------------------------------------------------------------------ */
 
 export function CodeIntro() {
@@ -77,143 +77,196 @@ export function CodeIntro() {
       </Row>
       <Row n={6} />
       <Row n={7}>
-        <K>import</K>
-        <P> {"{ "}</P>
-        <F>createStudy</F>
-        <P>{" }"} </P>
-        <K>from</K> <S>&quot;@/쉬었음&quot;</S>
+        <K>import</K> <T>java.util.List</T>
         <P>;</P>
       </Row>
       <Row n={8} />
       <Row n={9}>
-        <K>export</K> <K>const</K> <T>우리스터디</T> <P>=</P> <F>createStudy</F>
-        <P>({"{"}</P>
+        <K>public</K> <K>class</K> <T>Study</T> <P>{"{"}</P>
       </Row>
-      <Row n={10}>
-        {"  "}
-        <V>goal</V>
-        <P>:</P> <S>&quot;매일 한 문제, 매주 한 번의 회고&quot;</S>
-        <P>,</P>
-      </Row>
+      <Row n={10} />
       <Row n={11}>
-        {"  "}
-        <V>members</V>
-        <P>: [</P>
+        {"    "}
+        <K>public</K> <K>static</K> <K>void</K> <F>main</F>
+        <P>(</P>
+        <T>String</T>
+        <P>[] </P>
+        <V>args</V>
+        <P>) {"{"}</P>
+      </Row>
+      <Row n={12}>
+        {"        "}
+        <T>Study</T> <V>우리스터디</V> <P>=</P> <T>Study</T>
+        <P>.</P>
+        <F>builder</F>
+        <P>()</P>
+      </Row>
+      <Row n={13}>
+        {"                "}
+        <P>.</P>
+        <F>goal</F>
+        <P>(</P>
+        <S>&quot;매일 한 문제, 매주 한 번의 회고&quot;</S>
+        <P>)</P>
+      </Row>
+      <Row n={14}>
+        {"                "}
+        <P>.</P>
+        <F>members</F>
+        <P>(</P>
+        <T>List</T>
+        <P>.</P>
+        <F>of</F>
+        <P>(</P>
         <S>&quot;나&quot;</S>
         <P>, </P>
         <S>&quot;너&quot;</S>
         <P>, </P>
         <S>&quot;우리 넷&quot;</S>
-        <P>],</P>
+        <P>))</P>
       </Row>
-      <Row n={12}>
-        {"  "}
-        <V>days</V>
-        <P>: [</P>
+      <Row n={15}>
+        {"                "}
+        <P>.</P>
+        <F>meetAt</F>
+        <P>(</P>
+        <T>List</T>
+        <P>.</P>
+        <F>of</F>
+        <P>(</P>
         <S>&quot;월&quot;</S>
         <P>, </P>
         <S>&quot;수&quot;</S>
         <P>, </P>
         <S>&quot;금&quot;</S>
-        <P>], </P>
-        <V>at</V>
-        <P>: </P>
+        <P>), </P>
         <S>&quot;21:00&quot;</S>
-        <P>,</P>
+        <P>)</P>
       </Row>
-      <Row n={13}>
-        {"  "}
-        <V>review</V>
-        <P>:</P> <S>&quot;PR 기반 코드 리뷰&quot;</S>
-        <P>,</P>
-      </Row>
-      <Row n={14}>
-        <P>{"});"}</P>
-      </Row>
-      <Row n={15} />
       <Row n={16}>
-        <K>await</K> <T>우리스터디</T>
+        {"                "}
+        <P>.</P>
+        <F>review</F>
+        <P>(</P>
+        <T>Review</T>
+        <P>.</P>
+        <V>PULL_REQUEST</V>
+        <P>)</P>
+      </Row>
+      <Row n={17}>
+        {"                "}
+        <P>.</P>
+        <F>build</F>
+        <P>();</P>
+      </Row>
+      <Row n={18} />
+      <Row n={19}>
+        {"        "}
+        <V>우리스터디</V>
         <P>.</P>
         <F>start</F>
         <P>();</P> <C>{"// 쉬었음, 이제 시작했음."}</C>
         <span className="caret ml-0.5 align-middle" aria-hidden="true" />
+      </Row>
+      <Row n={20}>
+        {"    "}
+        <P>{"}"}</P>
+      </Row>
+      <Row n={21}>
+        <P>{"}"}</P>
       </Row>
     </div>
   );
 }
 
 /* ------------------------------------------------------------------ */
-/* 일정.tsx                                                            */
+/* schedule.py                                                         */
 /* ------------------------------------------------------------------ */
 
 export function CodeSchedule() {
   return (
     <div className="font-mono text-[13px] text-code-fg sm:text-[13.5px]">
       <Row n={1}>
-        <C>{"// 스터디 일정은 컴포넌트처럼 조립합니다."}</C>
+        <S>{'"""주간 일정 — 요일과 문제만 정해두면 나머지는 자동입니다."""'}</S>
       </Row>
-      <Row n={2}>
-        <K>export</K> <K>function</K> <F>주간일정</F>
-        <P>() {"{"}</P>
-      </Row>
+      <Row n={2} />
       <Row n={3}>
-        {"  "}
-        <K>return</K> <P>(</P>
+        <V>WEEK</V> <P>= {"{"}</P>
       </Row>
       <Row n={4}>
         {"    "}
-        <P>&lt;</P>
-        <T>Week</T> <V>onJoin</V>
-        <P>={"{"}</P>
-        <F>출석체크</F>
-        <P>{"}"}&gt;</P>
+        <S>&quot;월&quot;</S>
+        <P>: </P>
+        <S>&quot;이분 탐색 3문제&quot;</S>
+        <P>,</P>
       </Row>
       <Row n={5}>
-        {"      "}
-        <P>&lt;</P>
-        <T>Day</T> <V>요일</V>
-        <P>=</P>
-        <S>&quot;월&quot;</S> <V>문제</V>
-        <P>=</P>
-        <S>&quot;이분 탐색 3문제&quot;</S> <P>/&gt;</P>
+        {"    "}
+        <S>&quot;수&quot;</S>
+        <P>: </P>
+        <S>&quot;DP 2문제&quot;</S>
+        <P>,</P>
       </Row>
       <Row n={6}>
-        {"      "}
-        <P>&lt;</P>
-        <T>Day</T> <V>요일</V>
-        <P>=</P>
-        <S>&quot;수&quot;</S> <V>문제</V>
-        <P>=</P>
-        <S>&quot;DP 2문제&quot;</S> <P>/&gt;</P>
+        {"    "}
+        <S>&quot;금&quot;</S>
+        <P>: </P>
+        <S>&quot;주간 회고 · 모의 면접&quot;</S>
+        <P>,</P>
       </Row>
       <Row n={7}>
-        {"      "}
-        <P>&lt;</P>
-        <T>Day</T> <V>요일</V>
-        <P>=</P>
-        <S>&quot;금&quot;</S> <V>회고</V>
-        <P>=</P>
-        <S>&quot;주간 회고 · 모의 면접&quot;</S> <P>/&gt;</P>
-      </Row>
-      <Row n={8}>
-        {"    "}
-        <P>&lt;/</P>
-        <T>Week</T>
-        <P>&gt;</P>
-      </Row>
-      <Row n={9}>
-        {"  "}
-        <P>);</P>
-      </Row>
-      <Row n={10}>
         <P>{"}"}</P>
       </Row>
-      <Row n={11} />
-      <Row n={12}>
-        <C>{"// 캘린더 · 출석 체크 · 리마인더가 자동으로 따라옵니다."}</C>
+      <Row n={8} />
+      <Row n={9} />
+      <Row n={10}>
+        <K>def</K> <F>weekly</F>
+        <P>(</P>
+        <V>at</V>
+        <P>: </P>
+        <T>str</T> <P>= </P>
+        <S>&quot;21:00&quot;</S>
+        <P>) -&gt; </P>
+        <T>list</T>
+        <P>[</P>
+        <T>str</T>
+        <P>]:</P>
       </Row>
-      <Row n={13}>
-        <C>{"// 아무도 \"오늘 스터디 있었나요?\" 묻지 않게."}</C>
+      <Row n={11}>
+        {"    "}
+        <K>return</K> <P>[</P>
+        <S>f&quot;{"{day}"} {"{at}"} · {"{task}"}&quot;</S> <K>for</K> <V>day</V>
+        <P>, </P>
+        <V>task</V> <K>in</K> <V>WEEK</V>
+        <P>.</P>
+        <F>items</F>
+        <P>()]</P>
+      </Row>
+      <Row n={12} />
+      <Row n={13} />
+      <Row n={14}>
+        <K>if</K> <V>__name__</V> <P>== </P>
+        <S>&quot;__main__&quot;</S>
+        <P>:</P>
+      </Row>
+      <Row n={15}>
+        {"    "}
+        <K>for</K> <V>일정</V> <K>in</K> <F>weekly</F>
+        <P>():</P>
+      </Row>
+      <Row n={16}>
+        {"        "}
+        <F>print</F>
+        <P>(</P>
+        <V>일정</V>
+        <P>)</P>
+      </Row>
+      <Row n={17} />
+      <Row n={18}>
+        <C>{"# 캘린더 · 출석 체크 · 리마인더가 자동으로 따라옵니다."}</C>
+      </Row>
+      <Row n={19}>
+        <C>{'# 아무도 "오늘 스터디 있었나요?" 묻지 않게.'}</C>
         <span className="caret ml-0.5 align-middle" aria-hidden="true" />
       </Row>
     </div>

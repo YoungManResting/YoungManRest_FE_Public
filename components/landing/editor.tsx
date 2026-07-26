@@ -1,19 +1,22 @@
 "use client";
 
 import { useState } from "react";
+
+import { FileKindIcon, type FileKind } from "@/components/file-icon";
+
 import { CodeIntro, CodeReadme, CodeSchedule } from "./code-samples";
 
-const TABS = [
-  { id: "intro", name: "쉬었음.ts", kind: "TS", tint: "text-[#519aba]" },
-  { id: "schedule", name: "일정.tsx", kind: "TSX", tint: "text-[#519aba]" },
-  { id: "readme", name: "README.md", kind: "MD", tint: "text-[#519aba]" },
-] as const;
+type TabId = "intro" | "schedule" | "readme";
 
-type TabId = (typeof TABS)[number]["id"];
+const TABS: { id: TabId; name: string; kind: FileKind }[] = [
+  { id: "intro", name: "Study.java", kind: "java" },
+  { id: "schedule", name: "schedule.py", kind: "py" },
+  { id: "readme", name: "README.md", kind: "md" },
+];
 
 const BREADCRUMBS: Record<TabId, string[]> = {
-  intro: ["쉬었음-스터디", "쉬었음.ts", "우리스터디"],
-  schedule: ["쉬었음-스터디", "일정", "일정.tsx", "주간일정"],
+  intro: ["쉬었음-스터디", "자바", "Study.java", "main"],
+  schedule: ["쉬었음-스터디", "파이썬", "schedule.py", "weekly"],
   readme: ["쉬었음-스터디", "README.md"],
 };
 
@@ -64,9 +67,7 @@ export function Editor() {
                   : "text-code-faint hover:bg-code-bg/60 hover:text-code-dim"
               }`}
             >
-              <span className={`font-mono text-[9px] font-bold ${tab.tint}`}>
-                {tab.kind}
-              </span>
+              <FileKindIcon kind={tab.kind} className="size-4 shrink-0" />
               <span className={isActive ? "italic" : ""}>{tab.name}</span>
               <span
                 aria-hidden="true"

@@ -3,19 +3,19 @@ import { Reveal } from "./reveal";
 import { Panel, SectionHeading } from "./ui";
 
 const DIFF: { sign: " " | "+" | "-"; text: string }[] = [
-  { sign: " ", text: "export function 찾기(arr: number[], target: number) {" },
-  { sign: "-", text: "  for (let i = 0; i < arr.length; i++) {" },
-  { sign: "-", text: "    if (arr[i] === target) return i;" },
-  { sign: "-", text: "  }" },
-  { sign: "+", text: "  let [lo, hi] = [0, arr.length - 1];" },
-  { sign: "+", text: "  while (lo <= hi) {" },
-  { sign: "+", text: "    const mid = (lo + hi) >> 1;" },
-  { sign: "+", text: "    if (arr[mid] === target) return mid;" },
-  { sign: "+", text: "    if (arr[mid] < target) lo = mid + 1;" },
-  { sign: "+", text: "    else hi = mid - 1;" },
-  { sign: "+", text: "  }" },
-  { sign: " ", text: "  return -1;" },
-  { sign: " ", text: "}" },
+  { sign: " ", text: "    static boolean contains(int[] sorted, int target) {" },
+  { sign: "-", text: "        for (int i = 0; i < sorted.length; i++) {" },
+  { sign: "-", text: "            if (sorted[i] == target) return true;" },
+  { sign: "-", text: "        }" },
+  { sign: "+", text: "        int low = 0, high = sorted.length - 1;" },
+  { sign: "+", text: "        while (low <= high) {" },
+  { sign: "+", text: "            int mid = (low + high) >>> 1;" },
+  { sign: "+", text: "            if (sorted[mid] == target) return true;" },
+  { sign: "+", text: "            if (sorted[mid] < target) low = mid + 1;" },
+  { sign: "+", text: "            else high = mid - 1;" },
+  { sign: "+", text: "        }" },
+  { sign: " ", text: "        return false;" },
+  { sign: " ", text: "    }" },
 ];
 
 const COMMENTS = [
@@ -32,7 +32,7 @@ const COMMENTS = [
     initial: "나",
     tint: "bg-[#0f8ce8]",
     time: "12분 전",
-    body: "맞네요. `>> 1`로 오버플로우도 피했습니다. 다시 올렸어요 🙏",
+    body: "맞네요. `>>> 1`로 오버플로우도 피했습니다. 다시 올렸어요 🙏",
   },
 ];
 
@@ -60,7 +60,7 @@ export function Review() {
         <div className="mt-12 grid gap-4 lg:grid-cols-[1.15fr_0.85fr]">
           <Reveal>
             <Panel
-              title="이분탐색.ts — 변경 사항"
+              title="BinarySearch.java — 변경 사항"
               right={
                 <span className="flex items-center gap-1.5 rounded-full bg-[#238636]/20 px-2 py-0.5 font-mono text-[11px] text-[#73c991] ring-1 ring-inset ring-[#238636]/40">
                   <PullRequestIcon className="size-3.5" />

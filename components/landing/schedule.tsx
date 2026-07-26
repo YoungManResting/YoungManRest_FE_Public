@@ -146,7 +146,7 @@ export function Schedule() {
 
         <div className="mt-12 grid gap-4 lg:grid-cols-[1.05fr_0.95fr]">
           <Reveal>
-            <Panel title="스터디-캘린더.tsx — 쉬었음-스터디">
+            <Panel title="스터디 캘린더 — 쉬었음-스터디">
               <Calendar />
             </Panel>
           </Reveal>

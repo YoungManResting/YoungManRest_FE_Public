@@ -37,9 +37,9 @@ export function StatusBar({ section }: { section?: string }) {
         오늘의 문제 3/3
       </span>
       <span className="hidden md:inline">Ln 16, Col 32</span>
-      <span className="hidden lg:inline">Spaces: 2</span>
+      <span className="hidden lg:inline">Spaces: 4</span>
       <span className="hidden lg:inline">UTF-8</span>
-      <span className="hidden sm:inline">TypeScript</span>
+      <span className="hidden sm:inline">Java</span>
       <BellIcon className="size-3.5" />
     </div>
   );

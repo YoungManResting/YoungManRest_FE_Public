@@ -3,9 +3,9 @@
 import { useState } from "react";
 
 import { CheckIcon, ChevronIcon, FolderIcon } from "@/components/icons";
+import { FileKindIcon } from "@/components/file-icon";
 
 import { FILE_MAP, TREE, type TreeNode } from "./data";
-import { FileKindIcon } from "./file-icon";
 
 function FileRow({
   id,

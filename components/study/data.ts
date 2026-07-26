@@ -1,6 +1,9 @@
 /** Mock workspace contents for the study IDE. */
 
-export type FileKind = "java" | "py" | "md";
+import type { FileKind } from "@/components/file-icon";
+
+export type { FileKind };
+
 export type Language = "java" | "python" | "markdown";
 export type WorkspaceFile = {
   id: string;

@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 
 import { CheckIcon } from "@/components/icons";
+import { FileKindIcon } from "@/components/file-icon";
 
 import { BottomPanel } from "./bottom-panel";
 import { CodeEditor, type CursorPosition } from "./code-editor";
@@ -12,7 +13,6 @@ import {
   INITIAL_ACTIVE_ID,
   INITIAL_TAB_IDS,
 } from "./data";
-import { FileKindIcon } from "./file-icon";
 import {
   MarkdownEditor,
   MarkdownModeToggle,
@@ -227,7 +227,7 @@ export function Workspace() {
         <span className="hidden md:inline">
           Ln {cursor.line}, Col {cursor.column}
         </span>
-        <span className="hidden lg:inline">Spaces: 2</span>
+        <span className="hidden lg:inline">Spaces: 4</span>
         <span className="hidden lg:inline">UTF-8</span>
         {activeFile && (
           <span className="hidden sm:inline">

@@ -2,7 +2,8 @@ import { File } from "lucide-react";
 
 import { JavaIcon, PythonIcon } from "@/components/icons";
 
-import type { FileKind } from "./data";
+/** 스터디에서 지원하는 파일 종류 — Java · Python · Markdown. */
+export type FileKind = "java" | "py" | "md";
 
 /** 탐색기·탭에서 쓰는 파일 종류 아이콘. */
 export function FileKindIcon({
