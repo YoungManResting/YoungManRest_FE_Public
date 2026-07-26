@@ -262,13 +262,3 @@
 .hljs-emphasis {
   color: #ffffff;
 }
-
-/*
- * 편집기 오버레이는 아래 textarea와 글자 단위로 정렬돼야 하므로
- * 굵기·기울임 같은 자형 변화를 막고 색만 남긴다.
- */
-.code-highlight [class*="hljs-"] {
-  font-weight: inherit;
-  font-style: inherit;
-  text-decoration: none;
-}
