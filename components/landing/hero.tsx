@@ -19,16 +19,11 @@ export function Hero() {
       {/* calls to action */}
       <div className="grain relative isolate border-t border-code-border px-4 py-12 sm:py-16">
         <div
-          className="rise relative mx-auto flex max-w-3xl flex-col items-center gap-4"
+          className="rise relative flex flex-col justify-center gap-3 sm:flex-row"
           style={{ animationDelay: "120ms" }}
         >
-          <div className="flex flex-col gap-3 sm:flex-row">
-            <PrimaryLink href="#start">스터디 시작하기</PrimaryLink>
-            <GhostLink href="#features">기능 둘러보기</GhostLink>
-          </div>
-          <p className="text-center text-[12.5px] text-white/45">
-            가입 없이 데모 스터디를 둘러볼 수 있어요 · 매주 월 · 수 · 금 21:00
-          </p>
+          <PrimaryLink href="#start">스터디 시작하기</PrimaryLink>
+          <GhostLink href="#features">기능 둘러보기</GhostLink>
         </div>
       </div>
     </section>

@@ -79,9 +79,6 @@ export function Editor() {
             </button>
           );
         })}
-        <div className="ml-auto hidden items-center gap-3 px-3 text-code-faint sm:flex">
-          <span className="text-[11px]">⌘K 로 문제 검색</span>
-        </div>
       </div>
 
       {/* breadcrumbs */}

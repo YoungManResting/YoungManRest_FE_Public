@@ -123,7 +123,7 @@ export function Explorer({
   return (
     <aside className="hidden w-56 shrink-0 flex-col border-r border-code-border bg-code-panel md:flex lg:w-60">
       <div className="flex h-9 shrink-0 items-center justify-between px-4 text-[11px] font-medium uppercase tracking-[0.12em] text-code-dim">
-        탐색기
+        스터디
         <span aria-hidden="true" className="text-code-faint">
           ···
         </span>
