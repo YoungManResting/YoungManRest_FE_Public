@@ -1,7 +1,7 @@
 /** Mock workspace contents for the study IDE. */
 
-export type FileKind = "ts" | "tsx" | "md" | "json";
-export type Language = "typescript" | "markdown" | "json";
+export type FileKind = "ts" | "tsx" | "md";
+export type Language = "typescript" | "markdown";
 
 export type WorkspaceFile = {
   id: string;
@@ -19,7 +19,6 @@ export const KIND_META: Record<FileKind, { label: string; color: string }> = {
   ts: { label: "TS", color: "text-[#519aba]" },
   tsx: { label: "TSX", color: "text-[#519aba]" },
   md: { label: "MD", color: "text-[#8f9bff]" },
-  json: { label: "{ }", color: "text-[#cbcb41]" },
 };
 
 const BINARY_SEARCH = String.raw`/**

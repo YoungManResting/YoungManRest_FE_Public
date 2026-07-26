@@ -68,30 +68,24 @@ function classifyWord(word: string, rest: string): string {
   return "text-syn-var";
 }
 
-function tokenizeCode(source: string, json: boolean): Token[] {
+function tokenizeCode(source: string): Token[] {
   const tokens: Token[] = [];
   CODE_TOKEN.lastIndex = 0;
 
   let match = CODE_TOKEN.exec(source);
   while (match !== null) {
     const [text, comment, string, number, word, space] = match;
-    const rest = source.slice(CODE_TOKEN.lastIndex);
 
     if (comment) {
       tokens.push({ text, cls: "text-syn-comment" });
     } else if (string) {
-      const isKey = json && /^\s*:/.test(rest);
-      tokens.push({ text, cls: isKey ? "text-syn-var" : "text-syn-str" });
+      tokens.push({ text, cls: "text-syn-str" });
     } else if (number) {
       tokens.push({ text, cls: "text-syn-num" });
     } else if (word) {
       tokens.push({
         text,
-        cls: json
-          ? LITERALS.has(word)
-            ? "text-syn-const"
-            : "text-syn-str"
-          : classifyWord(word, rest),
+        cls: classifyWord(word, source.slice(CODE_TOKEN.lastIndex)),
       });
     } else if (space) {
       tokens.push({ text, cls: "" });
@@ -194,7 +188,7 @@ function tokenizeMarkdown(source: string): Token[] {
 
 export function tokenize(source: string, language: Language): Token[] {
   if (language === "markdown") return tokenizeMarkdown(source);
-  return tokenizeCode(source, language === "json");
+  return tokenizeCode(source);
 }
 
 export function HighlightedCode({

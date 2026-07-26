@@ -19,7 +19,6 @@ import { Explorer } from "./sidebar";
 const LANGUAGE_LABEL = {
   typescript: "TypeScript",
   markdown: "Markdown",
-  json: "JSON",
 } as const;
 
 function initialContents() {
