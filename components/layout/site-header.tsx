@@ -27,17 +27,40 @@ function isActive(pathname: string, href: string) {
   return href === "/" ? pathname === "/" : pathname.startsWith(href);
 }
 
+/**
+ * 시계는 사용자의 로컬 시각·타임존이 필요하므로 마운트 이후에만 값을 채운다.
+ * 서버와 클라이언트의 첫 렌더가 모두 빈 문자열이라 하이드레이션 불일치가 없고,
+ * `min-w`로 자리를 미리 잡아 값이 들어올 때 레이아웃이 밀리지 않는다.
+ */
+function Clock() {
+  const [now, setNow] = useState<Date | null>(null);
+
+  useEffect(() => {
+    let timer = 0;
+
+    const tick = () => {
+      setNow(new Date());
+      // 다음 "분" 경계에 맞춰 갱신 — 표시가 밀리지 않고 렌더 횟수도 최소가 된다
+      timer = window.setTimeout(tick, 60_000 - (Date.now() % 60_000));
+    };
+
+    tick();
+    return () => window.clearTimeout(timer);
+  }, []);
+
+  return (
+    <time
+      dateTime={now?.toISOString()}
+      className="col-start-3 inline-block min-w-[9.25rem] justify-self-end text-right tabular-nums text-white/90"
+    >
+      {now ? formatter.format(now) : ""}
+    </time>
+  );
+}
+
 /** macOS 메뉴 바 형태의 공통 헤더. 모든 페이지에서 재사용한다. */
 export function SiteHeader() {
   const pathname = usePathname();
-  const [clock, setClock] = useState<string | null>(null);
-
-  useEffect(() => {
-    const tick = () => setClock(formatter.format(new Date()));
-    tick();
-    const id = window.setInterval(tick, 15_000);
-    return () => window.clearInterval(id);
-  }, []);
 
   return (
     <header className="sticky top-0 z-40 bg-black/25 backdrop-blur-xl">
@@ -79,12 +102,7 @@ export function SiteHeader() {
         </nav>
 
         {/* 3. 시계 — 우측 고정 */}
-        <span
-          suppressHydrationWarning
-          className="col-start-3 justify-self-end tabular-nums text-white/90"
-        >
-          {clock ?? "7월 26일 (일) 오후 9:41"}
-        </span>
+        <Clock />
       </div>
     </header>
   );
