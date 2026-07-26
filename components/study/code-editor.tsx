@@ -75,8 +75,8 @@ export function CodeEditor({
   return (
     <div className="flex min-h-0 min-w-0 flex-1 bg-code-bg">
       {/* line numbers */}
-      <div className="relative w-12 shrink-0 overflow-hidden bg-code-bg pt-3 text-right sm:w-14">
-        <div ref={gutterRef} className={`${TEXT} pr-3 will-change-transform`}>
+      <div className="relative w-6 shrink-0 overflow-hidden bg-code-bg pt-3 text-right">
+        <div ref={gutterRef} className={`${TEXT} pr-1 will-change-transform`}>
           {lines.map((_, i) => (
             <div key={i} className="text-code-line">
               {i + 1}
