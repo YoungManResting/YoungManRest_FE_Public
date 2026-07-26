@@ -1,0 +1,166 @@
+"use client";
+
+import { useState } from "react";
+
+import { CheckIcon, ChevronIcon, FolderIcon } from "@/components/icons";
+
+import { FILE_MAP, KIND_META, TREE, type TreeNode } from "./data";
+
+function FileRow({
+  id,
+  depth,
+  active,
+  dirty,
+  onOpen,
+}: {
+  id: string;
+  depth: number;
+  active: boolean;
+  dirty: boolean;
+  onOpen: (id: string) => void;
+}) {
+  const file = FILE_MAP[id];
+  const meta = KIND_META[file.kind];
+
+  return (
+    <button
+      type="button"
+      onClick={() => onOpen(id)}
+      aria-current={active ? "true" : undefined}
+      style={{ paddingLeft: `${depth * 14 + 8}px` }}
+      className={`flex w-full items-center gap-2 py-[3px] pr-2 text-left text-[12.5px] transition-colors ${
+        active
+          ? "bg-white/[0.08] text-code-fg"
+          : "text-code-dim hover:bg-code-hover/60 hover:text-code-fg"
+      }`}
+    >
+      <span className={`w-6 shrink-0 font-mono text-[9px] font-bold ${meta.color}`}>
+        {meta.label}
+      </span>
+      <span className="truncate">{file.name}</span>
+      {dirty ? (
+        <span className="ml-auto size-1.5 shrink-0 rounded-full bg-[#e2c08d]" />
+      ) : (
+        file.status && (
+          <span
+            className={`ml-auto shrink-0 font-mono text-[11px] ${
+              file.status === "M" ? "text-[#e2c08d]" : "text-[#73c991]"
+            }`}
+          >
+            {file.status}
+          </span>
+        )
+      )}
+    </button>
+  );
+}
+
+function Tree({
+  nodes,
+  depth,
+  activeId,
+  dirtyIds,
+  onOpen,
+}: {
+  nodes: TreeNode[];
+  depth: number;
+  activeId: string;
+  dirtyIds: string[];
+  onOpen: (id: string) => void;
+}) {
+  const [collapsed, setCollapsed] = useState<Record<string, boolean>>({});
+
+  return (
+    <>
+      {nodes.map((node) => {
+        if (node.type === "file") {
+          return (
+            <FileRow
+              key={node.id}
+              id={node.id}
+              depth={depth}
+              active={node.id === activeId}
+              dirty={dirtyIds.includes(node.id)}
+              onOpen={onOpen}
+            />
+          );
+        }
+
+        const isOpen = !collapsed[node.name];
+
+        return (
+          <div key={node.name}>
+            <button
+              type="button"
+              aria-expanded={isOpen}
+              onClick={() =>
+                setCollapsed((prev) => ({ ...prev, [node.name]: isOpen }))
+              }
+              style={{ paddingLeft: `${depth * 14 - 4}px` }}
+              className="flex w-full items-center gap-1.5 py-[3px] text-left text-[12.5px] text-code-fg transition-colors hover:bg-code-hover/60"
+            >
+              <ChevronIcon
+                className={`size-3 shrink-0 text-code-faint transition-transform ${
+                  isOpen ? "rotate-90" : ""
+                }`}
+              />
+              <FolderIcon className="size-4 shrink-0 text-[#dcb67a]" />
+              <span className="truncate">{node.name}</span>
+            </button>
+            {isOpen && (
+              <Tree
+                nodes={node.children}
+                depth={depth + 1}
+                activeId={activeId}
+                dirtyIds={dirtyIds}
+                onOpen={onOpen}
+              />
+            )}
+          </div>
+        );
+      })}
+    </>
+  );
+}
+
+export function Explorer({
+  activeId,
+  dirtyIds,
+  onOpen,
+}: {
+  activeId: string;
+  dirtyIds: string[];
+  onOpen: (id: string) => void;
+}) {
+  return (
+    <aside className="hidden w-56 shrink-0 flex-col border-r border-code-border bg-code-panel md:flex lg:w-60">
+      <div className="flex h-9 shrink-0 items-center justify-between px-4 text-[11px] font-medium uppercase tracking-[0.12em] text-code-dim">
+        탐색기
+        <span aria-hidden="true" className="text-code-faint">
+          ···
+        </span>
+      </div>
+
+      <div className="thin-scroll min-h-0 flex-1 overflow-y-auto pb-2">
+        <div className="flex items-center gap-1.5 px-2 py-1 text-[11px] font-semibold uppercase tracking-wide text-code-fg">
+          <ChevronIcon className="size-3 rotate-90 text-code-faint" />
+          쉬었음-스터디
+        </div>
+        <Tree
+          nodes={TREE}
+          depth={1}
+          activeId={activeId}
+          dirtyIds={dirtyIds}
+          onOpen={onOpen}
+        />
+      </div>
+
+      <div className="shrink-0 border-t border-code-border px-4 py-2.5 text-[11px] text-code-faint">
+        <span className="flex items-center gap-1.5">
+          <CheckIcon className="size-3.5 text-[#73c991]" />
+          오늘 커밋 4개 · 리뷰 2건
+        </span>
+      </div>
+    </aside>
+  );
+}

@@ -14,9 +14,9 @@ export default function StudyLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <div className="desktop grain relative isolate flex flex-1 flex-col">
+    <div className="desktop relative isolate flex min-h-0 flex-1 flex-col">
       <SiteHeader />
-      <main className="flex-1">{children}</main>
+      <main className="flex min-h-0 flex-1 flex-col">{children}</main>
     </div>
   );
 }
