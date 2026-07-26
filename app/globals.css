@@ -10,9 +10,9 @@
 }
 
 @theme {
-  /* macOS desktop */
-  --color-desk: #06060a;
-  --color-desk-soft: #0d0d14;
+  /* 페이지 배경 (블랙 테마) */
+  --color-desk: #000000;
+  --color-desk-soft: #0a0a0a;
 
   /* VS Code — Dark Modern */
   --color-code-bg: #1f1f1f;
@@ -68,15 +68,7 @@ body {
   border-radius: 4px;
 }
 
-/* ---------- macOS desktop wallpaper ---------- */
-
-.desktop {
-  background-image:
-    radial-gradient(115% 85% at 12% -10%, #33235c 0%, transparent 55%),
-    radial-gradient(85% 75% at 88% 0%, #0e3b63 0%, transparent 52%),
-    radial-gradient(75% 70% at 50% 115%, #17284a 0%, transparent 60%),
-    linear-gradient(180deg, #0a0a12 0%, #06060a 100%);
-}
+/* ---------- 배경 텍스처 ---------- */
 
 .grain::before {
   content: "";

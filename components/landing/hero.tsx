@@ -7,7 +7,7 @@ import { GhostLink, PrimaryLink } from "./ui";
 
 export function Hero() {
   return (
-    <section className="desktop grain relative isolate overflow-hidden">
+    <section className="grain relative isolate overflow-hidden">
       <SiteHeader />
 
       <div className="relative mx-auto w-full max-w-[1180px] px-4 pt-8 sm:pt-12">
