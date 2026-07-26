@@ -46,26 +46,36 @@
   --color-diff-del: #3a2224;
 }
 
-:root {
-  color-scheme: dark;
-}
+/*
+ * 전역 기본값은 반드시 @layer base 안에 둔다. 레이어 밖 선언은 Tailwind
+ * 유틸리티(@layer utilities)를 항상 이기기 때문에, 예전처럼 밖에 두면
+ * 편집기의 `outline-none` 같은 유틸리티가 무력화된다.
+ */
+@layer base {
+  :root {
+    color-scheme: dark;
+  }
 
-body {
-  background-color: var(--color-desk);
-  color: var(--color-code-fg);
-  font-family: var(--font-sans);
-  -webkit-font-smoothing: antialiased;
-}
+  body {
+    background-color: var(--color-desk);
+    color: var(--color-code-fg);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+  }
 
-::selection {
-  background-color: color-mix(in srgb, var(--color-accent) 55%, transparent);
-  color: #fff;
-}
+  ::selection {
+    background-color: color-mix(in srgb, var(--color-accent) 55%, transparent);
+    color: #fff;
+  }
 
-*:focus-visible {
-  outline: 2px solid var(--color-accent-soft);
-  outline-offset: 2px;
-  border-radius: 4px;
+  /*
+   * 키보드 포커스 링. 아웃라인은 요소의 border-radius를 그대로 따르므로
+   * 여기서 radius를 강제하지 않는다(포커스 시 요소 모양이 바뀌는 부작용 방지).
+   */
+  *:focus-visible {
+    outline: 2px solid var(--color-accent-soft);
+    outline-offset: 2px;
+  }
 }
 
 /* ---------- 배경 텍스처 ---------- */
