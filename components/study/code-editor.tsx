@@ -3,7 +3,7 @@
 import { useCallback, useMemo, useRef } from "react";
 
 import type { Language } from "./data";
-import { HighlightedCode } from "./highlight";
+import { highlightToHtml } from "./highlight";
 
 export type CursorPosition = { line: number; column: number };
 
@@ -29,6 +29,7 @@ export function CodeEditor({
   const gutterRef = useRef<HTMLDivElement>(null);
 
   const lines = useMemo(() => value.split("\n"), [value]);
+  const html = useMemo(() => highlightToHtml(value, language), [value, language]);
 
   const syncScroll = useCallback(() => {
     const textarea = textareaRef.current;
@@ -89,11 +90,13 @@ export function CodeEditor({
         <pre
           ref={highlightRef}
           aria-hidden="true"
-          className={`pointer-events-none absolute inset-0 overflow-hidden whitespace-pre break-normal text-code-fg ${TEXT} ${PAD}`}
+          className={`code-highlight pointer-events-none absolute inset-0 overflow-hidden whitespace-pre break-normal text-code-fg ${TEXT} ${PAD}`}
         >
-          <code className="font-mono">
-            <HighlightedCode source={value} language={language} />
-          </code>
+          {/* highlight.js가 HTML을 이스케이프하므로 안전하다 */}
+          <code
+            className="font-mono"
+            dangerouslySetInnerHTML={{ __html: html }}
+          />
         </pre>
 
         <textarea

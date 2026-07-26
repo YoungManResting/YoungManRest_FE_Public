@@ -17,7 +17,8 @@ import { MarkdownEditor } from "./markdown-editor";
 import { Explorer } from "./sidebar";
 
 const LANGUAGE_LABEL = {
-  typescript: "TypeScript",
+  java: "Java",
+  python: "Python",
   markdown: "Markdown",
 } as const;
 
