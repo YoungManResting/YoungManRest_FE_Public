@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 
-import { BranchIcon, CheckIcon, ErrorIcon, WarnIcon } from "@/components/icons";
+import { CheckIcon } from "@/components/icons";
 
 import { BottomPanel } from "./bottom-panel";
 import { CodeEditor, type CursorPosition } from "./code-editor";
@@ -13,7 +13,11 @@ import {
   INITIAL_TAB_IDS,
 } from "./data";
 import { FileKindIcon } from "./file-icon";
-import { MarkdownEditor } from "./markdown-editor";
+import {
+  MarkdownEditor,
+  MarkdownModeToggle,
+  type MarkdownMode,
+} from "./markdown-editor";
 import { Explorer } from "./sidebar";
 
 const LANGUAGE_LABEL = {
@@ -32,6 +36,7 @@ export function Workspace() {
   const [tabIds, setTabIds] = useState<string[]>(INITIAL_TAB_IDS);
   const [activeId, setActiveId] = useState<string>(INITIAL_ACTIVE_ID);
   const [cursor, setCursor] = useState<CursorPosition>({ line: 1, column: 1 });
+  const [markdownMode, setMarkdownMode] = useState<MarkdownMode>("split");
 
   const dirtyIds = useMemo(
     () => FILES.map((file) => file.id).filter((id) => drafts[id] !== saved[id]),
@@ -160,11 +165,19 @@ export function Workspace() {
                     </span>
                   </span>
                 ))}
+
+                {activeFile.language === "markdown" && (
+                  <MarkdownModeToggle
+                    mode={markdownMode}
+                    onChange={setMarkdownMode}
+                  />
+                )}
               </div>
 
               {activeFile.language === "markdown" ? (
                 <MarkdownEditor
                   value={drafts[activeFile.id]}
+                  mode={markdownMode}
                   onChange={updateActive}
                   onCursorChange={setCursor}
                   fileName={activeFile.name}
@@ -198,14 +211,6 @@ export function Workspace() {
       <div className="flex h-[26px] shrink-0 items-center gap-3 border-t border-code-border bg-code-panel pr-3 text-[11.5px] text-code-dim">
         <span className="flex h-full items-center bg-accent px-2.5 font-medium text-white">
           쉬었음.com
-        </span>
-        <span className="flex items-center gap-1.5">
-          <BranchIcon className="size-3.5" />
-          main{dirtyIds.length > 0 ? "*" : ""}
-        </span>
-        <span className="flex items-center gap-1.5">
-          <ErrorIcon className="size-3.5" />0
-          <WarnIcon className="ml-1.5 size-3.5" />0
         </span>
         <span className="ml-auto hidden items-center gap-1.5 sm:flex">
           {dirtyIds.length > 0 ? (
