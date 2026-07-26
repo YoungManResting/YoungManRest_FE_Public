@@ -74,8 +74,8 @@ export function CodeEditor({
 
   return (
     <div className="flex min-h-0 min-w-0 flex-1 bg-code-bg">
-      {/* line numbers */}
-      <div className="relative w-6 shrink-0 overflow-hidden bg-code-bg pt-3 text-right">
+      {/* line numbers — 4자리(9999줄)까지 잘리지 않는 폭: 4ch(30px) + pr-1(4px) */}
+      <div className="relative w-9 shrink-0 overflow-hidden bg-code-bg pt-3 text-right">
         <div ref={gutterRef} className={`${TEXT} pr-1 will-change-transform`}>
           {lines.map((_, i) => (
             <div key={i} className="text-code-line">
