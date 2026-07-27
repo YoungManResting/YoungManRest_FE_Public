@@ -2,10 +2,44 @@
 
 import { useState } from "react";
 
-import { CheckIcon, ChevronIcon, FolderIcon } from "@/components/icons";
+import { CheckIcon, ChevronIcon } from "@/components/icons";
 import { FileKindIcon } from "@/components/file-icon";
 
 import { FILE_MAP, TREE, type TreeNode } from "./data";
+
+function StudyProgressIcon({ progress }: { progress: number }) {
+  const radius = 8;
+  const circumference = 2 * Math.PI * radius;
+  const dashOffset = circumference * (1 - progress / 100);
+
+  return (
+    <svg
+      aria-hidden="true"
+      className="size-4 shrink-0 -rotate-90"
+      viewBox="0 0 22 22"
+    >
+      <circle
+        cx="11"
+        cy="11"
+        fill="none"
+        r={radius}
+        stroke="#e2e8f0"
+        strokeWidth="3"
+      />
+      <circle
+        cx="11"
+        cy="11"
+        fill="none"
+        r={radius}
+        stroke="#22c55e"
+        strokeDasharray={circumference}
+        strokeDashoffset={dashOffset}
+        strokeLinecap="round"
+        strokeWidth="3"
+      />
+    </svg>
+  );
+}
 
 function FileRow({
   id,
@@ -92,8 +126,9 @@ function Tree({
                   isOpen ? "rotate-90" : ""
                 }`}
               />
-              <FolderIcon className="size-4 shrink-0 text-[#dcb67a]" />
+              <StudyProgressIcon progress={70} />
               <span className="truncate">{node.name}</span>
+              <span className="sr-only">진행률 70%</span>
             </button>
             {isOpen && (
               <Tree
