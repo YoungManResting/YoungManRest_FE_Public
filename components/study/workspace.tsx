@@ -178,15 +178,26 @@ export function Workspace() {
                 {activeFile.breadcrumbs.map((crumb, i) => (
                   <span key={crumb} className="flex items-center gap-1.5">
                     {i > 0 && <span className="text-code-line">›</span>}
-                    <span
-                      className={
-                        i === activeFile.breadcrumbs.length - 1
-                          ? "text-code-dim"
-                          : ""
-                      }
-                    >
-                      {crumb}
-                    </span>
+                    {crumb === "1123.계단오르기" ? (
+                      <a
+                        href="https://swexpertacademy.com/main/main.do"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="underline decoration-code-faint underline-offset-2 transition-colors hover:text-accent-soft"
+                      >
+                        {crumb}
+                      </a>
+                    ) : (
+                      <span
+                        className={
+                          i === activeFile.breadcrumbs.length - 1
+                            ? "text-code-dim"
+                            : ""
+                        }
+                      >
+                        {crumb}
+                      </span>
+                    )}
                   </span>
                 ))}
 

@@ -112,20 +112,21 @@ function Tree({
         }
 
         const isOpen = !collapsed[node.name];
+        const openFolder = () => {
+          setCollapsed((prev) => ({ ...prev, [node.name]: isOpen }));
+          onOpenMany(
+            node.children.flatMap((child) =>
+              child.type === "file" ? [child.id] : [],
+            ),
+          );
+        };
 
         return (
           <div key={node.name}>
             <button
               type="button"
               aria-expanded={isOpen}
-              onClick={() => {
-                setCollapsed((prev) => ({ ...prev, [node.name]: isOpen }));
-                onOpenMany(
-                  node.children.flatMap((child) =>
-                    child.type === "file" ? [child.id] : [],
-                  ),
-                );
-              }}
+              onClick={openFolder}
               style={{ paddingLeft: `${depth * 14 - 4}px` }}
               className="flex w-full items-center gap-1.5 py-[3px] text-left text-[12.5px] text-code-fg transition-colors hover:bg-code-hover/60"
             >
