@@ -238,7 +238,12 @@ export const FILES: WorkspaceFile[] = [
     name: "BinarySearch.java",
     kind: "java",
     language: "java",
-    breadcrumbs: ["쉬었음-스터디", "자바", "BinarySearch.java", "contains"],
+    breadcrumbs: [
+      "쉬었음-스터디",
+      "1123.계단오르기",
+      "BinarySearch.java",
+      "contains",
+    ],
     content: BINARY_SEARCH_JAVA,
   },
   {
@@ -246,7 +251,7 @@ export const FILES: WorkspaceFile[] = [
     name: "Knapsack.java",
     kind: "java",
     language: "java",
-    breadcrumbs: ["쉬었음-스터디", "자바", "Knapsack.java", "solve"],
+    breadcrumbs: ["쉬었음-스터디", "1123.계단오르기", "Knapsack.java", "solve"],
     content: KNAPSACK_JAVA,
   },
   {
@@ -254,7 +259,7 @@ export const FILES: WorkspaceFile[] = [
     name: "graph_bfs.py",
     kind: "py",
     language: "python",
-    breadcrumbs: ["쉬었음-스터디", "자바", "graph_bfs.py", "bfs"],
+    breadcrumbs: ["쉬었음-스터디", "1123.계단오르기", "graph_bfs.py", "bfs"],
     content: BFS_PYTHON,
   },
   {
@@ -270,7 +275,7 @@ export const FILES: WorkspaceFile[] = [
     name: "2026-07-4주차.md",
     kind: "md",
     language: "markdown",
-    breadcrumbs: ["쉬었음-스터디", "자바", "2026-07-4주차.md"],
+    breadcrumbs: ["쉬었음-스터디", "1123.계단오르기", "2026-07-4주차.md"],
     content: RETRO,
   },
   {
@@ -294,7 +299,7 @@ export type TreeNode =
 export const TREE: TreeNode[] = [
   {
     type: "folder",
-    name: "자바",
+    name: "1123.계단오르기",
     children: [
       { type: "file", id: "binary-search" },
       { type: "file", id: "knapsack" },
