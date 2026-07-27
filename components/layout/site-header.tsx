@@ -53,12 +53,12 @@ export function SiteHeader() {
         </nav>
 
         {/* 3. 로그인 CTA — 우측 고정 */}
-        <button
-          type="button"
+        <Link
+          href="/login"
           className="col-start-3 flex h-7 items-center justify-center rounded-full bg-accent px-4 text-[12px] font-semibold text-white transition-colors hover:bg-accent-soft"
         >
           로그인
-        </button>
+        </Link>
       </div>
     </header>
   );
