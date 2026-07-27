@@ -235,31 +235,31 @@ const README = `# 쉬었음 스터디
 export const FILES: WorkspaceFile[] = [
   {
     id: "binary-search",
-    name: "BinarySearch.java",
+    name: "원석.java",
     kind: "java",
     language: "java",
     breadcrumbs: [
       "쉬었음-스터디",
       "1123.계단오르기",
-      "BinarySearch.java",
+      "원석.java",
       "contains",
     ],
     content: BINARY_SEARCH_JAVA,
   },
   {
     id: "knapsack",
-    name: "Knapsack.java",
+    name: "영민.java",
     kind: "java",
     language: "java",
-    breadcrumbs: ["쉬었음-스터디", "1123.계단오르기", "Knapsack.java", "solve"],
+    breadcrumbs: ["쉬었음-스터디", "1123.계단오르기", "영민.java", "solve"],
     content: KNAPSACK_JAVA,
   },
   {
     id: "bfs",
-    name: "graph_bfs.py",
+    name: "지혁.py",
     kind: "py",
     language: "python",
-    breadcrumbs: ["쉬었음-스터디", "1123.계단오르기", "graph_bfs.py", "bfs"],
+    breadcrumbs: ["쉬었음-스터디", "1123.계단오르기", "지혁.py", "bfs"],
     content: BFS_PYTHON,
   },
   {
