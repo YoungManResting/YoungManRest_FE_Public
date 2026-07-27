@@ -310,9 +310,3 @@ export const TREE: TreeNode[] = [
 
 export const INITIAL_TAB_IDS = ["binary-search"];
 export const INITIAL_ACTIVE_ID = "binary-search";
-
-export const TODAY_PROBLEMS = [
-  { id: "boj-1920", title: "BOJ 1920 · 수 찾기", tag: "이분 탐색", done: true },
-  { id: "boj-12865", title: "BOJ 12865 · 평범한 배낭", tag: "DP", done: true },
-  { id: "boj-1260", title: "BOJ 1260 · DFS와 BFS", tag: "그래프", done: false },
-];
