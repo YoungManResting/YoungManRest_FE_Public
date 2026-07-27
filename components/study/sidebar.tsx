@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Settings } from "lucide-react";
+import { ArrowLeft, MoreHorizontal, Settings } from "lucide-react";
 
 import { ChevronIcon } from "@/components/icons";
 import { FileKindIcon } from "@/components/file-icon";
@@ -169,18 +169,27 @@ export function Explorer({
 }) {
   return (
     <aside className="hidden w-56 shrink-0 flex-col border-r border-code-border bg-code-panel md:flex lg:w-60">
-      <div className="flex h-9 shrink-0 items-center justify-between px-4 text-[11px] font-medium uppercase tracking-[0.12em] text-code-dim">
-        스터디
-        <span aria-hidden="true" className="text-code-faint">
-          ···
-        </span>
+      <div className="flex h-9 shrink-0 items-center justify-between px-2 text-[13px] font-semibold uppercase tracking-wide text-code-fg">
+        <div className="flex min-w-0 items-center gap-0.5">
+          <button
+            type="button"
+            aria-label="뒤로 가기"
+            className="flex size-7 shrink-0 items-center justify-center rounded text-code-faint transition-colors hover:bg-code-hover hover:text-code-fg"
+          >
+            <ArrowLeft aria-hidden="true" className="size-4" />
+          </button>
+          <h2 className="truncate">알고리즘 스터디</h2>
+        </div>
+        <button
+          type="button"
+          aria-label="스터디룸 메뉴"
+          className="flex size-7 shrink-0 items-center justify-center rounded text-code-faint transition-colors hover:bg-code-hover hover:text-code-fg"
+        >
+          <MoreHorizontal aria-hidden="true" className="size-4" />
+        </button>
       </div>
 
       <div className="thin-scroll min-h-0 flex-1 overflow-y-auto pb-2">
-        <div className="flex items-center gap-1.5 px-2 py-1 text-[11px] font-semibold uppercase tracking-wide text-code-fg">
-          <ChevronIcon className="size-3 rotate-90 text-code-faint" />
-          쉬었음-스터디
-        </div>
         <Tree
           nodes={TREE}
           depth={1}
