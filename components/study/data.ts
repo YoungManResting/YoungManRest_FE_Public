@@ -254,7 +254,7 @@ export const FILES: WorkspaceFile[] = [
     name: "graph_bfs.py",
     kind: "py",
     language: "python",
-    breadcrumbs: ["쉬었음-스터디", "파이썬", "graph_bfs.py", "bfs"],
+    breadcrumbs: ["쉬었음-스터디", "자바", "graph_bfs.py", "bfs"],
     content: BFS_PYTHON,
   },
   {
@@ -270,7 +270,7 @@ export const FILES: WorkspaceFile[] = [
     name: "2026-07-4주차.md",
     kind: "md",
     language: "markdown",
-    breadcrumbs: ["쉬었음-스터디", "회고", "2026-07-4주차.md"],
+    breadcrumbs: ["쉬었음-스터디", "자바", "2026-07-4주차.md"],
     content: RETRO,
   },
   {
@@ -298,22 +298,10 @@ export const TREE: TreeNode[] = [
     children: [
       { type: "file", id: "binary-search" },
       { type: "file", id: "knapsack" },
-    ],
-  },
-  {
-    type: "folder",
-    name: "파이썬",
-    children: [
+      { type: "file", id: "retro" },
       { type: "file", id: "bfs" },
-      { type: "file", id: "two-pointer" },
     ],
   },
-  {
-    type: "folder",
-    name: "회고",
-    children: [{ type: "file", id: "retro" }],
-  },
-  { type: "file", id: "readme" },
 ];
 
 export const INITIAL_TAB_IDS = ["binary-search", "retro", "readme"];
