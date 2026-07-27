@@ -101,7 +101,7 @@ export function Workspace() {
   };
 
   return (
-    <div className="flex h-[calc(100dvh-2rem)] min-h-[540px] w-full flex-col overflow-hidden bg-code-bg">
+    <div className="flex h-[calc(100dvh-2.5rem)] min-h-[540px] w-full flex-col overflow-hidden bg-code-bg">
       <div className="flex min-h-0 flex-1">
         <Explorer
           activeId={activeId}
