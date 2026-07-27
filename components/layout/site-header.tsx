@@ -24,7 +24,7 @@ export function SiteHeader({ minimal = false }: { minimal?: boolean }) {
         {/* 1. 로고 — 좌측 고정 */}
         <Link
           href="/"
-          className="justify-self-start rounded px-1 font-semibold text-white transition-colors hover:bg-white/10"
+          className="justify-self-start rounded px-1 text-[18px] font-semibold leading-5 text-white transition-colors hover:bg-white/10"
         >
           쉬었음<span className="font-normal text-white/40">.com</span>
         </Link>
