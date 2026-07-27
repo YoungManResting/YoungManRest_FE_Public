@@ -20,28 +20,6 @@ const BREADCRUMBS: Record<TabId, string[]> = {
   readme: ["쉬었음-스터디", "README.md"],
 };
 
-/** Decorative minimap column, like VS Code's. */
-function Minimap() {
-  const rows = [
-    92, 40, 0, 74, 58, 30, 0, 86, 66, 48, 70, 52, 34, 0, 44, 62, 28, 0, 80, 36,
-  ];
-
-  return (
-    <div
-      aria-hidden="true"
-      className="hidden w-[52px] shrink-0 flex-col gap-[6px] border-l border-code-border/70 bg-code-bg px-2 py-3 xl:flex"
-    >
-      {rows.map((w, i) => (
-        <span
-          key={i}
-          className="h-[3px] rounded-full bg-code-fg/25"
-          style={{ width: `${w}%` }}
-        />
-      ))}
-    </div>
-  );
-}
-
 export function Editor() {
   const [active, setActive] = useState<TabId>("intro");
 
@@ -94,14 +72,13 @@ export function Editor() {
         ))}
       </div>
 
-      {/* code + minimap */}
+      {/* code */}
       <div className="flex min-h-0 flex-1">
         <div className="thin-scroll min-w-0 flex-1 overflow-auto px-3 pb-6 pt-2 sm:px-5">
           {active === "intro" && <CodeIntro />}
           {active === "schedule" && <CodeSchedule />}
           {active === "readme" && <CodeReadme />}
         </div>
-        <Minimap />
       </div>
     </div>
   );

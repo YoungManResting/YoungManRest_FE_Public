@@ -52,28 +52,25 @@ export function CodeIntro() {
   return (
     <div className="font-mono text-[13px] text-code-fg sm:text-[13.5px]">
       <Row n={1}>
-        <C>{"/**"}</C>
+        <C>{"/*"}</C>
       </Row>
       <Row n={2}>
-        <C> * </C>
         <h1 className="inline text-[26px] font-semibold leading-tight tracking-tight text-[#8fd18a] sm:text-[34px] lg:text-[40px]">
           쉬었음<span className="text-[#5f9e5a]">.com</span>
         </h1>
       </Row>
       <Row n={3}>
-        <C> * </C>
         <p className="inline font-sans text-[15px] text-syn-comment sm:text-[17px]">
           개발자 취준생을 위한 알고리즘 스터디 스페이스
         </p>
       </Row>
       <Row n={4}>
-        <C> * </C>
         <span className="font-sans text-[14px] text-syn-comment/80 sm:text-[15px]">
           이력서의 공백을, 함께 준비한 기록으로.
         </span>
       </Row>
       <Row n={5}>
-        <C>{" */"}</C>
+        <C>{"*/"}</C>
       </Row>
       <Row n={6} />
       <Row n={7}>
