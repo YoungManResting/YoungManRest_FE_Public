@@ -15,7 +15,7 @@ function isActive(pathname: string, href: string) {
 }
 
 /** macOS 메뉴 바 형태의 공통 헤더. 모든 페이지에서 재사용한다. */
-export function SiteHeader() {
+export function SiteHeader({ minimal = false }: { minimal?: boolean }) {
   const pathname = usePathname();
 
   return (
@@ -30,35 +30,39 @@ export function SiteHeader() {
         </Link>
 
         {/* 2. 메뉴 — 로고 옆 좌측 정렬 */}
-        <nav
-          aria-label="메뉴 바"
-          className="hidden items-center gap-1 justify-self-start sm:flex"
-        >
-          {MENUS.map((item) => {
-            const active = isActive(pathname, item.href);
+        {!minimal && (
+          <nav
+            aria-label="메뉴 바"
+            className="hidden items-center gap-1 justify-self-start sm:flex"
+          >
+            {MENUS.map((item) => {
+              const active = isActive(pathname, item.href);
 
-            return (
-              <Link
-                key={item.label}
-                href={item.href}
-                className={`rounded px-2 py-0.5 transition-colors hover:bg-white/10 ${
-                  active ? "font-semibold text-white" : ""
-                }`}
-                aria-current={active ? "page" : undefined}
-              >
-                {item.label}
-              </Link>
-            );
-          })}
-        </nav>
+              return (
+                <Link
+                  key={item.label}
+                  href={item.href}
+                  className={`rounded px-2 py-0.5 transition-colors hover:bg-white/10 ${
+                    active ? "font-semibold text-white" : ""
+                  }`}
+                  aria-current={active ? "page" : undefined}
+                >
+                  {item.label}
+                </Link>
+              );
+            })}
+          </nav>
+        )}
 
         {/* 3. 로그인 CTA — 우측 고정 */}
-        <Link
-          href="/login"
-          className="col-start-3 flex h-7 items-center justify-center rounded-full bg-accent px-4 text-[12px] font-semibold text-white transition-colors hover:bg-accent-soft"
-        >
-          로그인
-        </Link>
+        {!minimal && (
+          <Link
+            href="/login"
+            className="col-start-3 flex h-7 items-center justify-center rounded-full bg-accent px-4 text-[12px] font-semibold text-white transition-colors hover:bg-accent-soft"
+          >
+            로그인
+          </Link>
+        )}
       </div>
     </header>
   );
