@@ -61,6 +61,7 @@ export function InviteMembersModal({
       open={open}
       onClose={onClose}
       title="초대하기"
+      square
     >
       <form onSubmit={sendInvitation}>
         <label

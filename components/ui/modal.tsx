@@ -11,6 +11,7 @@ type ModalProps = {
   footer?: ReactNode;
   onClose: () => void;
   widthClassName?: string;
+  square?: boolean;
 };
 
 export function Modal({
@@ -21,6 +22,7 @@ export function Modal({
   footer,
   onClose,
   widthClassName = "max-w-2xl",
+  square = false,
 }: ModalProps) {
   const titleId = useId();
   const descriptionId = useId();
@@ -56,9 +58,25 @@ export function Modal({
         aria-modal="true"
         aria-labelledby={titleId}
         aria-describedby={description ? descriptionId : undefined}
-        className={`max-h-[calc(100dvh-2rem)] w-full ${widthClassName} overflow-hidden rounded-xl border border-code-border bg-code-raised text-code-fg shadow-2xl`}
+        style={
+          square
+            ? {
+                width:
+                  "min(42rem, calc(100vw - 2rem), calc(100dvh - 2rem))",
+                height:
+                  "min(42rem, calc(100vw - 2rem), calc(100dvh - 2rem))",
+              }
+            : undefined
+        }
+        className={`max-h-[calc(100dvh-2rem)] ${
+          square ? "" : `w-full ${widthClassName}`
+        } overflow-hidden rounded-xl border border-code-border bg-code-raised text-code-fg shadow-2xl`}
       >
-        <div className="flex max-h-[calc(100dvh-2rem)] flex-col">
+        <div
+          className={`flex max-h-[calc(100dvh-2rem)] flex-col ${
+            square ? "h-full" : ""
+          }`}
+        >
           <header className="flex shrink-0 items-start gap-4 px-5 py-4">
             <div className="min-w-0 flex-1">
               <h2 id={titleId} className="text-base font-semibold text-code-fg">
