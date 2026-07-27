@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { Settings } from "lucide-react";
 
 import { ChevronIcon } from "@/components/icons";
 import { FileKindIcon } from "@/components/file-icon";
@@ -187,6 +188,30 @@ export function Explorer({
           onOpen={onOpen}
           onOpenMany={onOpenMany}
         />
+      </div>
+
+      <div className="shrink-0 border-t border-code-border px-3 py-3">
+        <div className="flex items-center gap-3">
+          <div className="min-w-0">
+            <p className="truncate text-[12.5px] font-medium text-code-fg">
+              정지혁
+            </p>
+            <p className="text-[10.5px] text-code-faint">그룹장</p>
+          </div>
+          <button
+            type="button"
+            aria-label="그룹 설정"
+            className="ml-auto flex size-7 shrink-0 items-center justify-center rounded-full text-code-faint transition-colors hover:bg-code-hover hover:text-code-fg"
+          >
+            <Settings aria-hidden="true" className="size-4" strokeWidth={1.5} />
+          </button>
+        </div>
+        <button
+          type="button"
+          className="mt-2.5 flex h-8 w-full items-center justify-center rounded-full bg-accent px-4 text-[12px] font-semibold text-white transition-colors hover:bg-accent-soft"
+        >
+          팀 멤버 초대하기
+        </button>
       </div>
     </aside>
   );

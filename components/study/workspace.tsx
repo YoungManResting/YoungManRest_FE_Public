@@ -254,9 +254,6 @@ export function Workspace() {
 
       {/* status bar */}
       <div className="flex h-[26px] shrink-0 items-center gap-3 border-t border-code-border bg-code-panel pr-3 text-[11.5px] text-code-dim">
-        <span className="flex h-full items-center bg-accent px-2.5 font-medium text-white">
-          쉬었음.com
-        </span>
         <span className="ml-auto hidden items-center gap-1.5 sm:flex">
           {dirtyIds.length > 0 ? (
             <span className="text-[#e2c08d]">
