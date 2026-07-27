@@ -7,6 +7,7 @@ import { ChevronIcon } from "@/components/icons";
 import { FileKindIcon } from "@/components/file-icon";
 
 import { FILE_MAP, TREE, type TreeNode } from "./data";
+import { InviteMembersModal } from "./invite-members-modal";
 
 function StudyProgressIcon({ progress }: { progress: number }) {
   const radius = 8;
@@ -169,8 +170,11 @@ export function Explorer({
   onOpen: (id: string) => void;
   onOpenMany: (ids: string[]) => void;
 }) {
+  const [isInviteModalOpen, setIsInviteModalOpen] = useState(false);
+
   return (
-    <aside className="hidden w-56 shrink-0 flex-col border-r border-code-border bg-code-panel md:flex lg:w-60">
+    <>
+      <aside className="hidden w-56 shrink-0 flex-col border-r border-code-border bg-code-panel md:flex lg:w-60">
       <div className="flex h-9 shrink-0 items-center justify-between px-2 text-[13px] font-semibold uppercase tracking-wide text-code-fg">
         <div className="flex min-w-0 items-center gap-0.5">
           <button
@@ -220,11 +224,18 @@ export function Explorer({
         </div>
         <button
           type="button"
+          onClick={() => setIsInviteModalOpen(true)}
           className="mt-2.5 flex h-8 w-full items-center justify-center rounded-full bg-accent px-4 text-[12px] font-semibold text-white transition-colors hover:bg-accent-soft"
         >
           팀 멤버 초대하기
         </button>
       </div>
-    </aside>
+      </aside>
+
+      <InviteMembersModal
+        open={isInviteModalOpen}
+        onClose={() => setIsInviteModalOpen(false)}
+      />
+    </>
   );
 }
