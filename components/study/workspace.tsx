@@ -20,6 +20,8 @@ import {
 } from "./markdown-editor";
 import { Explorer } from "./sidebar";
 
+type CodeLanguage = "java" | "python";
+
 const LANGUAGE_LABEL = {
   java: "Java",
   python: "Python",
@@ -37,6 +39,9 @@ export function Workspace() {
   const [activeId, setActiveId] = useState<string>(INITIAL_ACTIVE_ID);
   const [cursor, setCursor] = useState<CursorPosition>({ line: 1, column: 1 });
   const [markdownMode, setMarkdownMode] = useState<MarkdownMode>("split");
+  const [languageOverrides, setLanguageOverrides] = useState<
+    Record<string, CodeLanguage>
+  >({});
 
   const dirtyIds = useMemo(
     () => FILES.map((file) => file.id).filter((id) => drafts[id] !== saved[id]),
@@ -44,10 +49,24 @@ export function Workspace() {
   );
 
   const activeFile = activeId ? FILE_MAP[activeId] : undefined;
+  const editorLanguage = activeFile
+    ? (languageOverrides[activeFile.id] ?? activeFile.language)
+    : undefined;
 
   const openFile = useCallback((id: string) => {
     setTabIds((prev) => (prev.includes(id) ? prev : [...prev, id]));
     setActiveId(id);
+    setCursor({ line: 1, column: 1 });
+  }, []);
+
+  const openFiles = useCallback((ids: string[]) => {
+    if (ids.length === 0) return;
+
+    setTabIds((prev) => [
+      ...prev,
+      ...ids.filter((id) => !prev.includes(id)),
+    ]);
+    setActiveId(ids[0]);
     setCursor({ line: 1, column: 1 });
   }, []);
 
@@ -84,7 +103,12 @@ export function Workspace() {
   return (
     <div className="flex h-[calc(100dvh-2rem)] min-h-[540px] w-full flex-col overflow-hidden bg-code-bg">
       <div className="flex min-h-0 flex-1">
-        <Explorer activeId={activeId} dirtyIds={dirtyIds} onOpen={openFile} />
+        <Explorer
+          activeId={activeId}
+          dirtyIds={dirtyIds}
+          onOpen={openFile}
+          onOpenMany={openFiles}
+        />
 
         <div className="flex min-w-0 flex-1 flex-col">
           {/* mobile file switcher — the explorer is desktop only */}
@@ -172,6 +196,27 @@ export function Workspace() {
                     onChange={setMarkdownMode}
                   />
                 )}
+                {activeFile.language !== "markdown" && (
+                  <label className="ml-auto shrink-0">
+                    <span className="sr-only">
+                      {activeFile.name} 편집 언어
+                    </span>
+                    <select
+                      aria-label={`${activeFile.name} 편집 언어`}
+                      value={editorLanguage}
+                      onChange={(event) =>
+                        setLanguageOverrides((prev) => ({
+                          ...prev,
+                          [activeFile.id]: event.target.value as CodeLanguage,
+                        }))
+                      }
+                      className="h-5 rounded border border-code-border bg-code-raised px-2 text-[10.5px] font-semibold tracking-wide text-code-dim outline-none transition-colors hover:border-code-faint hover:text-code-fg focus:border-accent"
+                    >
+                      <option value="java">JAVA</option>
+                      <option value="python">PYTHON</option>
+                    </select>
+                  </label>
+                )}
               </div>
 
               {activeFile.language === "markdown" ? (
@@ -185,7 +230,7 @@ export function Workspace() {
               ) : (
                 <CodeEditor
                   value={drafts[activeFile.id]}
-                  language={activeFile.language}
+                  language={editorLanguage ?? activeFile.language}
                   onChange={updateActive}
                   onCursorChange={setCursor}
                   label={`${activeFile.name} 코드 편집기`}
@@ -229,9 +274,9 @@ export function Workspace() {
         </span>
         <span className="hidden lg:inline">Spaces: 4</span>
         <span className="hidden lg:inline">UTF-8</span>
-        {activeFile && (
+        {editorLanguage && (
           <span className="hidden sm:inline">
-            {LANGUAGE_LABEL[activeFile.language]}
+            {LANGUAGE_LABEL[editorLanguage]}
           </span>
         )}
       </div>

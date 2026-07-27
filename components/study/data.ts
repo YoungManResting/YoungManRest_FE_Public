@@ -242,7 +242,6 @@ export const FILES: WorkspaceFile[] = [
       "쉬었음-스터디",
       "1123.계단오르기",
       "원석.java",
-      "contains",
     ],
     content: BINARY_SEARCH_JAVA,
   },
@@ -251,7 +250,7 @@ export const FILES: WorkspaceFile[] = [
     name: "영민.java",
     kind: "java",
     language: "java",
-    breadcrumbs: ["쉬었음-스터디", "1123.계단오르기", "영민.java", "solve"],
+    breadcrumbs: ["쉬었음-스터디", "1123.계단오르기", "영민.java"],
     content: KNAPSACK_JAVA,
   },
   {
@@ -259,7 +258,7 @@ export const FILES: WorkspaceFile[] = [
     name: "지혁.py",
     kind: "py",
     language: "python",
-    breadcrumbs: ["쉬었음-스터디", "1123.계단오르기", "지혁.py", "bfs"],
+    breadcrumbs: ["쉬었음-스터디", "1123.계단오르기", "지혁.py"],
     content: BFS_PYTHON,
   },
   {
@@ -272,10 +271,10 @@ export const FILES: WorkspaceFile[] = [
   },
   {
     id: "retro",
-    name: "2026-07-4주차.md",
+    name: "우리팀 규칙.md",
     kind: "md",
     language: "markdown",
-    breadcrumbs: ["쉬었음-스터디", "1123.계단오르기", "2026-07-4주차.md"],
+    breadcrumbs: ["쉬었음-스터디", "우리팀 규칙.md"],
     content: RETRO,
   },
   {
@@ -303,13 +302,13 @@ export const TREE: TreeNode[] = [
     children: [
       { type: "file", id: "binary-search" },
       { type: "file", id: "knapsack" },
-      { type: "file", id: "retro" },
       { type: "file", id: "bfs" },
     ],
   },
+  { type: "file", id: "retro" },
 ];
 
-export const INITIAL_TAB_IDS = ["binary-search", "retro", "readme"];
+export const INITIAL_TAB_IDS = ["binary-search"];
 export const INITIAL_ACTIVE_ID = "binary-search";
 
 export const TODAY_PROBLEMS = [

@@ -83,12 +83,14 @@ function Tree({
   activeId,
   dirtyIds,
   onOpen,
+  onOpenMany,
 }: {
   nodes: TreeNode[];
   depth: number;
   activeId: string;
   dirtyIds: string[];
   onOpen: (id: string) => void;
+  onOpenMany: (ids: string[]) => void;
 }) {
   const [collapsed, setCollapsed] = useState<Record<string, boolean>>({});
 
@@ -115,9 +117,14 @@ function Tree({
             <button
               type="button"
               aria-expanded={isOpen}
-              onClick={() =>
-                setCollapsed((prev) => ({ ...prev, [node.name]: isOpen }))
-              }
+              onClick={() => {
+                setCollapsed((prev) => ({ ...prev, [node.name]: isOpen }));
+                onOpenMany(
+                  node.children.flatMap((child) =>
+                    child.type === "file" ? [child.id] : [],
+                  ),
+                );
+              }}
               style={{ paddingLeft: `${depth * 14 - 4}px` }}
               className="flex w-full items-center gap-1.5 py-[3px] text-left text-[12.5px] text-code-fg transition-colors hover:bg-code-hover/60"
             >
@@ -137,6 +144,7 @@ function Tree({
                 activeId={activeId}
                 dirtyIds={dirtyIds}
                 onOpen={onOpen}
+                onOpenMany={onOpenMany}
               />
             )}
           </div>
@@ -150,10 +158,12 @@ export function Explorer({
   activeId,
   dirtyIds,
   onOpen,
+  onOpenMany,
 }: {
   activeId: string;
   dirtyIds: string[];
   onOpen: (id: string) => void;
+  onOpenMany: (ids: string[]) => void;
 }) {
   return (
     <aside className="hidden w-56 shrink-0 flex-col border-r border-code-border bg-code-panel md:flex lg:w-60">
@@ -175,6 +185,7 @@ export function Explorer({
           activeId={activeId}
           dirtyIds={dirtyIds}
           onOpen={onOpen}
+          onOpenMany={onOpenMany}
         />
       </div>
 
