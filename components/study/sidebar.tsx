@@ -157,11 +157,13 @@ function Tree({
 }
 
 export function Explorer({
+  studyGroupName,
   activeId,
   dirtyIds,
   onOpen,
   onOpenMany,
 }: {
+  studyGroupName: string;
   activeId: string;
   dirtyIds: string[];
   onOpen: (id: string) => void;
@@ -178,7 +180,7 @@ export function Explorer({
           >
             <ArrowLeft aria-hidden="true" className="size-4" />
           </button>
-          <h2 className="truncate">알고리즘 스터디</h2>
+          <h2 className="truncate">{studyGroupName}</h2>
         </div>
         <button
           type="button"

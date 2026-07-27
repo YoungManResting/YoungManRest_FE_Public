@@ -1,5 +1,5 @@
-import { Workspace } from "@/components/study/workspace";
+import { redirect } from "next/navigation";
 
 export default function StudyPage() {
-  return <Workspace />;
+  redirect(encodeURI("/study/알고리즘-스터디"));
 }

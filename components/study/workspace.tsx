@@ -32,7 +32,7 @@ function initialContents() {
   return Object.fromEntries(FILES.map((file) => [file.id, file.content]));
 }
 
-export function Workspace() {
+export function Workspace({ studyGroupName }: { studyGroupName: string }) {
   const [drafts, setDrafts] = useState<Record<string, string>>(initialContents);
   const [saved, setSaved] = useState<Record<string, string>>(initialContents);
   const [tabIds, setTabIds] = useState<string[]>(INITIAL_TAB_IDS);
@@ -104,6 +104,7 @@ export function Workspace() {
     <div className="flex h-[calc(100dvh-2.5rem)] min-h-[540px] w-full flex-col overflow-hidden bg-code-bg">
       <div className="flex min-h-0 flex-1">
         <Explorer
+          studyGroupName={studyGroupName}
           activeId={activeId}
           dirtyIds={dirtyIds}
           onOpen={openFile}
@@ -176,7 +177,7 @@ export function Workspace() {
               {/* breadcrumbs */}
               <div className="flex h-7 shrink-0 items-center gap-1.5 overflow-hidden px-4 font-mono text-[11.5px] text-code-faint">
                 {activeFile.breadcrumbs.map((crumb, i) => (
-                  <span key={crumb} className="flex items-center gap-1.5">
+                  <span key={`${crumb}-${i}`} className="flex items-center gap-1.5">
                     {i > 0 && <span className="text-code-line">›</span>}
                     {crumb === "1123.계단오르기" ? (
                       <a
@@ -195,7 +196,7 @@ export function Workspace() {
                             : ""
                         }
                       >
-                        {crumb}
+                        {i === 0 ? studyGroupName : crumb}
                       </span>
                     )}
                   </span>

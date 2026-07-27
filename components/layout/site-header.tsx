@@ -8,7 +8,9 @@ type MenuItem = {
   href: string;
 };
 
-const MENUS: MenuItem[] = [{ label: "스터디", href: "/study" }];
+const MENUS: MenuItem[] = [
+  { label: "스터디", href: "/study/알고리즘-스터디" },
+];
 
 function isActive(pathname: string, href: string) {
   return href === "/" ? pathname === "/" : pathname.startsWith(href);
