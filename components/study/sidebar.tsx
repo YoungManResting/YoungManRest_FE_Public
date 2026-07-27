@@ -5,6 +5,7 @@ import { ArrowLeft, MoreHorizontal, Settings } from "lucide-react";
 
 import { ChevronIcon } from "@/components/icons";
 import { FileKindIcon } from "@/components/file-icon";
+import { Modal } from "@/components/ui/modal";
 
 import { FILE_MAP, TREE, type TreeNode } from "./data";
 import { InviteMembersModal } from "./invite-members-modal";
@@ -171,6 +172,7 @@ export function Explorer({
   onOpenMany: (ids: string[]) => void;
 }) {
   const [isInviteModalOpen, setIsInviteModalOpen] = useState(false);
+  const [isSettingsModalOpen, setIsSettingsModalOpen] = useState(false);
 
   return (
     <>
@@ -216,6 +218,7 @@ export function Explorer({
           </div>
           <button
             type="button"
+            onClick={() => setIsSettingsModalOpen(true)}
             aria-label="그룹 설정"
             className="ml-auto flex size-7 shrink-0 items-center justify-center rounded-full text-code-faint transition-colors hover:bg-code-hover hover:text-code-fg"
           >
@@ -236,6 +239,14 @@ export function Explorer({
         open={isInviteModalOpen}
         onClose={() => setIsInviteModalOpen(false)}
       />
+      <Modal
+        open={isSettingsModalOpen}
+        onClose={() => setIsSettingsModalOpen(false)}
+        title="설정"
+        square
+      >
+        <div />
+      </Modal>
     </>
   );
 }
