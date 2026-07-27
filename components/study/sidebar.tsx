@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 
-import { CheckIcon, ChevronIcon } from "@/components/icons";
+import { ChevronIcon } from "@/components/icons";
 import { FileKindIcon } from "@/components/file-icon";
 
 import { FILE_MAP, TREE, type TreeNode } from "./data";
@@ -187,13 +187,6 @@ export function Explorer({
           onOpen={onOpen}
           onOpenMany={onOpenMany}
         />
-      </div>
-
-      <div className="shrink-0 border-t border-code-border px-4 py-2.5 text-[11px] text-code-faint">
-        <span className="flex items-center gap-1.5">
-          <CheckIcon className="size-3.5 text-[#73c991]" />
-          오늘 커밋 4개 · 리뷰 2건
-        </span>
       </div>
     </aside>
   );
