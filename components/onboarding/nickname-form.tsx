@@ -1,0 +1,110 @@
+"use client";
+
+import { useRouter } from "next/navigation";
+import { useState, type FormEvent } from "react";
+import { ArrowRight } from "lucide-react";
+
+const MAX_LENGTH = 16;
+
+/** 한글/영문/숫자와 _, - 만 허용. 목업이라 중복 검사는 하지 않는다. */
+const NICKNAME_PATTERN = /^[\w가-힣-]+$/;
+
+export function NicknameForm() {
+  const router = useRouter();
+  const [nickname, setNickname] = useState("");
+  const [error, setError] = useState("");
+
+  const value = nickname.trim();
+  const valid = value.length >= 2 && NICKNAME_PATTERN.test(value);
+
+  const submit = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+
+    if (!value) {
+      setError("닉네임을 입력해 주세요.");
+      return;
+    }
+
+    if (value.length < 2) {
+      setError("닉네임은 2자 이상이어야 합니다.");
+      return;
+    }
+
+    if (!NICKNAME_PATTERN.test(value)) {
+      setError("한글, 영문, 숫자와 -, _ 만 사용할 수 있습니다.");
+      return;
+    }
+
+    router.push("/onboarding/project");
+  };
+
+  return (
+    <form onSubmit={submit} className="mt-8">
+      <label htmlFor="nickname" className="sr-only">
+        사용할 닉네임
+      </label>
+
+      {/* 알약형 입력 필드 */}
+      <div className="relative">
+        <input
+          autoFocus
+          id="nickname"
+          value={nickname}
+          onChange={(event) => {
+            setNickname(event.target.value.slice(0, MAX_LENGTH));
+            if (error) setError("");
+          }}
+          placeholder="사용할 닉네임"
+          autoComplete="off"
+          maxLength={MAX_LENGTH}
+          aria-invalid={Boolean(error)}
+          aria-describedby={error ? "nickname-error" : "nickname-hint"}
+          className={`h-[52px] w-full rounded-full border bg-code-panel pl-6 pr-16 text-[15px] text-code-fg outline-none transition-colors placeholder:text-code-line hover:border-code-faint focus:border-accent ${
+            error ? "border-red-400/70" : "border-code-border"
+          }`}
+        />
+        <span
+          aria-hidden="true"
+          className="pointer-events-none absolute right-6 top-1/2 -translate-y-1/2 text-[12.5px] tabular-nums text-code-faint"
+        >
+          {value.length}/{MAX_LENGTH}
+        </span>
+      </div>
+
+      {error ? (
+        <p
+          id="nickname-error"
+          role="alert"
+          className="mt-3 text-center text-[12.5px] text-red-400"
+        >
+          {error}
+        </p>
+      ) : (
+        <p
+          id="nickname-hint"
+          className="mt-3 text-center text-[12.5px] text-code-faint"
+        >
+          2~{MAX_LENGTH}자. 한글, 영문, 숫자와 -, _ 를 사용할 수 있습니다.
+        </p>
+      )}
+
+      {/* 알약형 확인 CTA */}
+      <button
+        type="submit"
+        aria-disabled={!valid}
+        className={`mt-7 flex h-[52px] w-full items-center justify-center gap-2.5 rounded-full px-6 text-[16px] font-semibold leading-6 text-white transition-colors duration-200 ease-out ${
+          valid
+            ? "bg-accent hover:bg-accent-soft"
+            : "bg-accent/40 hover:bg-accent/50"
+        }`}
+      >
+        확인
+        <ArrowRight aria-hidden="true" className="size-[18px]" />
+      </button>
+
+      <p className="mt-3 text-center text-[12px] text-code-faint">
+        닉네임은 리뷰와 스터디 활동에 표시됩니다. 나중에 바꿀 수 있습니다.
+      </p>
+    </form>
+  );
+}
