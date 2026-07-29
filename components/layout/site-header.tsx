@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { UserRound } from "lucide-react";
+import { Bell, UserRound } from "lucide-react";
 
 import { useMockAuth } from "@/lib/mock-auth";
 
@@ -63,14 +63,26 @@ export function SiteHeader({ minimal = false }: { minimal?: boolean }) {
         {/* 3. 로그인 CTA — 우측 고정. 목업이므로 클릭 시 프로필 아이콘으로 전환된다. */}
         {!minimal &&
           (loggedIn ? (
-            <Link
-              href="/mypage"
-              aria-label="마이페이지"
-              title="마이페이지"
-              className="col-start-3 flex size-7 items-center justify-center rounded-full bg-white/10 text-white transition-colors hover:bg-white/20"
-            >
-              <UserRound className="size-4" aria-hidden />
-            </Link>
+            <div className="col-start-3 flex items-center gap-3">
+              {/* 알림 — 목업 단계라 동작 없이 버튼만 배치 */}
+              <button
+                type="button"
+                aria-label="알림"
+                title="알림"
+                className="flex items-center text-white/80 transition-colors hover:text-white"
+              >
+                <Bell className="size-[22px]" aria-hidden />
+              </button>
+
+              <Link
+                href="/mypage"
+                aria-label="마이페이지"
+                title="마이페이지"
+                className="flex items-center text-white/80 transition-colors hover:text-white"
+              >
+                <UserRound className="size-[22px]" aria-hidden />
+              </Link>
+            </div>
           ) : (
             <button
               type="button"
