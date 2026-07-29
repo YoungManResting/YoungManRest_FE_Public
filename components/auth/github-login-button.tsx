@@ -18,7 +18,7 @@ export function GithubLoginButton() {
       type="button"
       onClick={() => {
         logIn();
-        router.push("/onboarding");
+        router.push("/onboarding/project");
       }}
       className="mt-7 flex h-[52px] w-full items-center justify-center gap-2.5 rounded-full border-0 bg-accent px-6 text-[16px] font-semibold leading-6 text-white transition-colors duration-200 ease-out hover:bg-accent-soft"
     >

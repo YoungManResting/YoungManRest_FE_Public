@@ -12,7 +12,7 @@ export const metadata: Metadata = {
   },
 };
 
-export default function OnboardingPage() {
+export default function OnboardingProjectPage() {
   return (
     <div className="flex min-h-[100dvh] flex-col bg-code-bg text-code-fg">
       <SiteHeader minimal />
