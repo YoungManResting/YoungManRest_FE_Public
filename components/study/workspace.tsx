@@ -209,7 +209,7 @@ export function Workspace({ studyGroupName }: { studyGroupName: string }) {
                   />
                 )}
                 {activeFile.language !== "markdown" && (
-                  <label className="ml-auto shrink-0">
+                  <label className="shrink-0">
                     <span className="sr-only">
                       {activeFile.name} 편집 언어
                     </span>

@@ -58,7 +58,7 @@ export function NicknameForm() {
           autoComplete="off"
           maxLength={MAX_LENGTH}
           aria-invalid={Boolean(error)}
-          aria-describedby={error ? "nickname-error" : "nickname-hint"}
+          aria-describedby={error ? "nickname-error" : undefined}
           className={`h-[52px] w-full rounded-full border bg-code-panel pl-6 pr-16 text-[15px] text-code-fg outline-none transition-colors placeholder:text-code-line hover:border-code-faint focus:border-accent ${
             error ? "border-red-400/70" : "border-code-border"
           }`}
@@ -71,20 +71,13 @@ export function NicknameForm() {
         </span>
       </div>
 
-      {error ? (
+      {error && (
         <p
           id="nickname-error"
           role="alert"
           className="mt-3 text-center text-[12.5px] text-red-400"
         >
           {error}
-        </p>
-      ) : (
-        <p
-          id="nickname-hint"
-          className="mt-3 text-center text-[12.5px] text-code-faint"
-        >
-          2~{MAX_LENGTH}자. 한글, 영문, 숫자와 -, _ 를 사용할 수 있습니다.
         </p>
       )}
 
@@ -102,9 +95,6 @@ export function NicknameForm() {
         <ArrowRight aria-hidden="true" className="size-[18px]" />
       </button>
 
-      <p className="mt-3 text-center text-[12px] text-code-faint">
-        닉네임은 리뷰와 스터디 활동에 표시됩니다. 나중에 바꿀 수 있습니다.
-      </p>
     </form>
   );
 }

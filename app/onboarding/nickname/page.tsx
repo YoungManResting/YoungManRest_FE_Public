@@ -22,10 +22,6 @@ export default function OnboardingNicknamePage() {
           <h1 className="text-[26px] font-normal leading-8 text-code-fg">
             사용할 닉네임을 정해 주세요
           </h1>
-          <p className="mt-2 text-[14px] leading-6 text-code-dim">
-            스터디 멤버에게 보여지는 이름입니다.
-          </p>
-
           <NicknameForm />
         </section>
       </main>
