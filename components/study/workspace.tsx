@@ -12,7 +12,9 @@ import {
   FILE_MAP,
   INITIAL_ACTIVE_ID,
   INITIAL_TAB_IDS,
+  initialGitContents,
 } from "./data";
+import { GitSyncModal, type GitSyncMode } from "./git-sync-modal";
 import {
   MarkdownEditor,
   MarkdownModeToggle,
@@ -35,6 +37,9 @@ function initialContents() {
 export function Workspace({ studyGroupName }: { studyGroupName: string }) {
   const [drafts, setDrafts] = useState<Record<string, string>>(initialContents);
   const [saved, setSaved] = useState<Record<string, string>>(initialContents);
+  /** Git 원격 스냅샷 — 로컬 저장(`saved`)과 별개로 추적한다. */
+  const [gitContents, setGitContents] =
+    useState<Record<string, string>>(initialGitContents);
   const [tabIds, setTabIds] = useState<string[]>(INITIAL_TAB_IDS);
   const [activeId, setActiveId] = useState<string>(INITIAL_ACTIVE_ID);
   const [cursor, setCursor] = useState<CursorPosition>({ line: 1, column: 1 });
@@ -42,6 +47,25 @@ export function Workspace({ studyGroupName }: { studyGroupName: string }) {
   const [languageOverrides, setLanguageOverrides] = useState<
     Record<string, CodeLanguage>
   >({});
+  const [syncMode, setSyncMode] = useState<GitSyncMode | null>(null);
+
+  const closeSync = useCallback(() => setSyncMode(null), []);
+
+  const confirmSync = useCallback(() => {
+    if (syncMode === "push") {
+      // 로컬 내용을 Git에 올린다 — 원격이 로컬과 같아진다
+      setGitContents(drafts);
+      setSaved(drafts);
+    }
+
+    if (syncMode === "pull") {
+      // Git 내용을 로컬에 적용한다 — 편집 중인 내용까지 덮어쓴다
+      setDrafts(gitContents);
+      setSaved(gitContents);
+    }
+
+    setSyncMode(null);
+  }, [drafts, gitContents, syncMode]);
 
   const dirtyIds = useMemo(
     () => FILES.map((file) => file.id).filter((id) => drafts[id] !== saved[id]),
@@ -235,7 +259,7 @@ export function Workspace({ studyGroupName }: { studyGroupName: string }) {
                 <div className="ml-auto flex shrink-0 items-center gap-1.5">
                   <button
                     type="button"
-                    onClick={() => setSaved(drafts)}
+                    onClick={() => setSyncMode("push")}
                     className="flex h-5 items-center gap-1 rounded border border-code-border bg-code-raised px-2 text-[10.5px] font-semibold tracking-wide text-code-dim transition-colors hover:border-code-faint hover:text-code-fg focus:outline-none focus-visible:border-accent"
                   >
                     <GithubIcon className="size-3" />
@@ -243,7 +267,7 @@ export function Workspace({ studyGroupName }: { studyGroupName: string }) {
                   </button>
                   <button
                     type="button"
-                    onClick={() => setDrafts(saved)}
+                    onClick={() => setSyncMode("pull")}
                     className="flex h-5 items-center gap-1 rounded border border-code-border bg-code-raised px-2 text-[10.5px] font-semibold tracking-wide text-code-dim transition-colors hover:border-code-faint hover:text-code-fg focus:outline-none focus-visible:border-accent"
                   >
                     <GithubIcon className="size-3" />
@@ -310,6 +334,15 @@ export function Workspace({ studyGroupName }: { studyGroupName: string }) {
           </span>
         )}
       </div>
+
+      <GitSyncModal
+        open={syncMode !== null}
+        mode={syncMode ?? "push"}
+        local={drafts}
+        remote={gitContents}
+        onConfirm={confirmSync}
+        onClose={closeSync}
+      />
     </div>
   );
 }

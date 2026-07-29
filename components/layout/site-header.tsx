@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import Image from "next/image";
 import { usePathname } from "next/navigation";
 import { Bell, UserRound } from "lucide-react";
 
@@ -30,9 +31,20 @@ export function SiteHeader({ minimal = false }: { minimal?: boolean }) {
         {/* 1. 로고 — 좌측 고정 */}
         <Link
           href="/"
-          className="justify-self-start rounded px-1 text-[18px] font-semibold leading-5 text-white transition-colors hover:bg-white/10"
+          aria-label="쉬었음.com 홈으로 이동"
+          className="inline-flex items-center gap-1.5 justify-self-start rounded px-1 text-[18px] font-semibold leading-5 text-white transition-colors hover:bg-white/10"
         >
-          쉬었음<span className="font-normal text-white/40">.com</span>
+          <Image
+            src="/images/brand/rested-header-logo.svg"
+            alt=""
+            aria-hidden="true"
+            width={32}
+            height={32}
+            className="size-[18px] shrink-0 rounded-[4.5px]"
+          />
+          <span>
+            쉬었음<span className="font-normal text-white/40">.com</span>
+          </span>
         </Link>
 
         {/* 2. 메뉴 — 로고 옆 좌측 정렬 */}

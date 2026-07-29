@@ -291,6 +291,142 @@ export const FILE_MAP: Record<string, WorkspaceFile> = Object.fromEntries(
   FILES.map((file) => [file.id, file]),
 );
 
+/**
+ * Git 원격에 저장되어 있는 버전 (목업).
+ * 로컬 파일(`FILES[].content`)보다 한 커밋 이전 상태라서, 처음 화면을 열자마자
+ * Git 저장/불러오기 DIFF에 실제와 같은 변경 내용이 채워진다.
+ * 여기에 없는 파일은 로컬과 동일한 것으로 간주한다.
+ */
+const GIT_VERSIONS: Record<string, string> = {
+  "binary-search": String.raw`import java.io.BufferedReader;
+import java.io.InputStreamReader;
+import java.util.Arrays;
+import java.util.StringTokenizer;
+
+// BOJ 1920 · 수 찾기
+public class BinarySearch {
+
+    static boolean contains(int[] sorted, int target) {
+        int low = 0;
+        int high = sorted.length - 1;
+
+        while (low <= high) {
+            int mid = (low + high) / 2;
+
+            if (sorted[mid] == target) return true;
+            if (sorted[mid] < target) low = mid + 1;
+            else high = mid - 1;
+        }
+
+        return false;
+    }
+
+    public static void main(String[] args) throws Exception {
+        BufferedReader in = new BufferedReader(new InputStreamReader(System.in));
+
+        int n = Integer.parseInt(in.readLine().trim());
+        int[] numbers = new int[n];
+        StringTokenizer tokens = new StringTokenizer(in.readLine());
+        for (int i = 0; i < n; i++) {
+            numbers[i] = Integer.parseInt(tokens.nextToken());
+        }
+        Arrays.sort(numbers);
+
+        int m = Integer.parseInt(in.readLine().trim());
+        tokens = new StringTokenizer(in.readLine());
+        for (int i = 0; i < m; i++) {
+            int target = Integer.parseInt(tokens.nextToken());
+            System.out.println(contains(numbers, target) ? 1 : 0);
+        }
+    }
+}
+`,
+  knapsack: String.raw`/**
+ * BOJ 12865 · 평범한 배낭 (0/1 Knapsack)
+ * 2차원 DP 테이블로 물건을 하나씩 넣어보며 갱신한다.
+ * 시간복잡도: O(N * K), 공간복잡도: O(N * K)
+ */
+public class Knapsack {
+
+    public static int solve(int[] weights, int[] values, int capacity) {
+        int n = weights.length;
+        int[][] best = new int[n + 1][capacity + 1];
+
+        for (int i = 1; i <= n; i++) {
+            for (int w = 0; w <= capacity; w++) {
+                best[i][w] = best[i - 1][w];
+
+                if (w >= weights[i - 1]) {
+                    int taken = best[i - 1][w - weights[i - 1]] + values[i - 1];
+                    best[i][w] = Math.max(best[i][w], taken);
+                }
+            }
+        }
+
+        return best[n][capacity];
+    }
+
+    // TODO: 메모리를 줄이려면 1차원 배열로 바꿔보기
+}
+`,
+  bfs: String.raw`"""BOJ 1260 · DFS와 BFS"""
+
+
+def bfs(graph, start):
+    visited = [start]
+    order = []
+    queue = [start]
+
+    while queue:
+        node = queue.pop(0)
+        order.append(node)
+
+        for nxt in graph[node]:
+            if nxt in visited:
+                continue
+            visited.append(nxt)
+            queue.append(nxt)
+
+    return order
+
+
+if __name__ == "__main__":
+    sample = {1: [2, 3], 2: [1, 4], 3: [1, 4], 4: [2, 3]}
+    print(bfs(sample, 1))
+`,
+  retro: `# 2026년 7월 4주차 회고
+
+> 이번 주 목표는 이분 탐색과 배낭 문제를 손에 익히는 것이었다.
+
+## 잘한 점
+
+- 매일 21:00 스터디를 한 번도 빠지지 않았다.
+- 풀이를 올리기 전에 **시간복잡도**를 먼저 적는 습관이 생겼다.
+
+## 아쉬운 점
+
+1. 배낭 문제에서 1차원 DP로 줄이는 과정을 아직 손으로 못 그린다.
+
+## 다음 주 계획
+
+- [x] 이분 탐색 파라메트릭 서치 3문제
+- [ ] 배낭 문제 변형 2문제
+- [ ] BFS 최단 경로 복습
+
+| 언어 | 이번 주 | 누적 |
+| --- | --- | --- |
+| Java | 3문제 | 30문제 |
+| Python | 2문제 | 19문제 |
+`,
+};
+
+/** Git에 저장된 스냅샷. 목업에 없는 파일은 로컬과 동일하다. */
+export function initialGitContents(): Record<string, string> {
+  return Object.fromEntries(
+    FILES.map((file) => [file.id, GIT_VERSIONS[file.id] ?? file.content]),
+  );
+}
+
 export type TreeNode =
   | { type: "folder"; name: string; children: TreeNode[] }
   | { type: "file"; id: string };
