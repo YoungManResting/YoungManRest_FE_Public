@@ -12,7 +12,7 @@ type MenuItem = {
 };
 
 const MENUS: MenuItem[] = [
-  { label: "스터디", href: "/study/알고리즘-스터디" },
+  { label: "스터디", href: "/study" },
 ];
 
 function isActive(pathname: string, href: string) {

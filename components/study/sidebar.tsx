@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useState } from "react";
 import { ArrowLeft, MoreHorizontal, Settings } from "lucide-react";
 
@@ -9,40 +10,7 @@ import { Modal } from "@/components/ui/modal";
 
 import { FILE_MAP, TREE, type TreeNode } from "./data";
 import { InviteMembersModal } from "./invite-members-modal";
-
-function StudyProgressIcon({ progress }: { progress: number }) {
-  const radius = 8;
-  const circumference = 2 * Math.PI * radius;
-  const dashOffset = circumference * (1 - progress / 100);
-
-  return (
-    <svg
-      aria-hidden="true"
-      className="size-4 shrink-0 -rotate-90"
-      viewBox="0 0 22 22"
-    >
-      <circle
-        cx="11"
-        cy="11"
-        fill="none"
-        r={radius}
-        stroke="#e2e8f0"
-        strokeWidth="3"
-      />
-      <circle
-        cx="11"
-        cy="11"
-        fill="none"
-        r={radius}
-        stroke="#22c55e"
-        strokeDasharray={circumference}
-        strokeDashoffset={dashOffset}
-        strokeLinecap="round"
-        strokeWidth="3"
-      />
-    </svg>
-  );
-}
+import { StudyProgressIcon } from "./progress-ring";
 
 function FileRow({
   id,
@@ -179,13 +147,14 @@ export function Explorer({
       <aside className="hidden w-56 shrink-0 flex-col border-r border-code-border bg-code-panel md:flex lg:w-60">
       <div className="flex h-9 shrink-0 items-center justify-between px-2 text-[13px] font-semibold uppercase tracking-wide text-code-fg">
         <div className="flex min-w-0 items-center gap-0.5">
-          <button
-            type="button"
+          <Link
+            href="/study"
             aria-label="뒤로 가기"
+            title="내 스터디 목록"
             className="flex size-7 shrink-0 items-center justify-center rounded text-code-faint transition-colors hover:bg-code-hover hover:text-code-fg"
           >
             <ArrowLeft aria-hidden="true" className="size-4" />
-          </button>
+          </Link>
           <h2 className="truncate">{studyGroupName}</h2>
         </div>
         <button

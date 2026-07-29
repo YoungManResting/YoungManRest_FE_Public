@@ -1,5 +1,5 @@
-import { redirect } from "next/navigation";
+import { StudyHome } from "@/components/study/study-home";
 
 export default function StudyPage() {
-  redirect(encodeURI("/study/알고리즘-스터디"));
+  return <StudyHome />;
 }

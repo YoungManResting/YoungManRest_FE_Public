@@ -310,3 +310,41 @@ export const TREE: TreeNode[] = [
 
 export const INITIAL_TAB_IDS = ["binary-search"];
 export const INITIAL_ACTIVE_ID = "binary-search";
+
+/** 내가 속한 스터디 그룹 (목업). */
+export type StudyGroupSummary = {
+  /** URL 세그먼트. 표시 이름은 하이픈을 공백으로 바꾼 형태다. */
+  slug: string;
+  name: string;
+  role: "그룹장" | "멤버";
+  memberCount: number;
+  progress: number;
+};
+
+export const MY_STUDY_GROUPS: StudyGroupSummary[] = [
+  {
+    slug: "알고리즘-스터디",
+    name: "알고리즘 스터디",
+    role: "그룹장",
+    memberCount: 5,
+    progress: 70,
+  },
+  {
+    slug: "CS-면접-스터디",
+    name: "CS 면접 스터디",
+    role: "멤버",
+    memberCount: 4,
+    progress: 45,
+  },
+  {
+    slug: "리액트-딥다이브",
+    name: "리액트 딥다이브",
+    role: "멤버",
+    memberCount: 6,
+    progress: 20,
+  },
+];
+
+export function studyGroupHref(slug: string) {
+  return `/study/${encodeURIComponent(slug)}`;
+}
