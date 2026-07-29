@@ -52,20 +52,31 @@ export function Workspace({ studyGroupName }: { studyGroupName: string }) {
   const closeSync = useCallback(() => setSyncMode(null), []);
 
   const confirmSync = useCallback(() => {
+    if (!activeId) return;
+
     if (syncMode === "push") {
-      // 로컬 내용을 Git에 올린다 — 원격이 로컬과 같아진다
-      setGitContents(drafts);
-      setSaved(drafts);
+      // 현재 파일의 로컬 내용을 Git에 올린다.
+      setGitContents((current) => ({
+        ...current,
+        [activeId]: drafts[activeId],
+      }));
+      setSaved((current) => ({ ...current, [activeId]: drafts[activeId] }));
     }
 
     if (syncMode === "pull") {
-      // Git 내용을 로컬에 적용한다 — 편집 중인 내용까지 덮어쓴다
-      setDrafts(gitContents);
-      setSaved(gitContents);
+      // 현재 파일에 Git 내용을 적용한다.
+      setDrafts((current) => ({
+        ...current,
+        [activeId]: gitContents[activeId],
+      }));
+      setSaved((current) => ({
+        ...current,
+        [activeId]: gitContents[activeId],
+      }));
     }
 
     setSyncMode(null);
-  }, [drafts, gitContents, syncMode]);
+  }, [activeId, drafts, gitContents, syncMode]);
 
   const dirtyIds = useMemo(
     () => FILES.map((file) => file.id).filter((id) => drafts[id] !== saved[id]),
@@ -338,6 +349,7 @@ export function Workspace({ studyGroupName }: { studyGroupName: string }) {
       <GitSyncModal
         open={syncMode !== null}
         mode={syncMode ?? "push"}
+        fileId={activeId}
         local={drafts}
         remote={gitContents}
         onConfirm={confirmSync}
