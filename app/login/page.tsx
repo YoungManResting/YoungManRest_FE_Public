@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 
-import { GithubIcon } from "@/components/icons";
+import { GithubLoginButton } from "@/components/auth/github-login-button";
 import { SiteHeader } from "@/components/layout/site-header";
 
 export const metadata: Metadata = {
@@ -26,13 +26,7 @@ export default function LoginPage() {
             개발자 취준생을 위한 알고리즘 스터디 서비스
           </p>
 
-          <button
-            type="button"
-            className="mt-7 flex h-[52px] w-full items-center justify-center gap-2.5 rounded-full border-0 bg-accent px-6 text-[16px] font-semibold leading-6 text-white transition-colors duration-200 ease-out hover:bg-accent-soft"
-          >
-            <GithubIcon className="size-5" />
-            GitHub로 계속하기
-          </button>
+          <GithubLoginButton />
         </section>
       </main>
 
