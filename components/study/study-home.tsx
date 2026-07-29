@@ -57,9 +57,6 @@ export function StudyHome() {
             <h1 className="text-[20px] font-semibold text-code-fg">
               내 스터디
             </h1>
-            <p className="mt-1.5 text-[12.5px] leading-5 text-code-faint">
-              스터디를 선택하면 해당 스터디룸으로 이동합니다.
-            </p>
 
             <ul className="mt-6 space-y-2">
               {MY_STUDY_GROUPS.map((group) => (
@@ -100,8 +97,14 @@ export function StudyHome() {
               새 스터디 만들기
             </Link>
 
-            <div className="mt-8">
-              <TeamAchievement groupName={MY_STUDY_GROUPS[0].name} />
+            <div className="mt-8 space-y-6">
+              {MY_STUDY_GROUPS.map((group) => (
+                <TeamAchievement
+                  key={group.slug}
+                  groupName={group.name}
+                  groupSlug={group.slug}
+                />
+              ))}
             </div>
           </div>
         </div>

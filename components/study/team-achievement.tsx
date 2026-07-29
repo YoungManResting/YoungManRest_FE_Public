@@ -1,13 +1,11 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useId, useMemo, useState } from "react";
 import { Flame, Trophy } from "lucide-react";
 
 import {
   GRANULARITY_LABEL,
-  GRANULARITY_RANGE,
-  MEMBER_ACTIVITY,
-  TEAM_DAILY,
+  TEAM_ACHIEVEMENT_MOCKS,
   UNIT_NOUN,
   bestStreak,
   currentStreak,
@@ -26,9 +24,6 @@ const LEVEL_COLOR = [
   "#26a641",
   "#39d353",
 ] as const;
-
-/** 이번 주 팀 목표(목업). */
-const WEEKLY_TEAM_GOAL = 60;
 
 type Hovered = { who: string; bucket: Bucket } | null;
 
@@ -64,55 +59,59 @@ function Grid({
   );
 }
 
-export function TeamAchievement({ groupName }: { groupName?: string }) {
+export function TeamAchievement({
+  groupName,
+  groupSlug,
+}: {
+  groupName: string;
+  groupSlug: string;
+}) {
   const [granularity, setGranularity] = useState<Granularity>("daily");
-  const [hovered, setHovered] = useState<Hovered>(null);
+  const [, setHovered] = useState<Hovered>(null);
+  const headingId = useId();
+  const achievement = TEAM_ACHIEVEMENT_MOCKS[groupSlug];
+  const { members, teamDaily, weeklyGoal } = achievement;
 
   const teamBuckets = useMemo(
-    () => toBuckets(TEAM_DAILY, granularity),
-    [granularity],
+    () => toBuckets(teamDaily, granularity),
+    [granularity, teamDaily],
   );
 
   const memberRows = useMemo(
     () =>
-      MEMBER_ACTIVITY.map((member) => ({
+      members.map((member) => ({
         ...member,
         buckets: toBuckets(member.daily, granularity),
         streak: currentStreak(member.daily),
         best: bestStreak(member.daily),
         today: member.daily[member.daily.length - 1],
       })),
-    [granularity],
+    [granularity, members],
   );
 
-  const teamStreak = currentStreak(TEAM_DAILY);
-  const teamBest = bestStreak(TEAM_DAILY);
-  const thisWeek = TEAM_DAILY.slice(-7).reduce((sum, day) => sum + day, 0);
-  const goalRatio = Math.min(100, Math.round((thisWeek / WEEKLY_TEAM_GOAL) * 100));
+  const teamStreak = currentStreak(teamDaily);
+  const teamBest = bestStreak(teamDaily);
+  const thisWeek = teamDaily.slice(-7).reduce((sum, day) => sum + day, 0);
+  const goalRatio = Math.min(100, Math.round((thisWeek / weeklyGoal) * 100));
   const activeToday = memberRows.filter((member) => member.today > 0).length;
-  const resting = memberRows.filter((member) => member.today === 0);
   const leader = memberRows.reduce((top, member) =>
     member.streak > top.streak ? member : top,
   );
 
   return (
     <section
-      aria-labelledby="achievement-heading"
+      aria-labelledby={headingId}
       className="rounded-xl border border-code-border bg-code-panel"
     >
       <header className="flex flex-wrap items-center gap-3 border-b border-code-border px-4 py-3">
         <div className="min-w-0 flex-1">
           <h2
-            id="achievement-heading"
-            className="text-[13px] font-semibold text-code-fg"
+            id={headingId}
+            data-testid="achievement-heading"
+            className="achievement-heading text-[13px] font-semibold text-code-fg"
           >
-            {groupName ? `${groupName} · 팀 성취도` : "팀 성취도"}
+            {groupName} · 팀 성취도
           </h2>
-          <p className="mt-0.5 truncate text-[11.5px] text-code-faint">
-            {hovered
-              ? `${hovered.who} · ${hovered.bucket.label} · ${hovered.bucket.value}문제`
-              : `${GRANULARITY_RANGE[granularity]} · 칸이 진할수록 많이 풀었습니다`}
-          </p>
         </div>
 
         <div
@@ -161,7 +160,7 @@ export function TeamAchievement({ groupName }: { groupName?: string }) {
             {thisWeek}
             <span className="text-[12px] font-normal text-code-faint">
               {" "}
-              / {WEEKLY_TEAM_GOAL}문제
+            / {weeklyGoal}문제
             </span>
           </p>
           <div
@@ -187,11 +186,6 @@ export function TeamAchievement({ groupName }: { groupName?: string }) {
               {" "}
               / {memberRows.length}명
             </span>
-          </p>
-          <p className="mt-0.5 truncate text-[11px] text-code-faint">
-            {resting.length === 0
-              ? "전원 오늘 기록을 채웠습니다"
-              : `${resting.map((member) => member.name).join(", ")} 남았어요`}
           </p>
         </div>
       </div>

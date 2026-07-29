@@ -34,6 +34,13 @@ export type MemberActivity = {
   daily: number[];
 };
 
+/** 스터디별 팀 성취도 카드에 표시할 목업 데이터. */
+export type TeamAchievementMock = {
+  members: MemberActivity[];
+  teamDaily: number[];
+  weeklyGoal: number;
+};
+
 /** 목업 기준일(오늘). 실제 데이터 연동 시 서버가 준 날짜를 쓴다. */
 export const TODAY = "2026-07-29";
 
@@ -69,13 +76,13 @@ const MEMBER_SEEDS: MemberSeed[] = [
   { name: "algo_lee", role: "멤버", intensity: 0.38, activeToday: true },
 ];
 
-function dailyCounts(memberIndex: number, seed: MemberSeed) {
+function dailyCounts(memberIndex: number, seed: MemberSeed, seedOffset = 0) {
   const counts: number[] = [];
 
   for (let i = 0; i < HISTORY_DAYS; i += 1) {
     const date = new Date(todayUtc - (HISTORY_DAYS - 1 - i) * DAY_MS);
     const weekday = date.getUTCDay();
-    const roll = seeded(memberIndex * 7919 + i * 31);
+    const roll = seeded(seedOffset + memberIndex * 7919 + i * 31);
 
     // 최근일수록 조금씩 더 활발하게, 주말은 덜 활발하게.
     const recency = 0.55 + (0.45 * i) / (HISTORY_DAYS - 1);
@@ -87,7 +94,7 @@ function dailyCounts(memberIndex: number, seed: MemberSeed) {
       continue;
     }
 
-    const volume = seeded(memberIndex * 104_729 + i * 97);
+    const volume = seeded(seedOffset + memberIndex * 104_729 + i * 97);
     counts.push(1 + Math.floor(volume * volume * 6));
   }
 
@@ -99,18 +106,52 @@ function dailyCounts(memberIndex: number, seed: MemberSeed) {
   return counts;
 }
 
-export const MEMBER_ACTIVITY: MemberActivity[] = MEMBER_SEEDS.map(
-  (seed, index) => ({
+function createTeamAchievementMock(
+  memberSeeds: MemberSeed[],
+  weeklyGoal: number,
+  seedOffset: number,
+): TeamAchievementMock {
+  const members = memberSeeds.map((seed, index) => ({
     name: seed.name,
     role: seed.role,
     isMe: Boolean(seed.isMe),
-    daily: dailyCounts(index, seed),
-  }),
-);
+    daily: dailyCounts(index, seed, seedOffset),
+  }));
 
-export const TEAM_DAILY = MEMBER_ACTIVITY[0].daily.map((_, dayIndex) =>
-  MEMBER_ACTIVITY.reduce((sum, member) => sum + member.daily[dayIndex], 0),
-);
+  return {
+    members,
+    teamDaily: members[0].daily.map((_, dayIndex) =>
+      members.reduce((sum, member) => sum + member.daily[dayIndex], 0),
+    ),
+    weeklyGoal,
+  };
+}
+
+export const TEAM_ACHIEVEMENT_MOCKS: Record<string, TeamAchievementMock> = {
+  "알고리즘-스터디": createTeamAchievementMock(MEMBER_SEEDS, 60, 0),
+  "CS-면접-스터디": createTeamAchievementMock(
+    [
+      { name: "면접왕", role: "그룹장", intensity: 0.68, activeToday: true },
+      { name: "쉬는개발자", role: "멤버", isMe: true, intensity: 0.57, activeToday: true },
+      { name: "network_park", role: "멤버", intensity: 0.48, activeToday: false },
+      { name: "db_choi", role: "멤버", intensity: 0.63, activeToday: true },
+    ],
+    36,
+    20_000,
+  ),
+  "리액트-딥다이브": createTeamAchievementMock(
+    [
+      { name: "react_ha", role: "그룹장", intensity: 0.71, activeToday: true },
+      { name: "쉬는개발자", role: "멤버", isMe: true, intensity: 0.42, activeToday: false },
+      { name: "frontend_yun", role: "멤버", intensity: 0.61, activeToday: true },
+      { name: "hooks_kim", role: "멤버", intensity: 0.55, activeToday: true },
+      { name: "jsx_lee", role: "멤버", intensity: 0.36, activeToday: false },
+      { name: "state_song", role: "멤버", intensity: 0.47, activeToday: true },
+    ],
+    48,
+    40_000,
+  ),
+};
 
 /* ---------- 날짜 포맷 (UTC 고정) ---------- */
 
