@@ -6,7 +6,6 @@ import { Flame, Trophy } from "lucide-react";
 import {
   GRANULARITY_LABEL,
   TEAM_ACHIEVEMENT_MOCKS,
-  UNIT_NOUN,
   bestStreak,
   currentStreak,
   toBuckets,
@@ -233,41 +232,9 @@ export function TeamAchievement({
                 buckets={member.buckets}
                 onHover={setHovered}
               />
-
-              <span className="flex w-[62px] shrink-0 items-center justify-end gap-1 text-[11px] tabular-nums">
-                {member.streak > 0 ? (
-                  <>
-                    <Flame aria-hidden="true" className="size-3 text-[#ff8a3d]" />
-                    <span className="text-code-dim">{member.streak}일</span>
-                  </>
-                ) : (
-                  <span className="text-code-line">오늘 비어요</span>
-                )}
-              </span>
             </li>
           ))}
         </ul>
-
-        {/* 범례 */}
-        <div className="mt-4 flex items-center justify-between border-t border-code-border pt-3 text-[10.5px] text-code-faint">
-          <span>
-            {GRANULARITY_LABEL[granularity]} 기준 · 1칸 = 1
-            {UNIT_NOUN[granularity]}
-          </span>
-          <span className="flex items-center gap-1">
-            적음
-            {LEVEL_COLOR.map((color, level) => (
-              <span
-                key={color}
-                aria-hidden="true"
-                style={{ backgroundColor: color }}
-                className="size-[10px] rounded-[2px]"
-                data-level={level}
-              />
-            ))}
-            많음
-          </span>
-        </div>
       </div>
     </section>
   );
