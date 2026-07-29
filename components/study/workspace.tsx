@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 
-import { CheckIcon } from "@/components/icons";
+import { CheckIcon, GithubIcon } from "@/components/icons";
 import { FileKindIcon } from "@/components/file-icon";
 
 import { BottomPanel } from "./bottom-panel";
@@ -176,59 +176,80 @@ export function Workspace({ studyGroupName }: { studyGroupName: string }) {
             <>
               {/* breadcrumbs */}
               <div className="flex h-7 shrink-0 items-center gap-1.5 overflow-hidden px-4 font-mono text-[11.5px] text-code-faint">
-                {activeFile.breadcrumbs.map((crumb, i) => (
-                  <span key={`${crumb}-${i}`} className="flex items-center gap-1.5">
-                    {i > 0 && <span className="text-code-line">›</span>}
-                    {crumb === "1123.계단오르기" ? (
-                      <a
-                        href="https://swexpertacademy.com/main/main.do"
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="underline decoration-code-faint underline-offset-2 transition-colors hover:text-accent-soft"
-                      >
-                        {crumb}
-                      </a>
-                    ) : (
-                      <span
-                        className={
-                          i === activeFile.breadcrumbs.length - 1
-                            ? "text-code-dim"
-                            : ""
-                        }
-                      >
-                        {i === 0 ? studyGroupName : crumb}
-                      </span>
-                    )}
-                  </span>
-                ))}
-
-                {activeFile.language === "markdown" && (
-                  <MarkdownModeToggle
-                    mode={markdownMode}
-                    onChange={setMarkdownMode}
-                  />
-                )}
-                {activeFile.language !== "markdown" && (
-                  <label className="shrink-0">
-                    <span className="sr-only">
-                      {activeFile.name} 편집 언어
+                <div className="flex min-w-0 flex-1 items-center gap-1.5 overflow-hidden">
+                  {activeFile.breadcrumbs.map((crumb, i) => (
+                    <span key={`${crumb}-${i}`} className="flex items-center gap-1.5">
+                      {i > 0 && <span className="text-code-line">›</span>}
+                      {crumb === "1123.계단오르기" ? (
+                        <a
+                          href="https://swexpertacademy.com/main/main.do"
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="underline decoration-code-faint underline-offset-2 transition-colors hover:text-accent-soft"
+                        >
+                          {crumb}
+                        </a>
+                      ) : (
+                        <span
+                          className={
+                            i === activeFile.breadcrumbs.length - 1
+                              ? "text-code-dim"
+                              : ""
+                          }
+                        >
+                          {i === 0 ? studyGroupName : crumb}
+                        </span>
+                      )}
                     </span>
-                    <select
-                      aria-label={`${activeFile.name} 편집 언어`}
-                      value={editorLanguage}
-                      onChange={(event) =>
-                        setLanguageOverrides((prev) => ({
-                          ...prev,
-                          [activeFile.id]: event.target.value as CodeLanguage,
-                        }))
-                      }
-                      className="h-5 rounded border border-code-border bg-code-raised px-2 text-[10.5px] font-semibold tracking-wide text-code-dim outline-none transition-colors hover:border-code-faint hover:text-code-fg focus:border-accent"
-                    >
-                      <option value="java">JAVA</option>
-                      <option value="python">PYTHON</option>
-                    </select>
-                  </label>
-                )}
+                  ))}
+
+                  {activeFile.language === "markdown" && (
+                    <MarkdownModeToggle
+                      mode={markdownMode}
+                      onChange={setMarkdownMode}
+                    />
+                  )}
+                  {activeFile.language !== "markdown" && (
+                    <label className="shrink-0">
+                      <span className="sr-only">
+                        {activeFile.name} 편집 언어
+                      </span>
+                      <select
+                        aria-label={`${activeFile.name} 편집 언어`}
+                        value={editorLanguage}
+                        onChange={(event) =>
+                          setLanguageOverrides((prev) => ({
+                            ...prev,
+                            [activeFile.id]: event.target.value as CodeLanguage,
+                          }))
+                        }
+                        className="h-5 rounded border border-code-border bg-code-raised px-2 text-[10.5px] font-semibold tracking-wide text-code-dim outline-none transition-colors hover:border-code-faint hover:text-code-fg focus:border-accent"
+                      >
+                        <option value="java">JAVA</option>
+                        <option value="python">PYTHON</option>
+                      </select>
+                    </label>
+                  )}
+                </div>
+
+                <div className="ml-auto flex shrink-0 items-center gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => setSaved(drafts)}
+                    className="flex h-5 items-center gap-1 rounded border border-code-border bg-code-raised px-2 text-[10.5px] font-semibold tracking-wide text-code-dim transition-colors hover:border-code-faint hover:text-code-fg focus:outline-none focus-visible:border-accent"
+                  >
+                    <GithubIcon className="size-3" />
+                    Git에 저장하기
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setDrafts(saved)}
+                    className="flex h-5 items-center gap-1 rounded border border-code-border bg-code-raised px-2 text-[10.5px] font-semibold tracking-wide text-code-dim transition-colors hover:border-code-faint hover:text-code-fg focus:outline-none focus-visible:border-accent"
+                  >
+                    <GithubIcon className="size-3" />
+                    Git에서 불러오기
+                  </button>
+                </div>
               </div>
 
               {activeFile.language === "markdown" ? (
