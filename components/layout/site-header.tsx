@@ -2,6 +2,9 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { UserRound } from "lucide-react";
+
+import { useMockAuth } from "@/lib/mock-auth";
 
 type MenuItem = {
   label: string;
@@ -19,6 +22,7 @@ function isActive(pathname: string, href: string) {
 /** macOS 메뉴 바 형태의 공통 헤더. 모든 페이지에서 재사용한다. */
 export function SiteHeader({ minimal = false }: { minimal?: boolean }) {
   const pathname = usePathname();
+  const { loggedIn, logIn } = useMockAuth();
 
   return (
     <header className="sticky top-0 z-40 bg-black/25 backdrop-blur-xl">
@@ -56,15 +60,26 @@ export function SiteHeader({ minimal = false }: { minimal?: boolean }) {
           </nav>
         )}
 
-        {/* 3. 로그인 CTA — 우측 고정 */}
-        {!minimal && (
-          <Link
-            href="/login"
-            className="col-start-3 flex h-7 items-center justify-center rounded-full bg-accent px-4 text-[12px] font-semibold text-white transition-colors hover:bg-accent-soft"
-          >
-            로그인
-          </Link>
-        )}
+        {/* 3. 로그인 CTA — 우측 고정. 목업이므로 클릭 시 프로필 아이콘으로 전환된다. */}
+        {!minimal &&
+          (loggedIn ? (
+            <Link
+              href="/mypage"
+              aria-label="마이페이지"
+              title="마이페이지"
+              className="col-start-3 flex size-7 items-center justify-center rounded-full bg-white/10 text-white transition-colors hover:bg-white/20"
+            >
+              <UserRound className="size-4" aria-hidden />
+            </Link>
+          ) : (
+            <button
+              type="button"
+              onClick={logIn}
+              className="col-start-3 flex h-7 items-center justify-center rounded-full bg-accent px-4 text-[12px] font-semibold text-white transition-colors hover:bg-accent-soft"
+            >
+              로그인
+            </button>
+          ))}
       </div>
     </header>
   );
