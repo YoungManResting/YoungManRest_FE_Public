@@ -109,7 +109,7 @@ export function TeamAchievement({
             data-testid="achievement-heading"
             className="achievement-heading text-[13px] font-semibold text-code-fg"
           >
-            {groupName} · 팀 성취도
+            {groupName}
           </h2>
         </div>
 

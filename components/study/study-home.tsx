@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Plus, Users } from "lucide-react";
+import { Plus } from "lucide-react";
 
 import { MY_STUDY_GROUPS, studyGroupHref } from "./data";
 import { StudyProgressIcon } from "./progress-ring";
@@ -57,37 +57,6 @@ export function StudyHome() {
             <h1 className="text-[20px] font-semibold text-code-fg">
               내 스터디
             </h1>
-
-            <ul className="mt-6 space-y-2">
-              {MY_STUDY_GROUPS.map((group) => (
-                <li key={group.slug}>
-                  <Link
-                    href={studyGroupHref(group.slug)}
-                    className="flex items-center gap-3 rounded-xl border border-code-border bg-code-panel px-4 py-3.5 transition-colors hover:border-code-faint hover:bg-code-raised"
-                  >
-                    <StudyProgressIcon
-                      progress={group.progress}
-                      className="size-5"
-                    />
-                    <span className="min-w-0 flex-1">
-                      <span className="block truncate text-[14px] font-medium text-code-fg">
-                        {group.name}
-                      </span>
-                      <span className="mt-0.5 flex items-center gap-2 text-[12px] text-code-faint">
-                        <span>{group.role}</span>
-                        <span aria-hidden="true">·</span>
-                        <span className="flex items-center gap-1">
-                          <Users aria-hidden="true" className="size-3.5" />
-                          {group.memberCount}명
-                        </span>
-                        <span aria-hidden="true">·</span>
-                        <span>진행률 {group.progress}%</span>
-                      </span>
-                    </span>
-                  </Link>
-                </li>
-              ))}
-            </ul>
 
             <Link
               href="/onboarding/project"
