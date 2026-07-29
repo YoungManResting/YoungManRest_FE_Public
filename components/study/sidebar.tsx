@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { ArrowLeft, MoreHorizontal, Settings } from "lucide-react";
+import { ArrowLeft, Settings } from "lucide-react";
 
 import { ChevronIcon } from "@/components/icons";
 import { FileKindIcon } from "@/components/file-icon";
@@ -11,6 +11,14 @@ import { Modal } from "@/components/ui/modal";
 import { FILE_MAP, TREE, type TreeNode } from "./data";
 import { InviteMembersModal } from "./invite-members-modal";
 import { StudyProgressIcon } from "./progress-ring";
+
+const STUDY_MEMBERS = [
+  { name: "정지혁", role: "그룹장" },
+  { name: "쉬는개발자", role: "멤버" },
+  { name: "코딩하는지수", role: "멤버" },
+  { name: "backend_kim", role: "멤버" },
+  { name: "algo_lee", role: "멤버" },
+];
 
 function FileRow({
   id,
@@ -141,6 +149,11 @@ export function Explorer({
 }) {
   const [isInviteModalOpen, setIsInviteModalOpen] = useState(false);
   const [isSettingsModalOpen, setIsSettingsModalOpen] = useState(false);
+  const leaveStudy = () => {
+    if (window.confirm("스터디에서 탈퇴하시겠어요?")) {
+      setIsSettingsModalOpen(false);
+    }
+  };
 
   return (
     <>
@@ -157,13 +170,6 @@ export function Explorer({
           </Link>
           <h2 className="truncate">{studyGroupName}</h2>
         </div>
-        <button
-          type="button"
-          aria-label="스터디룸 메뉴"
-          className="flex size-7 shrink-0 items-center justify-center rounded text-code-faint transition-colors hover:bg-code-hover hover:text-code-fg"
-        >
-          <MoreHorizontal aria-hidden="true" className="size-4" />
-        </button>
       </div>
 
       <div className="thin-scroll min-h-0 flex-1 overflow-y-auto pb-2">
@@ -211,10 +217,31 @@ export function Explorer({
       <Modal
         open={isSettingsModalOpen}
         onClose={() => setIsSettingsModalOpen(false)}
-        title="설정"
+        title="스터디 설정"
         square
+        footer={
+          <button
+            type="button"
+            onClick={leaveStudy}
+            className="flex h-11 w-full items-center justify-center rounded-xl bg-red-500/10 text-[13px] font-semibold text-red-400 transition-colors hover:bg-red-500/20"
+          >
+            스터디 탈퇴
+          </button>
+        }
       >
-        <div />
+        <ul className="divide-y divide-code-border overflow-hidden rounded-xl border border-code-border bg-code-bg/40">
+          {STUDY_MEMBERS.map((member) => (
+            <li key={member.name} className="flex items-center gap-3 px-4 py-3">
+              <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-accent/15 text-[13px] font-semibold text-accent-soft">
+                {member.name.slice(0, 1)}
+              </span>
+              <span className="min-w-0 flex-1 truncate text-[14px] font-medium text-code-fg">
+                {member.name}
+              </span>
+              <span className="text-[12px] text-code-faint">{member.role}</span>
+            </li>
+          ))}
+        </ul>
       </Modal>
     </>
   );
