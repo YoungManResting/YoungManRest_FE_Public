@@ -1,6 +1,18 @@
 import type { Metadata } from "next";
+import localFont from "next/font/local";
 
 import { SiteHeader } from "@/components/layout/site-header";
+
+const hack = localFont({
+  src: [
+    { path: "../fonts/Hack-Regular.woff2", weight: "400", style: "normal" },
+    { path: "../fonts/Hack-Bold.woff2", weight: "700", style: "normal" },
+  ],
+  variable: "--font-study-code",
+  display: "swap",
+  fallback: ["ui-monospace", "monospace"],
+  adjustFontFallback: false,
+});
 
 export const metadata: Metadata = {
   title: "스터디 — 쉬었음.com",
@@ -14,7 +26,9 @@ export default function StudyLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <div className="relative isolate flex min-h-0 flex-1 flex-col">
+    <div
+      className={`${hack.variable} study-font relative isolate flex min-h-0 flex-1 flex-col`}
+    >
       <SiteHeader />
       <main className="flex min-h-0 flex-1 flex-col">{children}</main>
     </div>
