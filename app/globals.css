@@ -1,12 +1,8 @@
 @import "tailwindcss";
 
 @theme inline {
-  --font-sans:
-    var(--font-geist-sans), -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo",
-    Pretendard, "Segoe UI", system-ui, sans-serif;
-  --font-mono:
-    var(--font-geist-mono), ui-monospace, "SF Mono", SFMono-Regular, Menlo,
-    "Apple SD Gothic Neo", monospace;
+  --font-sans: var(--font-pretendard), system-ui, sans-serif;
+  --font-mono: ui-monospace, monospace;
 }
 
 @theme {
