@@ -22,10 +22,6 @@ export default function OnboardingProjectPage() {
           <h1 className="text-[26px] font-normal leading-8 text-code-fg">
             새 프로젝트 만들기
           </h1>
-          <p className="mt-2 text-[14px] leading-6 text-code-dim">
-            프로젝트는 스터디의 코드 저장소입니다. 문제 풀이와 리뷰가 이곳에
-            쌓입니다.
-          </p>
 
           <CreateProjectForm />
         </section>

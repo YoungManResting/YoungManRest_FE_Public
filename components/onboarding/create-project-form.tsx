@@ -2,27 +2,21 @@
 
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
-import { BookLock, Globe2, Lock } from "lucide-react";
+import { BookLock, Check } from "lucide-react";
 
 type Visibility = "private" | "public";
 
 const VISIBILITY_OPTIONS: {
   value: Visibility;
   label: string;
-  description: string;
-  Icon: typeof Lock;
 }[] = [
-  {
-    value: "private",
-    label: "비공개",
-    description: "초대한 스터디 멤버만 저장소를 보고 풀이를 남길 수 있습니다.",
-    Icon: Lock,
-  },
   {
     value: "public",
     label: "공개",
-    description: "누구나 저장소를 볼 수 있고, 멤버만 풀이를 남길 수 있습니다.",
-    Icon: Globe2,
+  },
+  {
+    value: "private",
+    label: "비공개",
   },
 ];
 
@@ -103,23 +97,19 @@ export function CreateProjectForm() {
       </section>
 
       {/* 2. 저장소 공개 범위 */}
-      <fieldset className="border-b border-code-border py-7">
+      <fieldset className="flex flex-wrap items-center gap-x-5 gap-y-3 border-b border-code-border py-7">
         <legend className="text-[14px] font-semibold text-code-fg">
           저장소 공개 범위
         </legend>
 
-        <div className="mt-3 space-y-3">
+        <div className="flex items-center gap-4">
           {VISIBILITY_OPTIONS.map((option) => {
             const selected = visibility === option.value;
 
             return (
               <label
                 key={option.value}
-                className={`flex cursor-pointer items-start gap-3 rounded-lg border px-4 py-3.5 transition-colors ${
-                  selected
-                    ? "border-accent bg-accent/10"
-                    : "border-code-border bg-code-panel hover:border-code-faint"
-                }`}
+                className="flex cursor-pointer items-center gap-2 text-[13.5px] text-code-fg"
               >
                 <input
                   type="radio"
@@ -127,22 +117,19 @@ export function CreateProjectForm() {
                   value={option.value}
                   checked={selected}
                   onChange={() => setVisibility(option.value)}
-                  className="mt-1 size-4 shrink-0 accent-[var(--color-accent)]"
+                  className="peer sr-only"
                 />
-                <option.Icon
+                <span
                   aria-hidden="true"
-                  className={`mt-0.5 size-[18px] shrink-0 ${
-                    selected ? "text-accent-soft" : "text-code-dim"
+                  className={`flex size-4 shrink-0 items-center justify-center rounded border transition-colors peer-focus-visible:ring-2 peer-focus-visible:ring-accent peer-focus-visible:ring-offset-2 peer-focus-visible:ring-offset-code-bg ${
+                    selected
+                      ? "border-accent bg-accent text-white"
+                      : "border-code-faint bg-code-panel"
                   }`}
-                />
-                <span className="min-w-0">
-                  <span className="block text-[13.5px] font-semibold text-code-fg">
-                    {option.label}
-                  </span>
-                  <span className="mt-1 block text-[12.5px] leading-5 text-code-faint">
-                    {option.description}
-                  </span>
+                >
+                  {selected && <Check className="size-2.5" strokeWidth={3} />}
                 </span>
+                <span>{option.label}</span>
               </label>
             );
           })}

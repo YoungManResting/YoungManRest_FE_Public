@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Plus } from "lucide-react";
 
 import { MY_STUDY_GROUPS, studyGroupHref } from "./data";
+import { ReceivedStudyInvitations } from "./received-study-invitations";
 import { StudyProgressIcon } from "./progress-ring";
 import { TeamAchievement } from "./team-achievement";
 
@@ -39,6 +40,8 @@ export function StudyHome() {
                 </span>
               </Link>
             ))}
+
+            <ReceivedStudyInvitations />
           </nav>
 
           <div className="shrink-0 border-t border-code-border px-3 py-3">
