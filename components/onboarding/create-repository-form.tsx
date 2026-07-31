@@ -2,7 +2,6 @@
 
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
-import { BookLock, Check } from "lucide-react";
 
 type RepositoryVisibility = "private" | "public";
 
@@ -52,15 +51,32 @@ export function CreateRepositoryForm() {
 
   return (
     <form onSubmit={createRepository} className="mt-8">
-      {/* 1. 저장소 이름 */}
-      <section className="border-b border-code-border pb-7">
-        <label
-          htmlFor="repository-name"
-          className="block text-[14px] font-semibold text-code-fg"
-        >
-          저장소 이름
-          <span className="ml-1 text-accent-soft">*</span>
-        </label>
+      {/* 저장소 이름과 공개 범위 */}
+      <section className="pb-7">
+        <div className="flex items-center justify-between gap-4">
+          <label
+            htmlFor="repository-name"
+            className="block text-[14px] font-semibold text-code-fg"
+          >
+            저장소 이름
+            <span className="ml-1 text-accent-soft">*</span>
+          </label>
+          <select
+            id="repository-visibility"
+            value={repositoryVisibility}
+            onChange={(event) =>
+              setRepositoryVisibility(event.target.value as RepositoryVisibility)
+            }
+            aria-label="저장소 공개 범위"
+            className="h-9 min-w-[88px] rounded-md border border-code-border bg-code-panel pl-3 pr-8 text-[13px] text-code-fg outline-none transition-colors hover:border-code-faint focus:border-accent"
+          >
+            {REPOSITORY_VISIBILITY_OPTIONS.map((option) => (
+              <option key={option.value} value={option.value}>
+                {option.label}
+              </option>
+            ))}
+          </select>
+        </div>
         <div className="mt-2 flex flex-wrap items-center gap-2">
           <span className="text-[14px] text-code-faint">닉네임 /</span>
           <input
@@ -99,53 +115,12 @@ export function CreateRepositoryForm() {
         ) : null}
       </section>
 
-      {/* 2. 저장소 공개 범위 */}
-      <fieldset className="flex flex-wrap items-center gap-x-5 gap-y-3 border-b border-code-border py-7">
-        <legend className="text-[14px] font-semibold text-code-fg">
-          저장소 공개 범위
-        </legend>
-
-        <div className="flex items-center gap-4">
-          {REPOSITORY_VISIBILITY_OPTIONS.map((option) => {
-            const selected = repositoryVisibility === option.value;
-
-            return (
-              <label
-                key={option.value}
-                className="flex cursor-pointer items-center gap-2 text-[13.5px] text-code-fg"
-              >
-                <input
-                  type="radio"
-                  name="visibility"
-                  value={option.value}
-                  checked={selected}
-                  onChange={() => setRepositoryVisibility(option.value)}
-                  className="peer sr-only"
-                />
-                <span
-                  aria-hidden="true"
-                  className={`flex size-4 shrink-0 items-center justify-center rounded border transition-colors peer-focus-visible:ring-2 peer-focus-visible:ring-accent peer-focus-visible:ring-offset-2 peer-focus-visible:ring-offset-code-bg ${
-                    selected
-                      ? "border-accent bg-accent text-white"
-                      : "border-code-faint bg-code-panel"
-                  }`}
-                >
-                  {selected && <Check className="size-2.5" strokeWidth={3} />}
-                </span>
-                <span>{option.label}</span>
-              </label>
-            );
-          })}
-        </div>
-      </fieldset>
-
-      {/* 3. 생성 CTA — 알약 모양 */}
+      {/* 생성 CTA — 알약 모양 */}
       <div className="mt-7 flex flex-col items-center">
         <button
           type="submit"
-          className="flex h-[52px] w-full items-center justify-center gap-2.5 rounded-full bg-accent px-6 text-[15px] font-semibold text-white transition-colors duration-200 ease-out hover:bg-accent-soft"
+          className="flex h-[52px] w-full items-center justify-center rounded-full bg-accent px-6 text-[15px] font-semibold text-white transition-colors duration-200 ease-out hover:bg-accent-soft"
         >
-          <BookLock aria-hidden="true" className="size-[18px]" />
           저장소 생성
         </button>
       </div>
