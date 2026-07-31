@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
+import { Check, X } from "lucide-react";
 
 type RepositoryVisibility = "private" | "public";
 
@@ -19,6 +20,37 @@ const REPOSITORY_VISIBILITY_OPTIONS: {
   },
 ];
 
+/** 목업 GitHub 계정. 실제 API 연동 시 이 상수만 교체하면 된다. */
+const GITHUB_NICKNAME = "resting-dev";
+
+const MAX_LENGTH = 100;
+
+/** 영문 소문자·숫자로 이루어진 토큰을 하이픈으로 연결한 형태만 허용한다. */
+const REPOSITORY_NAME_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+
+/** 입력할 때마다 실시간으로 검사하는 정책. */
+const REPOSITORY_NAME_RULES: {
+  id: string;
+  label: string;
+  test: (slug: string) => boolean;
+}[] = [
+  {
+    id: "charset",
+    label: "영문 소문자와 숫자, 하이픈(-)만 사용",
+    test: (slug) => /^[a-z0-9-]+$/.test(slug),
+  },
+  {
+    id: "hyphen",
+    label: "하이픈(-)으로 시작하거나 끝나지 않고, 연속 사용하지 않음",
+    test: (slug) => !/^-|-$|--/.test(slug),
+  },
+  {
+    id: "length",
+    label: `최대 ${MAX_LENGTH}자까지 입력`,
+    test: (slug) => slug.length <= MAX_LENGTH,
+  },
+];
+
 /** 이름 → URL 세그먼트. GitHub처럼 공백은 하이픈으로 치환한다. */
 function toRepositorySlug(value: string) {
   return value.trim().replace(/\s+/g, "-");
@@ -32,6 +64,8 @@ export function CreateRepositoryForm() {
   const [error, setError] = useState("");
 
   const repositorySlug = toRepositorySlug(repositoryName);
+  const touched = repositorySlug.length > 0;
+  const valid = REPOSITORY_NAME_PATTERN.test(repositorySlug) && repositorySlug.length <= MAX_LENGTH;
 
   const createRepository = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -41,8 +75,8 @@ export function CreateRepositoryForm() {
       return;
     }
 
-    if (!/^[\w가-힣.-]+$/.test(repositorySlug)) {
-      setError("한글, 영문, 숫자와 -, _, . 만 사용할 수 있습니다.");
+    if (!valid) {
+      setError("저장소 이름 규칙을 확인해 주세요.");
       return;
     }
 
@@ -78,48 +112,118 @@ export function CreateRepositoryForm() {
           </select>
         </div>
         <div className="mt-2 flex flex-wrap items-center gap-2">
-          <span className="text-[14px] text-code-faint">닉네임 /</span>
+          <span className="text-[14px] text-code-faint">{GITHUB_NICKNAME} /</span>
           <input
             autoFocus
             id="repository-name"
             value={repositoryName}
             onChange={(event) => {
-              setRepositoryName(event.target.value);
+              setRepositoryName(event.target.value.slice(0, MAX_LENGTH));
               if (error) setError("");
             }}
-            placeholder="알고리즘-스터디"
+            placeholder="algorithm-study"
             autoComplete="off"
-            aria-invalid={Boolean(error)}
-            aria-describedby={
-              error
-                ? "repository-name-error"
-                : repositorySlug
-                  ? "repository-name-hint"
-                  : undefined
-            }
-            className="h-10 min-w-0 flex-1 rounded-md border border-code-border bg-code-panel px-3 text-[14px] text-code-fg outline-none transition-colors placeholder:text-code-line hover:border-code-faint focus:border-accent"
+            maxLength={MAX_LENGTH}
+            aria-invalid={touched ? !valid : undefined}
+            aria-describedby="repository-name-rules"
+            className={`h-10 min-w-0 flex-1 rounded-md border bg-code-panel px-3 text-[14px] text-code-fg outline-none transition-colors placeholder:text-code-line hover:border-code-faint focus:border-accent ${
+              touched
+                ? valid
+                  ? "border-emerald-500/70"
+                  : "border-red-400/70"
+                : "border-code-border"
+            }`}
           />
         </div>
-        {error ? (
+
+        {/* 생성될 저장소 주소 미리보기 — 값이 없어도 높이를 예약해 레이아웃이 밀리지 않게 한다 */}
+        <p
+          className="mt-2.5 min-h-5 break-all text-[12.5px] leading-5 text-code-faint"
+          aria-hidden={!(touched && valid)}
+        >
+          {touched && valid
+            ? `저장소 주소 : https://github.com/${GITHUB_NICKNAME}/${repositorySlug}`
+            : "\u00a0"}
+        </p>
+
+        {/* 실시간 검사 결과 — 입력할 때마다 규칙별 가능/불가능 표시 */}
+        <div id="repository-name-rules" aria-live="polite">
           <p
-            id="repository-name-error"
-            role="alert"
-            className="mt-2 text-[12.5px] text-red-400"
+            className={`mt-2.5 flex items-center gap-1.5 text-[12.5px] leading-5 ${
+              !touched
+                ? "text-code-faint"
+                : valid
+                  ? "text-emerald-400"
+                  : "text-red-400"
+            }`}
           >
+            {touched ? (
+              valid ? (
+                <>
+                  <Check aria-hidden="true" className="size-[14px] shrink-0" />
+                  <span>사용할 수 있는 이름입니다.</span>
+                </>
+              ) : (
+                <>
+                  <X aria-hidden="true" className="size-[14px] shrink-0" />
+                  <span>사용할 수 없는 이름입니다. 아래 규칙을 확인해 주세요.</span>
+                </>
+              )
+            ) : (
+              <span>저장소 이름을 입력해 주세요.</span>
+            )}
+          </p>
+
+          <ul className="mt-2.5 space-y-1.5 text-[12.5px] leading-5">
+            {REPOSITORY_NAME_RULES.map((rule) => {
+              const passed = touched && rule.test(repositorySlug);
+              const failed = touched && !passed;
+
+              return (
+                <li
+                  key={rule.id}
+                  className={`flex items-start gap-2 ${
+                    !touched
+                      ? "text-code-faint"
+                      : passed
+                        ? "text-emerald-400"
+                        : "text-red-400"
+                  }`}
+                >
+                  {passed ? (
+                    <Check
+                      aria-hidden="true"
+                      className="mt-[3px] size-[13px] shrink-0"
+                    />
+                  ) : failed ? (
+                    <X aria-hidden="true" className="mt-[3px] size-[13px] shrink-0" />
+                  ) : (
+                    <span aria-hidden="true" className="text-code-line">
+                      •
+                    </span>
+                  )}
+                  <span>{rule.label}</span>
+                </li>
+              );
+            })}
+          </ul>
+        </div>
+
+        {error && (
+          <p role="alert" className="mt-2.5 text-[12.5px] text-red-400">
             {error}
           </p>
-        ) : repositorySlug ? (
-          <p id="repository-name-hint" className="mt-2 text-[12.5px] text-code-faint">
-            저장소 주소는 /study/{repositorySlug} 가 됩니다.
-          </p>
-        ) : null}
+        )}
       </section>
 
       {/* 생성 CTA — 알약 모양 */}
       <div className="mt-7 flex flex-col items-center">
         <button
           type="submit"
-          className="flex h-[52px] w-full items-center justify-center rounded-full bg-accent px-6 text-[15px] font-semibold text-white transition-colors duration-200 ease-out hover:bg-accent-soft"
+          aria-disabled={!valid}
+          className={`flex h-[52px] w-full items-center justify-center rounded-full px-6 text-[15px] font-semibold text-white transition-colors duration-200 ease-out ${
+            valid ? "bg-accent hover:bg-accent-soft" : "bg-accent/40 hover:bg-accent/50"
+          }`}
         >
           저장소 생성
         </button>
