@@ -68,7 +68,7 @@ export function CreateRepositoryForm() {
               setRepositoryVisibility(event.target.value as RepositoryVisibility)
             }
             aria-label="저장소 공개 범위"
-            className="h-9 min-w-[88px] rounded-md border border-code-border bg-code-panel pl-3 pr-8 text-[13px] text-code-fg outline-none transition-colors hover:border-code-faint focus:border-accent"
+            className="mr-2 h-8 rounded-md border border-code-border bg-code-panel px-2 text-[13px] text-code-fg outline-none transition-colors hover:border-code-faint focus:border-accent"
           >
             {REPOSITORY_VISIBILITY_OPTIONS.map((option) => (
               <option key={option.value} value={option.value}>
