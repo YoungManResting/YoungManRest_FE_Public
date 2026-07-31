@@ -1,36 +1,28 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Rested Frontend
 
-## Getting Started
+Next.js(App Router) 기반 프론트엔드입니다.
 
-First, run the development server:
+## 시작하기
+
+개발 서버 실행:
 
 ```bash
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+브라우저에서 [http://localhost:3010](http://localhost:3010) 으로 접속합니다.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## 스크립트
 
-This project uses [`next/font/local`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to self-host and optimize Pretendard.
+| 명령어 | 설명 |
+| --- | --- |
+| `npm run dev` | 개발 서버 실행 (포트 3010) |
 
-## Learn More
+## 디렉터리 구조
 
-To learn more about Next.js, take a look at the following resources:
+- `app/` — 라우트, 레이아웃, 전역 스타일, 로컬 폰트
+- `components/` — 화면별 UI 컴포넌트 (`landing`, `study`, `onboarding`, `layout`, `ui` 등)
+- `lib/` — 공통 유틸리티
+- `public/` — 정적 파일
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
