@@ -46,7 +46,7 @@ export function StudyHome() {
 
           <div className="shrink-0 border-t border-code-border px-3 py-3">
             <Link
-              href="/onboarding/project"
+              href="/onboarding/repository"
               className="flex h-8 w-full items-center justify-center gap-1.5 rounded-full bg-accent px-4 text-[12px] font-semibold text-white transition-colors hover:bg-accent-soft"
             >
               <Plus aria-hidden="true" className="size-4" />
@@ -62,7 +62,7 @@ export function StudyHome() {
             </h1>
 
             <Link
-              href="/onboarding/project"
+              href="/onboarding/repository"
               className="mt-4 flex h-11 w-full items-center justify-center gap-1.5 rounded-xl border border-dashed border-code-border text-[13px] font-semibold text-code-dim transition-colors hover:border-code-faint hover:text-code-fg md:hidden"
             >
               <Plus aria-hidden="true" className="size-4" />

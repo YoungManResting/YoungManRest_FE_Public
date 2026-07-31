@@ -35,7 +35,7 @@ export function NicknameForm() {
       return;
     }
 
-    router.push("/onboarding/project");
+    router.push("/onboarding/repository");
   };
 
   return (

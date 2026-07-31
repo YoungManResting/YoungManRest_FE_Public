@@ -4,10 +4,10 @@ import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import { BookLock, Check } from "lucide-react";
 
-type Visibility = "private" | "public";
+type RepositoryVisibility = "private" | "public";
 
-const VISIBILITY_OPTIONS: {
-  value: Visibility;
+const REPOSITORY_VISIBILITY_OPTIONS: {
+  value: RepositoryVisibility;
   label: string;
 }[] = [
   {
@@ -21,76 +21,77 @@ const VISIBILITY_OPTIONS: {
 ];
 
 /** 이름 → URL 세그먼트. GitHub처럼 공백은 하이픈으로 치환한다. */
-function toSlug(value: string) {
+function toRepositorySlug(value: string) {
   return value.trim().replace(/\s+/g, "-");
 }
 
-export function CreateProjectForm() {
+export function CreateRepositoryForm() {
   const router = useRouter();
-  const [name, setName] = useState("");
-  const [visibility, setVisibility] = useState<Visibility>("private");
+  const [repositoryName, setRepositoryName] = useState("");
+  const [repositoryVisibility, setRepositoryVisibility] =
+    useState<RepositoryVisibility>("private");
   const [error, setError] = useState("");
 
-  const slug = toSlug(name);
+  const repositorySlug = toRepositorySlug(repositoryName);
 
-  const createProject = (event: FormEvent<HTMLFormElement>) => {
+  const createRepository = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
 
-    if (!slug) {
-      setError("프로젝트 이름을 입력해 주세요.");
+    if (!repositorySlug) {
+      setError("저장소 이름을 입력해 주세요.");
       return;
     }
 
-    if (!/^[\w가-힣.-]+$/.test(slug)) {
+    if (!/^[\w가-힣.-]+$/.test(repositorySlug)) {
       setError("한글, 영문, 숫자와 -, _, . 만 사용할 수 있습니다.");
       return;
     }
 
-    router.push(`/study/${encodeURIComponent(slug)}`);
+    router.push(`/study/${encodeURIComponent(repositorySlug)}`);
   };
 
   return (
-    <form onSubmit={createProject} className="mt-8">
-      {/* 1. 프로젝트 이름 */}
+    <form onSubmit={createRepository} className="mt-8">
+      {/* 1. 저장소 이름 */}
       <section className="border-b border-code-border pb-7">
         <label
-          htmlFor="project-name"
+          htmlFor="repository-name"
           className="block text-[14px] font-semibold text-code-fg"
         >
-          프로젝트 이름
+          저장소 이름
           <span className="ml-1 text-accent-soft">*</span>
         </label>
         <div className="mt-2 flex flex-wrap items-center gap-2">
           <span className="text-[14px] text-code-faint">쉬었음.com /</span>
           <input
             autoFocus
-            id="project-name"
-            value={name}
+            id="repository-name"
+            value={repositoryName}
             onChange={(event) => {
-              setName(event.target.value);
+              setRepositoryName(event.target.value);
               if (error) setError("");
             }}
             placeholder="알고리즘-스터디"
             autoComplete="off"
             aria-invalid={Boolean(error)}
             aria-describedby={
-              error ? "project-name-error" : "project-name-hint"
+              error ? "repository-name-error" : "repository-name-hint"
             }
             className="h-10 min-w-0 flex-1 rounded-md border border-code-border bg-code-panel px-3 text-[14px] text-code-fg outline-none transition-colors placeholder:text-code-line hover:border-code-faint focus:border-accent"
           />
         </div>
         {error ? (
           <p
-            id="project-name-error"
+            id="repository-name-error"
             role="alert"
             className="mt-2 text-[12.5px] text-red-400"
           >
             {error}
           </p>
         ) : (
-          <p id="project-name-hint" className="mt-2 text-[12.5px] text-code-faint">
-            {slug
-              ? `프로젝트 주소는 /study/${slug} 가 됩니다.`
+          <p id="repository-name-hint" className="mt-2 text-[12.5px] text-code-faint">
+            {repositorySlug
+              ? `저장소 주소는 /study/${repositorySlug} 가 됩니다.`
               : "짧고 기억하기 쉬운 이름이 좋습니다. 공백은 하이픈으로 바뀝니다."}
           </p>
         )}
@@ -103,8 +104,8 @@ export function CreateProjectForm() {
         </legend>
 
         <div className="flex items-center gap-4">
-          {VISIBILITY_OPTIONS.map((option) => {
-            const selected = visibility === option.value;
+          {REPOSITORY_VISIBILITY_OPTIONS.map((option) => {
+            const selected = repositoryVisibility === option.value;
 
             return (
               <label
@@ -116,7 +117,7 @@ export function CreateProjectForm() {
                   name="visibility"
                   value={option.value}
                   checked={selected}
-                  onChange={() => setVisibility(option.value)}
+                  onChange={() => setRepositoryVisibility(option.value)}
                   className="peer sr-only"
                 />
                 <span
@@ -143,7 +144,7 @@ export function CreateProjectForm() {
           className="flex h-[52px] w-full items-center justify-center gap-2.5 rounded-full bg-accent px-6 text-[15px] font-semibold text-white transition-colors duration-200 ease-out hover:bg-accent-soft"
         >
           <BookLock aria-hidden="true" className="size-[18px]" />
-          프로젝트 생성
+          저장소 생성
         </button>
         <p className="text-[12px] text-code-faint">
           생성 후에도 이름과 공개 범위는 설정에서 바꿀 수 있습니다.
