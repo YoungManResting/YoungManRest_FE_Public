@@ -11,8 +11,11 @@ import {
   FILES,
   FILE_MAP,
   INITIAL_ACTIVE_ID,
+  INITIAL_SOLVED_IDS,
   INITIAL_TAB_IDS,
   initialGitContents,
+  isProblemSource,
+  PROBLEM_FOLDER,
 } from "./data";
 import { GitSyncModal, type GitSyncMode } from "./git-sync-modal";
 import {
@@ -21,6 +24,7 @@ import {
   type MarkdownMode,
 } from "./markdown-editor";
 import { Explorer } from "./sidebar";
+import { ScheduleView } from "./schedule-view";
 
 type CodeLanguage = "java" | "python";
 
@@ -32,6 +36,45 @@ const LANGUAGE_LABEL = {
 
 function initialContents() {
   return Object.fromEntries(FILES.map((file) => [file.id, file.content]));
+}
+
+/** "완료 ☑" — 문제 폴더의 소스 파일에만 붙는 풀이 완료 체크. */
+function SolvedCheckbox({
+  fileName,
+  checked,
+  onChange,
+}: {
+  fileName: string;
+  checked: boolean;
+  onChange: () => void;
+}) {
+  return (
+    <label
+      className={`flex h-5 shrink-0 cursor-pointer items-center gap-1.5 rounded border pl-2 pr-1.5 text-[10.5px] font-semibold tracking-wide transition-colors ${
+        checked
+          ? "border-[#73c991]/50 bg-[#73c991]/10 text-[#73c991]"
+          : "border-code-border bg-code-raised text-code-dim hover:border-code-faint hover:text-code-fg"
+      }`}
+    >
+      완료
+      <span className="relative flex size-3.5 items-center justify-center">
+        <input
+          type="checkbox"
+          aria-label={`${fileName} 풀이 완료`}
+          checked={checked}
+          onChange={onChange}
+          className={`size-3.5 appearance-none rounded-[3px] border transition-colors ${
+            checked
+              ? "border-[#73c991] bg-[#73c991]"
+              : "border-code-faint bg-transparent"
+          }`}
+        />
+        {checked && (
+          <CheckIcon className="pointer-events-none absolute size-2.5 text-code-bg" />
+        )}
+      </span>
+    </label>
+  );
 }
 
 export function Workspace({ studyGroupName }: { studyGroupName: string }) {
@@ -48,6 +91,14 @@ export function Workspace({ studyGroupName }: { studyGroupName: string }) {
     Record<string, CodeLanguage>
   >({});
   const [syncMode, setSyncMode] = useState<GitSyncMode | null>(null);
+  /** 풀이 완료로 체크한 파일 (목업). */
+  const [solvedIds, setSolvedIds] = useState<string[]>(INITIAL_SOLVED_IDS);
+
+  const toggleSolved = useCallback((id: string) => {
+    setSolvedIds((prev) =>
+      prev.includes(id) ? prev.filter((solved) => solved !== id) : [...prev, id],
+    );
+  }, []);
 
   const closeSync = useCallback(() => setSyncMode(null), []);
 
@@ -215,7 +266,7 @@ export function Workspace({ studyGroupName }: { studyGroupName: string }) {
                   {activeFile.breadcrumbs.map((crumb, i) => (
                     <span key={`${crumb}-${i}`} className="flex items-center gap-1.5">
                       {i > 0 && <span className="text-code-line">›</span>}
-                      {crumb === "1123.계단오르기" ? (
+                      {crumb === PROBLEM_FOLDER ? (
                         <a
                           href="https://swexpertacademy.com/main/main.do"
                           target="_blank"
@@ -238,32 +289,43 @@ export function Workspace({ studyGroupName }: { studyGroupName: string }) {
                     </span>
                   ))}
 
-                  {activeFile.language === "markdown" && (
+                  {activeFile.kind === "schedule" ? null : activeFile.language ===
+                    "markdown" ? (
                     <MarkdownModeToggle
                       mode={markdownMode}
                       onChange={setMarkdownMode}
                     />
-                  )}
-                  {activeFile.language !== "markdown" && (
-                    <label className="shrink-0">
-                      <span className="sr-only">
-                        {activeFile.name} 편집 언어
-                      </span>
-                      <select
-                        aria-label={`${activeFile.name} 편집 언어`}
-                        value={editorLanguage}
-                        onChange={(event) =>
-                          setLanguageOverrides((prev) => ({
-                            ...prev,
-                            [activeFile.id]: event.target.value as CodeLanguage,
-                          }))
-                        }
-                        className="h-5 rounded border border-code-border bg-code-raised px-2 text-[10.5px] font-semibold tracking-wide text-code-dim outline-none transition-colors hover:border-code-faint hover:text-code-fg focus:border-accent"
-                      >
-                        <option value="java">JAVA</option>
-                        <option value="python">PYTHON</option>
-                      </select>
-                    </label>
+                  ) : (
+                    <>
+                      <label className="shrink-0">
+                        <span className="sr-only">
+                          {activeFile.name} 편집 언어
+                        </span>
+                        <select
+                          aria-label={`${activeFile.name} 편집 언어`}
+                          value={editorLanguage}
+                          onChange={(event) =>
+                            setLanguageOverrides((prev) => ({
+                              ...prev,
+                              [activeFile.id]: event.target
+                                .value as CodeLanguage,
+                            }))
+                          }
+                          className="h-5 rounded border border-code-border bg-code-raised px-2 text-[10.5px] font-semibold tracking-wide text-code-dim outline-none transition-colors hover:border-code-faint hover:text-code-fg focus:border-accent"
+                        >
+                          <option value="java">JAVA</option>
+                          <option value="python">PYTHON</option>
+                        </select>
+                      </label>
+
+                      {isProblemSource(activeFile) && (
+                        <SolvedCheckbox
+                          fileName={activeFile.name}
+                          checked={solvedIds.includes(activeFile.id)}
+                          onChange={() => toggleSolved(activeFile.id)}
+                        />
+                      )}
+                    </>
                   )}
                 </div>
 
@@ -287,7 +349,12 @@ export function Workspace({ studyGroupName }: { studyGroupName: string }) {
                 </div>
               </div>
 
-              {activeFile.language === "markdown" ? (
+              {activeFile.kind === "schedule" ? (
+                <ScheduleView
+                  value={drafts[activeFile.id]}
+                  onChange={updateActive}
+                />
+              ) : activeFile.language === "markdown" ? (
                 <MarkdownEditor
                   value={drafts[activeFile.id]}
                   mode={markdownMode}
@@ -334,10 +401,14 @@ export function Workspace({ studyGroupName }: { studyGroupName: string }) {
             </span>
           )}
         </span>
-        <span className="hidden md:inline">
-          Ln {cursor.line}, Col {cursor.column}
-        </span>
-        <span className="hidden lg:inline">Spaces: 4</span>
+        {activeFile?.kind !== "schedule" && (
+          <>
+            <span className="hidden md:inline">
+              Ln {cursor.line}, Col {cursor.column}
+            </span>
+            <span className="hidden lg:inline">Spaces: 4</span>
+          </>
+        )}
         <span className="hidden lg:inline">UTF-8</span>
         {editorLanguage && (
           <span className="hidden sm:inline">

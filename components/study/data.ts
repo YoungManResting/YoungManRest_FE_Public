@@ -232,20 +232,35 @@ const README = `# 쉬었음 스터디
 폴더는 언어별로 나눕니다: \`자바/\`, \`파이썬/\`, 회고는 \`회고/\`.
 `;
 
+/**
+ * 주간 단위 코딩 테스트 표. `components/study/schedule.ts` 의 직렬화 형식과
+ * 정확히 같아야 한다(첫 편집에서 형식만 바뀌어 더티로 잡히는 것을 막는다).
+ */
 const SCHEDULE = `# 일정
 
-## 이번 주
+## 2026-07-27 ~ 2026-08-02
 
-| 날짜 | 시간 | 내용 | 담당 |
+| 날짜 | 알고리즘 종류 | 문제 제목 | 문제 URL |
 | --- | --- | --- | --- |
-| 7월 27일 (월) | 21:00 | 이분 탐색 3문제 | 나 |
-| 7월 29일 (수) | 21:00 | DP 심화 2문제 | 지현 |
-| 7월 31일 (금) | 21:00 | 주간 회고 · 모의 면접 | 민준 |
+| 2026-07-27 | 이분 탐색 | 수 찾기 | https://www.acmicpc.net/problem/1920 |
+| 2026-07-29 | 이분 탐색 | 나무 자르기 | https://www.acmicpc.net/problem/2805 |
+| 2026-07-31 | DP | 평범한 배낭 | https://www.acmicpc.net/problem/12865 |
 
-## 정기 일정
+## 2026-07-20 ~ 2026-07-26
 
-- 월 · 수 · 금 21:00: 문제 풀이 및 리뷰
-- 매주 금요일: 주간 회고 정리
+| 날짜 | 알고리즘 종류 | 문제 제목 | 문제 URL |
+| --- | --- | --- | --- |
+| 2026-07-20 | BFS | 미로 탐색 | https://www.acmicpc.net/problem/2178 |
+| 2026-07-22 | BFS | 토마토 | https://www.acmicpc.net/problem/7576 |
+| 2026-07-24 | 다익스트라 | 최단경로 | https://www.acmicpc.net/problem/1753 |
+
+## 2026-07-13 ~ 2026-07-19
+
+| 날짜 | 알고리즘 종류 | 문제 제목 | 문제 URL |
+| --- | --- | --- | --- |
+| 2026-07-13 | 정렬 | 수 정렬하기 2 | https://www.acmicpc.net/problem/2751 |
+| 2026-07-15 | 자료 구조 | 최소 힙 | https://www.acmicpc.net/problem/1927 |
+| 2026-07-17 | 그래프 탐색 | DFS와 BFS | https://www.acmicpc.net/problem/1260 |
 `;
 
 export const FILES: WorkspaceFile[] = [
@@ -471,6 +486,19 @@ export const TREE: TreeNode[] = [
 
 export const INITIAL_TAB_IDS = ["binary-search"];
 export const INITIAL_ACTIVE_ID = "binary-search";
+
+/** 문제 폴더 이름 — 브레드크럼 링크와 풀이 완료 체크의 기준. */
+export const PROBLEM_FOLDER = "1123.계단오르기";
+
+/** 문제 폴더 안의 소스 코드 파일인가(= 풀이 완료를 체크할 수 있는 파일). */
+export function isProblemSource(file: WorkspaceFile) {
+  return (
+    file.language !== "markdown" && file.breadcrumbs.includes(PROBLEM_FOLDER)
+  );
+}
+
+/** 이미 풀이 완료로 체크된 파일 (목업). */
+export const INITIAL_SOLVED_IDS = ["knapsack"];
 
 /** 내가 속한 스터디 그룹 (목업). */
 export type StudyGroupSummary = {
