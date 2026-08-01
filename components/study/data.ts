@@ -232,6 +232,22 @@ const README = `# 쉬었음 스터디
 폴더는 언어별로 나눕니다: \`자바/\`, \`파이썬/\`, 회고는 \`회고/\`.
 `;
 
+const SCHEDULE = `# 일정
+
+## 이번 주
+
+| 날짜 | 시간 | 내용 | 담당 |
+| --- | --- | --- | --- |
+| 7월 27일 (월) | 21:00 | 이분 탐색 3문제 | 나 |
+| 7월 29일 (수) | 21:00 | DP 심화 2문제 | 지현 |
+| 7월 31일 (금) | 21:00 | 주간 회고 · 모의 면접 | 민준 |
+
+## 정기 일정
+
+- 월 · 수 · 금 21:00: 문제 풀이 및 리뷰
+- 매주 금요일: 주간 회고 정리
+`;
+
 export const FILES: WorkspaceFile[] = [
   {
     id: "binary-search",
@@ -271,11 +287,19 @@ export const FILES: WorkspaceFile[] = [
   },
   {
     id: "retro",
-    name: "우리팀 규칙.md",
+    name: "README.md",
     kind: "md",
     language: "markdown",
-    breadcrumbs: ["쉬었음-스터디", "우리팀 규칙.md"],
+    breadcrumbs: ["쉬었음-스터디", "README.md"],
     content: RETRO,
+  },
+  {
+    id: "schedule",
+    name: "일정.md",
+    kind: "schedule",
+    language: "markdown",
+    breadcrumbs: ["쉬었음-스터디", "일정.md"],
+    content: SCHEDULE,
   },
   {
     id: "readme",
@@ -442,6 +466,7 @@ export const TREE: TreeNode[] = [
     ],
   },
   { type: "file", id: "retro" },
+  { type: "file", id: "schedule" },
 ];
 
 export const INITIAL_TAB_IDS = ["binary-search"];
