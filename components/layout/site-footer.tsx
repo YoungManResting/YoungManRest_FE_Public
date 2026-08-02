@@ -58,7 +58,7 @@ export function SiteFooter() {
           ))}
         </nav>
 
-        <div className="flex flex-col gap-1 border-t border-[#f2f3f4] pt-5">
+        <div className="flex flex-col gap-1 pt-5">
           <p className="m-0 text-[13px] font-bold text-[rgba(0,12,30,0.6)]">
             쉬었음.com
           </p>
