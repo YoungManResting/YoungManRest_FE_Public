@@ -2,9 +2,8 @@
 
 import { useEffect, useState } from "react";
 
-import { MobileSectionNav, SectionExplorer } from "./section-nav";
-import { INTRO, SECTION_IDS, sectionLabel } from "./sections";
-import { StatusBar } from "./window-chrome";
+import { MobileSectionNav } from "./section-nav";
+import { INTRO, SECTION_IDS } from "./sections";
 
 /**
  * 스크롤 위치로 현재 섹션을 찾는다.
@@ -60,8 +59,8 @@ function useActiveSection(pane: HTMLElement | null) {
 }
 
 /**
- * 랜딩 페이지를 편집기 창처럼 감싸는 셸. 좌측 탐색기가 섹션 목록이고,
- * 편집기 영역(children)이 실제 랜딩 콘텐츠를 스크롤한다.
+ * 랜딩 페이지를 편집기 창처럼 감싸는 셸. 편집기 영역(children)이 실제
+ * 랜딩 콘텐츠를 스크롤한다.
  *
  * 데스크톱: 창 높이에 맞춰 편집기 영역만 내부 스크롤.
  * 모바일: 탐색기를 숨기고 일반 문서 스크롤로 되돌린다(중첩 스크롤 회피).
@@ -73,8 +72,6 @@ export function LandingShell({ children }: { children: React.ReactNode }) {
   return (
     <div className="flex flex-col bg-desk md:h-[calc(100dvh-2rem)] md:min-h-[560px] md:shrink-0 md:overflow-hidden">
       <div className="flex min-h-0 flex-1">
-        <SectionExplorer activeId={activeId} />
-
         <div className="flex min-w-0 flex-1 flex-col">
           <MobileSectionNav activeId={activeId} />
 
@@ -87,8 +84,6 @@ export function LandingShell({ children }: { children: React.ReactNode }) {
           </div>
         </div>
       </div>
-
-      <StatusBar section={sectionLabel(activeId)} />
     </div>
   );
 }
