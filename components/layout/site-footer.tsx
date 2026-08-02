@@ -29,7 +29,7 @@ export function SiteFooter() {
       aria-label="사이트 푸터"
       className="shrink-0 overflow-x-hidden bg-white px-6 pb-8 pt-10 text-[13px] leading-[1.7] text-[rgba(0,12,30,0.8)] [overflow-x:clip] max-[480px]:px-5 max-[480px]:pb-6 max-[480px]:pt-8"
     >
-      <div className="mx-auto flex w-full max-w-[1080px] min-w-0 flex-col gap-7">
+      <div className="mx-auto flex w-full max-w-[900px] min-w-0 flex-col gap-7">
         <nav
           aria-label="사이트 주요 정보"
           className="grid grid-cols-4 gap-6 max-[800px]:grid-cols-2 max-[800px]:gap-x-6 max-[800px]:gap-y-7 max-[480px]:gap-x-4 max-[480px]:gap-y-6"
