@@ -15,9 +15,6 @@ export function StudyHero() {
     <section className="flex min-h-[400px] items-center bg-[radial-gradient(120%_120%_at_50%_0%,#eef4ff_0%,#ffffff_60%)] px-6 py-12">
       <div className="mx-auto grid w-full max-w-[900px] items-center gap-12 lg:grid-cols-[1.05fr_0.95fr] lg:gap-16">
         <div>
-          <p className="mb-4 text-sm font-semibold tracking-[-0.01em] text-[#0062fd]">
-            ALGORITHM STUDY SPACE
-          </p>
           <h1 className="text-[clamp(2.35rem,5vw,3.5rem)] font-extrabold leading-[1.18] tracking-[-0.04em] text-[#1d1d1f]">
             혼자 푸는 문제를,
             <br />
@@ -27,7 +24,7 @@ export function StudyHero() {
             알고리즘 스터디를 만들고 멤버를 초대하세요. 문제를 풀고 서로의
             풀이를 나누는 시간을 한곳에 모읍니다.
           </p>
-          <div className="mt-8 flex flex-wrap items-center gap-4">
+          <div className="mt-8 flex flex-wrap items-center">
             <Link
               href="/study"
               className="inline-flex min-h-11 items-center justify-center gap-2 rounded-lg bg-[#3182f6] px-5 py-3 text-sm font-semibold text-white no-underline transition-transform hover:-translate-y-0.5 hover:bg-[#1f72e6]"
@@ -35,7 +32,6 @@ export function StudyHero() {
               스터디 시작하기
               <ArrowRightIcon className="size-4" />
             </Link>
-            <span className="text-sm text-[#6e6e73]">무료로 시작할 수 있어요.</span>
           </div>
         </div>
 
