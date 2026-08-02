@@ -15,7 +15,7 @@ const MENUS: MenuItem[] = [{ label: "스터디", href: "/study" }];
 
 /** macOS 메뉴 바 형태의 공통 헤더. 모든 페이지에서 재사용한다. */
 export function SiteHeader({ minimal = false }: { minimal?: boolean }) {
-  const { loggedIn, logIn } = useMockAuth();
+  const { loggedIn } = useMockAuth();
 
   return (
     <header className="sticky top-0 z-[2147483647] h-auto min-h-[52px] w-full bg-white/85 font-bold shadow-none backdrop-blur-[8px] [font-synthesis:auto]">
@@ -84,13 +84,12 @@ export function SiteHeader({ minimal = false }: { minimal?: boolean }) {
               </Link>
             </div>
           ) : (
-            <button
-              type="button"
-              onClick={logIn}
+            <Link
+              href="/login"
               className="relative inline-flex min-h-8 cursor-pointer items-center justify-center whitespace-nowrap rounded-lg border-0 bg-[#3182f6] px-3 py-1.5 text-sm font-semibold leading-4 text-white no-underline"
             >
               로그인
-            </button>
+            </Link>
           ))}
       </div>
     </header>
