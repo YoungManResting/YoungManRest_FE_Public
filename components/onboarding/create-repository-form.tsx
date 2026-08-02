@@ -6,6 +6,11 @@ import { Check, X } from "lucide-react";
 
 type RepositoryVisibility = "private" | "public";
 
+type CreateRepositoryFormProps = {
+  /** GitHub App 인증에서 얻은 실제 GitHub 로그인명. */
+  githubLogin?: string;
+};
+
 const REPOSITORY_VISIBILITY_OPTIONS: {
   value: RepositoryVisibility;
   label: string;
@@ -19,9 +24,6 @@ const REPOSITORY_VISIBILITY_OPTIONS: {
     label: "비공개",
   },
 ];
-
-/** 목업 GitHub 계정. 실제 API 연동 시 이 상수만 교체하면 된다. */
-const GITHUB_NICKNAME = "resting-dev";
 
 const MAX_LENGTH = 100;
 
@@ -56,7 +58,7 @@ function toRepositorySlug(value: string) {
   return value.trim().replace(/\s+/g, "-");
 }
 
-export function CreateRepositoryForm() {
+export function CreateRepositoryForm({ githubLogin }: CreateRepositoryFormProps) {
   const router = useRouter();
   const [repositoryName, setRepositoryName] = useState("");
   const [repositoryVisibility, setRepositoryVisibility] =
@@ -92,7 +94,7 @@ export function CreateRepositoryForm() {
             htmlFor="repository-name"
             className="block text-[14px] font-semibold text-code-fg"
           >
-            저장소 이름
+            내 GitHub 저장소 이름
             <span className="ml-1 text-accent-soft">*</span>
           </label>
           <select
@@ -112,7 +114,9 @@ export function CreateRepositoryForm() {
           </select>
         </div>
         <div className="mt-2 flex flex-wrap items-center gap-2">
-          <span className="text-[14px] text-code-faint">{GITHUB_NICKNAME} /</span>
+          <span className="text-[14px] text-code-faint">
+            {githubLogin ?? "연결된 GitHub 계정"} /
+          </span>
           <input
             autoFocus
             id="repository-name"
@@ -136,13 +140,13 @@ export function CreateRepositoryForm() {
           />
         </div>
 
-        {/* 생성될 저장소 주소 미리보기 — 값이 없어도 높이를 예약해 레이아웃이 밀리지 않게 한다 */}
+        {/* 로그인명 연동 전에는 예시 계정으로 주소 형태를 보여 준다. */}
         <p
           className="mt-2.5 min-h-5 break-all text-[12.5px] leading-5 text-code-faint"
           aria-hidden={!(touched && valid)}
         >
           {touched && valid
-            ? `저장소 주소 : https://github.com/${GITHUB_NICKNAME}/${repositorySlug}`
+            ? `https://github.com/${githubLogin ?? "example"}/${repositorySlug}`
             : "\u00a0"}
         </p>
 
