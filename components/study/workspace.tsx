@@ -18,11 +18,7 @@ import {
   PROBLEM_FOLDER,
 } from "./data";
 import { GitSyncModal, type GitSyncMode } from "./git-sync-modal";
-import {
-  MarkdownEditor,
-  MarkdownModeToggle,
-  type MarkdownMode,
-} from "./markdown-editor";
+import { RichMarkdownEditor } from "./rich-markdown-editor";
 import { Explorer } from "./sidebar";
 import { ScheduleView } from "./schedule-view";
 
@@ -86,7 +82,6 @@ export function Workspace({ studyGroupName }: { studyGroupName: string }) {
   const [tabIds, setTabIds] = useState<string[]>(INITIAL_TAB_IDS);
   const [activeId, setActiveId] = useState<string>(INITIAL_ACTIVE_ID);
   const [cursor, setCursor] = useState<CursorPosition>({ line: 1, column: 1 });
-  const [markdownMode, setMarkdownMode] = useState<MarkdownMode>("split");
   const [languageOverrides, setLanguageOverrides] = useState<
     Record<string, CodeLanguage>
   >({});
@@ -289,13 +284,7 @@ export function Workspace({ studyGroupName }: { studyGroupName: string }) {
                     </span>
                   ))}
 
-                  {activeFile.kind === "schedule" ? null : activeFile.language ===
-                    "markdown" ? (
-                    <MarkdownModeToggle
-                      mode={markdownMode}
-                      onChange={setMarkdownMode}
-                    />
-                  ) : (
+                  {activeFile.language !== "markdown" && (
                     <>
                       <label className="shrink-0">
                         <span className="sr-only">
@@ -355,12 +344,11 @@ export function Workspace({ studyGroupName }: { studyGroupName: string }) {
                   onChange={updateActive}
                 />
               ) : activeFile.language === "markdown" ? (
-                <MarkdownEditor
+                <RichMarkdownEditor
+                  key={activeFile.id}
                   value={drafts[activeFile.id]}
-                  mode={markdownMode}
-                  onChange={updateActive}
-                  onCursorChange={setCursor}
                   fileName={activeFile.name}
+                  onChange={updateActive}
                 />
               ) : (
                 <CodeEditor
@@ -401,7 +389,7 @@ export function Workspace({ studyGroupName }: { studyGroupName: string }) {
             </span>
           )}
         </span>
-        {activeFile?.kind !== "schedule" && (
+        {activeFile?.language !== "markdown" && (
           <>
             <span className="hidden md:inline">
               Ln {cursor.line}, Col {cursor.column}
