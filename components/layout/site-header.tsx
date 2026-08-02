@@ -2,7 +2,6 @@
 
 import Link from "next/link";
 import Image from "next/image";
-import { usePathname } from "next/navigation";
 import { Bell, UserRound } from "lucide-react";
 
 import { useMockAuth } from "@/lib/mock-auth";
@@ -12,94 +11,83 @@ type MenuItem = {
   href: string;
 };
 
-const MENUS: MenuItem[] = [
-  { label: "스터디", href: "/study" },
-];
-
-function isActive(pathname: string, href: string) {
-  return href === "/" ? pathname === "/" : pathname.startsWith(href);
-}
+const MENUS: MenuItem[] = [{ label: "스터디", href: "/study" }];
 
 /** macOS 메뉴 바 형태의 공통 헤더. 모든 페이지에서 재사용한다. */
 export function SiteHeader({ minimal = false }: { minimal?: boolean }) {
-  const pathname = usePathname();
   const { loggedIn, logIn } = useMockAuth();
 
   return (
-    <header className="sticky top-0 z-40 min-h-[52px] w-full bg-white/85 shadow-none backdrop-blur-[8px] [font-synthesis:auto]">
-      <div className="grid h-[52px] grid-cols-[auto_1fr_auto] items-center gap-2 px-4 text-[12.5px] text-[rgba(26,31,41,0.78)]">
-        {/* 1. 로고 — 좌측 고정 */}
-        <Link
-          href="/"
-          aria-label="쉬었음.com 홈으로 이동"
-          className="inline-flex items-center gap-1.5 justify-self-start rounded px-1 text-[18px] font-semibold leading-5 text-[rgba(26,31,41,0.89)] transition-colors hover:bg-slate-100"
-        >
-          <Image
-            src="/images/brand/rested-header-logo.svg"
-            alt=""
-            aria-hidden="true"
-            width={32}
-            height={32}
-            className="size-[18px] shrink-0 rounded-[4.5px]"
-          />
-          <span>
-            쉬었음<span className="font-normal text-slate-400">.com</span>
-          </span>
-        </Link>
-
-        {/* 2. 메뉴 — 로고 옆 좌측 정렬 */}
-        {!minimal && (
-          <nav
-            aria-label="메뉴 바"
-            className="hidden items-center gap-1 justify-self-start sm:flex"
+    <header className="sticky top-0 z-[2147483647] h-auto min-h-[52px] w-full bg-white/85 font-bold shadow-none backdrop-blur-[8px] [font-synthesis:auto]">
+      <div className="relative box-border flex min-h-[52px] w-full items-center justify-between px-4 min-[840px]:grid min-[840px]:grid-cols-[auto_minmax(0,1fr)_auto_auto]">
+        <div className="mr-auto inline-flex min-w-0 items-center min-[840px]:mr-0 min-[840px]:w-28 min-[840px]:min-w-28">
+          <Link
+            href="/"
+            aria-label="쉬었음.com 홈으로 이동"
+            className="inline-flex min-h-9 w-full items-center gap-2 text-[rgba(26,31,41,0.89)] no-underline transition-colors hover:text-[rgba(26,31,41,0.89)] focus-visible:text-[rgba(26,31,41,0.89)] focus-visible:outline-none"
           >
-            {MENUS.map((item) => {
-              const active = isActive(pathname, item.href);
+            <Image
+              src="/images/brand/rested-header-logo.svg"
+              alt=""
+              aria-hidden="true"
+              width={32}
+              height={32}
+              className="block h-[18px] w-auto shrink-0"
+            />
+            <span className="inline-flex min-w-0 items-end gap-1 whitespace-nowrap leading-none">
+              <span className="text-lg font-bold leading-none tracking-normal">쉬었음</span>
+              <span className="mb-[1.28px] inline-block text-[12.48px] font-semibold leading-none text-slate-400">
+                .com
+              </span>
+            </span>
+          </Link>
+        </div>
 
-              return (
+        {!minimal && (
+          <div className="hidden min-w-0 items-center justify-center min-[840px]:inline-flex min-[840px]:w-full">
+            <nav
+              aria-label="메뉴 바"
+              className="flex min-w-0 flex-nowrap items-center justify-center gap-0.5 overflow-visible whitespace-nowrap"
+            >
+              {MENUS.map((item) => (
                 <Link
                   key={item.label}
                   href={item.href}
-                  className={`rounded px-2 py-0.5 transition-colors hover:bg-slate-100 hover:text-[rgba(26,31,41,0.89)] ${
-                    active ? "font-semibold text-[rgba(26,31,41,0.89)]" : ""
-                  }`}
-                  aria-current={active ? "page" : undefined}
+                  className="relative inline-flex min-h-9 min-w-9 shrink-0 items-center justify-center overflow-visible whitespace-nowrap rounded-lg border-0 bg-transparent px-3 py-2 text-sm font-medium leading-5 text-[#23242a] no-underline transition-colors hover:bg-transparent hover:text-[#23242a] focus-visible:bg-transparent focus-visible:text-[#23242a] focus-visible:outline-none"
                 >
                   {item.label}
                 </Link>
-              );
-            })}
-          </nav>
+              ))}
+            </nav>
+          </div>
         )}
 
-        {/* 3. 로그인 CTA — 우측 고정. 목업이므로 클릭 시 프로필 아이콘으로 전환된다. */}
         {!minimal &&
           (loggedIn ? (
-            <div className="col-start-3 flex items-center gap-3">
-              {/* 알림 — 목업 단계라 동작 없이 버튼만 배치 */}
+            <div className="inline-flex min-w-[50px] items-center justify-end gap-1">
               <button
                 type="button"
                 aria-label="알림"
                 title="알림"
-                className="flex items-center text-[rgba(26,31,41,0.78)] transition-colors hover:text-[rgba(26,31,41,0.92)]"
+                className="inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-lg border-0 bg-transparent text-[rgba(26,31,41,0.78)] transition-colors hover:bg-slate-100 hover:text-[rgba(26,31,41,0.92)] focus-visible:bg-slate-100 focus-visible:text-[rgba(26,31,41,0.92)] focus-visible:outline-none"
               >
-                <Bell className="size-[22px]" aria-hidden />
+                <Bell className="size-5" aria-hidden />
               </button>
 
               <Link
                 href="/mypage"
                 aria-label="마이페이지"
                 title="마이페이지"
-                className="flex items-center text-[rgba(26,31,41,0.78)] transition-colors hover:text-[rgba(26,31,41,0.92)]"
+                className="inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-lg border-0 bg-transparent text-[rgba(26,31,41,0.78)] transition-colors hover:bg-slate-100 hover:text-[rgba(26,31,41,0.92)] focus-visible:bg-slate-100 focus-visible:text-[rgba(26,31,41,0.92)] focus-visible:outline-none"
               >
-                <UserRound className="size-[22px]" aria-hidden />
+                <UserRound className="size-5" aria-hidden />
               </Link>
             </div>
           ) : (
             <button
               type="button"
               onClick={logIn}
-              className="col-start-3 flex h-7 items-center justify-center rounded-full bg-accent px-4 text-[12px] font-semibold text-white transition-colors hover:bg-accent-soft"
+              className="relative inline-flex min-h-8 cursor-pointer items-center justify-center whitespace-nowrap rounded-lg border-0 bg-[#3182f6] px-3 py-1.5 text-sm font-semibold leading-4 text-white no-underline"
             >
               로그인
             </button>
