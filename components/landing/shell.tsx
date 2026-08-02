@@ -70,7 +70,7 @@ export function LandingShell({ children }: { children: React.ReactNode }) {
   const activeId = useActiveSection(pane);
 
   return (
-    <div className="flex flex-col bg-desk md:h-[calc(100dvh-2rem)] md:min-h-[560px] md:shrink-0 md:overflow-hidden">
+    <div className="flex flex-col bg-white md:h-[calc(100dvh-2rem)] md:min-h-[560px] md:shrink-0 md:overflow-hidden">
       <div className="flex min-h-0 flex-1">
         <div className="flex min-w-0 flex-1 flex-col">
           <MobileSectionNav activeId={activeId} />

@@ -46,7 +46,7 @@ export function Review() {
   return (
     <section
       id="review"
-      className="scroll-mt-4 border-t border-white/5 bg-desk-soft px-4 py-14 sm:py-20"
+      className="scroll-mt-4 border-t border-slate-200 bg-white px-4 py-14 sm:py-20"
     >
       <div className="mx-auto max-w-[1180px]">
         <Reveal>

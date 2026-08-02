@@ -52,7 +52,7 @@ export function Features() {
   return (
     <section
       id="features"
-      className="scroll-mt-4 border-t border-white/5 bg-desk-soft px-4 py-14 sm:py-20"
+      className="scroll-mt-4 border-t border-slate-200 bg-white px-4 py-14 sm:py-20"
     >
       <div className="mx-auto max-w-[1180px]">
         <Reveal>
@@ -72,17 +72,17 @@ export function Features() {
           {FEATURES.map(({ icon: Icon, title, body, meta }, i) => (
             <li key={title}>
               <Reveal delay={i * 70} className="h-full">
-                <article className="group h-full rounded-xl border border-white/[0.07] bg-white/[0.02] p-6 transition-colors duration-300 hover:border-white/15 hover:bg-white/[0.045]">
+                <article className="group h-full rounded-xl border border-slate-200 bg-white p-6 shadow-sm transition-colors duration-300 hover:border-slate-300 hover:bg-slate-50">
                   <span className="inline-flex size-10 items-center justify-center rounded-[10px] bg-accent/12 text-accent-soft ring-1 ring-inset ring-accent/25">
                     <Icon className="size-[20px]" />
                   </span>
-                  <h3 className="mt-5 text-[17px] font-semibold text-white">
+                  <h3 className="mt-5 text-[17px] font-semibold text-slate-950">
                     {title}
                   </h3>
-                  <p className="mt-2.5 text-[14px] leading-relaxed text-white/55">
+                  <p className="mt-2.5 text-[14px] leading-relaxed text-slate-600">
                     {body}
                   </p>
-                  <p className="mt-5 border-t border-white/[0.06] pt-4 font-mono text-[11.5px] text-syn-comment">
+                  <p className="mt-5 border-t border-slate-100 pt-4 font-mono text-[11.5px] text-syn-comment">
                     {meta}
                   </p>
                 </article>

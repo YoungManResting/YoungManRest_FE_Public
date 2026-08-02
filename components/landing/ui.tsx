@@ -8,7 +8,7 @@ const PRIMARY =
   "inline-flex h-11 items-center justify-center gap-2 rounded-[10px] bg-gradient-to-b from-[#1a91ea] to-[#0064bd] px-5 text-[14.5px] font-semibold text-white ring-1 ring-inset ring-white/20 shadow-[0_1px_0_rgba(255,255,255,0.25)_inset,0_10px_24px_-10px_rgba(0,120,212,0.9)] transition hover:brightness-[1.08] active:translate-y-px";
 
 const GHOST =
-  "inline-flex h-11 items-center justify-center gap-2 rounded-[10px] bg-white/[0.07] px-5 text-[14.5px] font-medium text-white/85 ring-1 ring-inset ring-white/15 backdrop-blur transition hover:bg-white/[0.12] hover:text-white active:translate-y-px";
+  "inline-flex h-11 items-center justify-center gap-2 rounded-[10px] border border-slate-200 bg-white px-5 text-[14.5px] font-medium text-slate-700 shadow-sm transition hover:bg-slate-50 hover:text-slate-950 active:translate-y-px";
 
 export function PrimaryLink({
   href,
@@ -77,11 +77,11 @@ export function SectionHeading({
       }
     >
       <p className="font-mono text-[12.5px] text-syn-comment">{label}</p>
-      <h2 className="mt-3 text-[26px] font-semibold leading-[1.25] tracking-tight text-white sm:text-[34px]">
+      <h2 className="mt-3 text-[26px] font-semibold leading-[1.25] tracking-tight text-slate-950 sm:text-[34px]">
         {title}
       </h2>
       {description && (
-        <p className="mt-4 text-[15px] leading-relaxed text-white/55 sm:text-base">
+        <p className="mt-4 text-[15px] leading-relaxed text-slate-600 sm:text-base">
           {description}
         </p>
       )}

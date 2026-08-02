@@ -26,7 +26,7 @@ export function Steps() {
   return (
     <section
       id="steps"
-      className="scroll-mt-4 border-t border-white/5 px-4 py-14 sm:py-20"
+      className="scroll-mt-4 border-t border-slate-200 px-4 py-14 sm:py-20"
     >
       <div className="mx-auto max-w-[1180px]">
         <Reveal>
@@ -40,22 +40,22 @@ export function Steps() {
         <ol className="relative mt-12 grid gap-4 lg:grid-cols-3">
           <span
             aria-hidden="true"
-            className="absolute left-0 right-0 top-[46px] hidden border-t border-dashed border-white/10 lg:block"
+            className="absolute left-0 right-0 top-[46px] hidden border-t border-dashed border-slate-200 lg:block"
           />
           {STEPS.map((step, i) => (
             <li key={step.no} className="relative">
               <Reveal delay={i * 100} className="h-full">
-                <div className="h-full rounded-xl border border-white/[0.07] bg-desk-soft/80 p-6 backdrop-blur">
-                  <span className="inline-flex size-9 items-center justify-center rounded-lg bg-white/[0.06] font-mono text-[13px] font-semibold text-accent-soft ring-1 ring-inset ring-white/10">
+                <div className="h-full rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
+                  <span className="inline-flex size-9 items-center justify-center rounded-lg bg-sky-50 font-mono text-[13px] font-semibold text-accent ring-1 ring-inset ring-sky-100">
                     {step.no}
                   </span>
-                  <h3 className="mt-5 text-[16.5px] font-semibold text-white">
+                  <h3 className="mt-5 text-[16.5px] font-semibold text-slate-950">
                     {step.title}
                   </h3>
-                  <p className="mt-2.5 text-[14px] leading-relaxed text-white/55">
+                  <p className="mt-2.5 text-[14px] leading-relaxed text-slate-600">
                     {step.body}
                   </p>
-                  <p className="mt-5 rounded-lg border border-white/[0.06] bg-black/40 px-3 py-2 font-mono text-[11.5px] text-code-dim">
+                  <p className="mt-5 rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 font-mono text-[11.5px] text-slate-600">
                     <span className="text-syn-comment">$ </span>
                     {step.code}
                   </p>

@@ -1,8 +1,11 @@
-import { BranchIcon, GithubIcon, TerminalIcon } from "@/components/icons";
+type FooterSection = {
+  title: string;
+  links: string[];
+};
 
-const COLUMNS = [
+const SECTIONS: FooterSection[] = [
   {
-    title: "제품",
+    title: "서비스",
     links: ["기능", "일정 관리", "코드 리뷰", "회고 노트"],
   },
   {
@@ -13,65 +16,86 @@ const COLUMNS = [
     title: "리소스",
     links: ["시작하기", "변경 로그", "자주 묻는 질문", "문의하기"],
   },
+  {
+    title: "문의",
+    links: ["서비스 문의", "제휴 문의"],
+  },
 ];
 
 /** 사이트 공통 푸터. */
 export function SiteFooter() {
   return (
-    <footer className="border-t border-white/5 bg-code-panel">
-      <div className="mx-auto grid max-w-[1180px] gap-10 px-4 py-14 sm:grid-cols-2 lg:grid-cols-[1.4fr_repeat(3,1fr)]">
-        <div>
-          <p className="flex items-center gap-2 text-[15px] font-semibold text-white">
-            <TerminalIcon className="size-4 text-accent-soft" />
-            쉬었음<span className="text-white/40">.com</span>
+    <footer
+      aria-label="사이트 푸터"
+      className="shrink-0 overflow-x-hidden bg-white px-6 pb-8 pt-10 text-[13px] leading-[1.7] text-[rgba(0,12,30,0.8)] [overflow-x:clip] max-[480px]:px-5 max-[480px]:pb-6 max-[480px]:pt-8"
+    >
+      <div className="mx-auto flex w-full max-w-[1080px] min-w-0 flex-col gap-7">
+        <nav
+          aria-label="사이트 주요 정보"
+          className="grid grid-cols-4 gap-6 max-[800px]:grid-cols-2 max-[800px]:gap-x-6 max-[800px]:gap-y-7 max-[480px]:gap-x-4 max-[480px]:gap-y-6"
+        >
+          {SECTIONS.map((section) => (
+            <section
+              key={section.title}
+              className="flex flex-col gap-3"
+            >
+              <h2 className="m-0 text-[13px] font-bold leading-none text-[rgba(0,12,30,0.8)]">
+                {section.title}
+              </h2>
+              <ul className="m-0 flex list-none flex-col gap-2 p-0">
+                {section.links.map((link) => (
+                  <li key={link}>
+                    <Link
+                      href="/"
+                      className="text-[13px] text-[rgba(3,24,50,0.46)] no-underline transition-colors hover:text-[rgba(0,12,30,0.7)] max-[480px]:flex max-[480px]:min-h-8 max-[480px]:items-center"
+                    >
+                      {link}
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          ))}
+        </nav>
+
+        <div className="flex flex-col gap-1 border-t border-[#f2f3f4] pt-5">
+          <p className="m-0 text-[13px] font-bold text-[rgba(0,12,30,0.6)]">
+            쉬었음.com
           </p>
-          <p className="mt-3 max-w-xs text-[13.5px] leading-relaxed text-white/45">
-            개발자 취준생을 위한 알고리즘·코딩테스트 스터디 스페이스. 문제, 일정,
-            리뷰를 한곳에서.
+          <p className="m-0 text-xs leading-[1.6] text-[rgba(3,24,50,0.36)]">
+            개발자 취준생을 위한 알고리즘·코딩테스트 스터디 스페이스
           </p>
-          <a
-            href="#start"
-            className="mt-5 inline-flex items-center gap-2 rounded-lg border border-white/10 bg-white/[0.04] px-3 py-1.5 text-[12.5px] text-white/70 transition-colors hover:bg-white/[0.08] hover:text-white"
-          >
-            <GithubIcon className="size-3.5" />
-            GitHub으로 시작하기
-          </a>
+          <p className="m-0 text-xs leading-[1.6] text-[rgba(3,24,50,0.36)]">
+            호스팅 서비스 제공자:
+          </p>
+          <ul className="m-0 list-disc pl-4 text-xs leading-[1.6] text-[rgba(3,24,50,0.36)]">
+            <li>Amazon Web Services(AWS)</li>
+            <li>Oracle Cloud Infrastructure(OCI)</li>
+            <li>Cloudflare</li>
+          </ul>
         </div>
 
-        {COLUMNS.map((column) => (
-          <nav key={column.title} aria-label={column.title}>
-            <p className="font-mono text-[11px] uppercase tracking-[0.12em] text-code-faint">
-              {column.title}
-            </p>
-            <ul className="mt-4 space-y-2.5">
-              {column.links.map((link) => (
-                <li key={link}>
-                  <a
-                    href="#start"
-                    className="text-[13.5px] text-white/55 transition-colors hover:text-white"
-                  >
-                    {link}
-                  </a>
-                </li>
-              ))}
-            </ul>
-          </nav>
-        ))}
-      </div>
-
-      {/* VS Code status bar styled bottom row */}
-      <div className="border-t border-code-border">
-        <div className="mx-auto flex max-w-[1180px] flex-wrap items-center gap-x-4 gap-y-1.5 px-4 py-2.5 font-mono text-[11.5px] text-code-faint">
-          <span className="flex items-center gap-1.5">
-            <BranchIcon className="size-3.5" />
-            main
-          </span>
-          <span>© 2026 쉬었음.com</span>
-          <span className="ml-auto">UTF-8</span>
-          <span>LF</span>
-          <span className="text-white/50">made in Seoul ☕</span>
+        <div className="flex flex-wrap items-center justify-between gap-4 max-[480px]:flex-col max-[480px]:items-start max-[480px]:gap-2">
+          <div className="flex items-center gap-4">
+            <Link
+              href="/"
+              className="text-xs text-[rgba(3,24,50,0.46)] no-underline transition-colors hover:text-[rgba(0,12,30,0.7)]"
+            >
+              이용약관
+            </Link>
+            <Link
+              href="/"
+              className="text-xs text-[rgba(0,12,30,0.8)] no-underline transition-colors hover:text-[rgba(0,12,30,0.7)]"
+            >
+              <strong>개인정보처리방침</strong>
+            </Link>
+          </div>
+          <p className="m-0 text-xs text-[rgba(3,24,50,0.36)]">
+            © {new Date().getFullYear()} 쉬었음.com. All rights reserved.
+          </p>
         </div>
       </div>
     </footer>
   );
 }
+import Link from "next/link";

@@ -26,13 +26,13 @@ export function SiteHeader({ minimal = false }: { minimal?: boolean }) {
   const { loggedIn, logIn } = useMockAuth();
 
   return (
-    <header className="sticky top-0 z-40 bg-black/25 backdrop-blur-xl">
-      <div className="grid h-10 grid-cols-[auto_1fr_auto] items-center gap-2 px-4 text-[12.5px] text-white/80">
+    <header className="sticky top-0 z-40 min-h-[52px] w-full bg-white/85 shadow-none backdrop-blur-[8px] [font-synthesis:auto]">
+      <div className="grid h-[52px] grid-cols-[auto_1fr_auto] items-center gap-2 px-4 text-[12.5px] text-[rgba(26,31,41,0.78)]">
         {/* 1. 로고 — 좌측 고정 */}
         <Link
           href="/"
           aria-label="쉬었음.com 홈으로 이동"
-          className="inline-flex items-center gap-1.5 justify-self-start rounded px-1 text-[18px] font-semibold leading-5 text-white transition-colors hover:bg-white/10"
+          className="inline-flex items-center gap-1.5 justify-self-start rounded px-1 text-[18px] font-semibold leading-5 text-[rgba(26,31,41,0.89)] transition-colors hover:bg-slate-100"
         >
           <Image
             src="/images/brand/rested-header-logo.svg"
@@ -43,7 +43,7 @@ export function SiteHeader({ minimal = false }: { minimal?: boolean }) {
             className="size-[18px] shrink-0 rounded-[4.5px]"
           />
           <span>
-            쉬었음<span className="font-normal text-white/40">.com</span>
+            쉬었음<span className="font-normal text-slate-400">.com</span>
           </span>
         </Link>
 
@@ -60,8 +60,8 @@ export function SiteHeader({ minimal = false }: { minimal?: boolean }) {
                 <Link
                   key={item.label}
                   href={item.href}
-                  className={`rounded px-2 py-0.5 transition-colors hover:bg-white/10 ${
-                    active ? "font-semibold text-white" : ""
+                  className={`rounded px-2 py-0.5 transition-colors hover:bg-slate-100 hover:text-[rgba(26,31,41,0.89)] ${
+                    active ? "font-semibold text-[rgba(26,31,41,0.89)]" : ""
                   }`}
                   aria-current={active ? "page" : undefined}
                 >
@@ -81,7 +81,7 @@ export function SiteHeader({ minimal = false }: { minimal?: boolean }) {
                 type="button"
                 aria-label="알림"
                 title="알림"
-                className="flex items-center text-white/80 transition-colors hover:text-white"
+                className="flex items-center text-[rgba(26,31,41,0.78)] transition-colors hover:text-[rgba(26,31,41,0.92)]"
               >
                 <Bell className="size-[22px]" aria-hidden />
               </button>
@@ -90,7 +90,7 @@ export function SiteHeader({ minimal = false }: { minimal?: boolean }) {
                 href="/mypage"
                 aria-label="마이페이지"
                 title="마이페이지"
-                className="flex items-center text-white/80 transition-colors hover:text-white"
+                className="flex items-center text-[rgba(26,31,41,0.78)] transition-colors hover:text-[rgba(26,31,41,0.92)]"
               >
                 <UserRound className="size-[22px]" aria-hidden />
               </Link>
