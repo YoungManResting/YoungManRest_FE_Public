@@ -4,7 +4,7 @@ import Link from "next/link";
 import Image from "next/image";
 import { Bell, UserRound } from "lucide-react";
 
-import { useMockAuth } from "@/lib/mock-auth";
+import { useAuth } from "@/lib/auth";
 
 type MenuItem = {
   label: string;
@@ -15,7 +15,8 @@ const MENUS: MenuItem[] = [{ label: "스터디", href: "/study" }];
 
 /** macOS 메뉴 바 형태의 공통 헤더. 모든 페이지에서 재사용한다. */
 export function SiteHeader({ minimal = false }: { minimal?: boolean }) {
-  const { loggedIn } = useMockAuth();
+  const { user } = useAuth();
+  const loggedIn = user?.authenticated ?? false;
 
   return (
     <header className="sticky top-0 z-[2147483647] h-auto min-h-[52px] w-full bg-white/85 font-bold shadow-none backdrop-blur-[8px] [font-synthesis:auto]">

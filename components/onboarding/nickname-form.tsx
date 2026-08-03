@@ -1,8 +1,10 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { ArrowRight } from "lucide-react";
+
+import { useAuth } from "@/lib/auth";
 
 const MAX_LENGTH = 16;
 
@@ -11,11 +13,27 @@ const NICKNAME_PATTERN = /^[\w가-힣-]+$/;
 
 export function NicknameForm() {
   const router = useRouter();
+  const { user, loading } = useAuth();
   const [nickname, setNickname] = useState("");
   const [error, setError] = useState("");
 
   const value = nickname.trim();
   const valid = value.length >= 2 && NICKNAME_PATTERN.test(value);
+
+  useEffect(() => {
+    if (!loading && !user?.authenticated) {
+      router.replace("/login");
+      return;
+    }
+
+    if (!loading && user?.onboardingCompleted) {
+      router.replace("/study");
+    }
+  }, [loading, router, user]);
+
+  if (loading || !user?.authenticated || user.onboardingCompleted) {
+    return null;
+  }
 
   const submit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -35,7 +53,7 @@ export function NicknameForm() {
       return;
     }
 
-    router.push("/onboarding/repository");
+    router.push(`/onboarding/repository?nickname=${encodeURIComponent(value)}`);
   };
 
   return (

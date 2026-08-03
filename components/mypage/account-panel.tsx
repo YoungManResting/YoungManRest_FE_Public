@@ -5,15 +5,8 @@ import { useState, type ReactNode } from "react";
 
 import { GithubIcon } from "@/components/icons";
 import { Modal } from "@/components/ui/modal";
-import { useMockAuth } from "@/lib/mock-auth";
-
-/** 목업 계정 정보. 실제 API 연동 시 이 상수만 교체하면 된다. */
-const MOCK_ACCOUNT = {
-  nickname: "쉬는개발자",
-  provider: "GitHub",
-  providerAccount: "resting-dev",
-  joinedAt: "2026년 3월 12일",
-};
+import { logOut } from "@/lib/api";
+import { useAuth } from "@/lib/auth";
 
 function Row({ label, children }: { label: string; children: ReactNode }) {
   return (
@@ -26,13 +19,25 @@ function Row({ label, children }: { label: string; children: ReactNode }) {
 
 export function AccountPanel() {
   const router = useRouter();
-  const { logOut } = useMockAuth();
+  const { user } = useAuth();
   const [confirmOpen, setConfirmOpen] = useState(false);
+  const [loggingOut, setLoggingOut] = useState(false);
+
+  const handleLogOut = async () => {
+    setLoggingOut(true);
+
+    try {
+      await logOut();
+      router.replace("/");
+    } finally {
+      setLoggingOut(false);
+    }
+  };
 
   /** 목업이라 서버 호출 없이 로그인 플래그만 지우고 랜딩으로 돌려보낸다. */
-  const withdraw = () => {
+  const withdraw = async () => {
     setConfirmOpen(false);
-    logOut();
+    await logOut();
     router.push("/");
   };
 
@@ -51,22 +56,30 @@ export function AccountPanel() {
 
         <dl className="divide-y divide-code-border">
           {/* 1. 닉네임 */}
-          <Row label="닉네임">{MOCK_ACCOUNT.nickname}</Row>
+          <Row label="닉네임">{user?.nickname ?? "-"}</Row>
 
           {/* 2. 가입 경로 */}
           <Row label="가입 경로">
             <span className="flex flex-wrap items-center gap-2">
               <GithubIcon className="size-4 shrink-0" />
-              <span>{MOCK_ACCOUNT.provider}</span>
+              <span>GitHub</span>
               <span className="text-code-faint">
-                @{MOCK_ACCOUNT.providerAccount}
-              </span>
-              <span className="text-[12.5px] text-code-faint">
-                · {MOCK_ACCOUNT.joinedAt} 가입
+                @{user?.githubLogin ?? "-"}
               </span>
             </span>
           </Row>
         </dl>
+
+        <div className="border-t border-code-border px-5 py-4">
+          <button
+            type="button"
+            onClick={handleLogOut}
+            disabled={loggingOut}
+            className="flex h-9 items-center justify-center rounded-full border border-code-border px-5 text-[13px] font-semibold text-code-dim transition-colors hover:bg-code-hover hover:text-code-fg disabled:cursor-not-allowed disabled:opacity-60"
+          >
+            {loggingOut ? "로그아웃 중" : "로그아웃"}
+          </button>
+        </div>
       </section>
 
       {/* 3. 회원 탈퇴 */}
@@ -123,7 +136,7 @@ export function AccountPanel() {
         }
       >
         <ul className="space-y-2 text-[13px] leading-6 text-code-dim">
-          <li>· 닉네임 {MOCK_ACCOUNT.nickname} 계정이 삭제됩니다.</li>
+          <li>· 닉네임 {user?.nickname ?? ""} 계정이 삭제됩니다.</li>
           <li>· 참여 중인 스터디에서 자동으로 나가게 됩니다.</li>
           <li>· 작성한 코드와 리뷰는 복구할 수 없습니다.</li>
         </ul>
