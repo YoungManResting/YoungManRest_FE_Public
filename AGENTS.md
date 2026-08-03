@@ -7,7 +7,7 @@ This version has breaking changes — APIs, conventions, and file structure may 
 ## Stack
 
 Next.js 16 App Router, React 19, TypeScript strict, Tailwind CSS v4, `output: "standalone"`.
-`/api/*` is rewritten to `BACKEND_ORIGIN` in `next.config.ts` — the Next server is a proxy, not the API owner.
+`/api/*` and `/oauth2/*` are rewritten to `BACKEND_ORIGIN` in `next.config.ts` — the Next server is a proxy, not the API owner.
 
 ## Domains
 

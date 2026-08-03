@@ -1,10 +1,8 @@
-"use client";
-
 import Link from "next/link";
 import Image from "next/image";
 import { Bell, UserRound } from "lucide-react";
 
-import { useAuth } from "@/lib/auth";
+import { getSessionUser } from "@/lib/session";
 
 type MenuItem = {
   label: string;
@@ -14,8 +12,8 @@ type MenuItem = {
 const MENUS: MenuItem[] = [{ label: "스터디", href: "/study" }];
 
 /** macOS 메뉴 바 형태의 공통 헤더. 모든 페이지에서 재사용한다. */
-export function SiteHeader({ minimal = false }: { minimal?: boolean }) {
-  const { user } = useAuth();
+export async function SiteHeader({ minimal = false }: { minimal?: boolean }) {
+  const user = minimal ? null : await getSessionUser();
   const loggedIn = user?.authenticated ?? false;
 
   return (
