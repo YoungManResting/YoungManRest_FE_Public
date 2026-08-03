@@ -16,6 +16,8 @@ Next.js 16 App Router, React 19, TypeScript strict, Tailwind CSS v4, `output: "s
 | Production | `쉬었음.com` | `api.쉬었음.com` |
 | Local development | `localhost:3010` | `localhost:8080` |
 
+The browser never calls the backend origin directly: `/api/*` and `/oauth2/*` are proxied through the frontend origin so the `SESSION` cookie stays first-party. Server Components reach the API through `BACKEND_ORIGIN` and forward the request cookies (`lib/session.ts`).
+
 ## Rendering: server-first, SSR by default
 
 - Every component is a Server Component unless it provably needs the browser. Do not add `"use client"` by default.
