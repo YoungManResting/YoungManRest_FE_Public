@@ -9,6 +9,13 @@ This version has breaking changes — APIs, conventions, and file structure may 
 Next.js 16 App Router, React 19, TypeScript strict, Tailwind CSS v4, `output: "standalone"`.
 `/api/*` is rewritten to `BACKEND_ORIGIN` in `next.config.ts` — the Next server is a proxy, not the API owner.
 
+## Domains
+
+| | Frontend | Backend |
+| --- | --- | --- |
+| Production | `쉬었음.com` | `api.쉬었음.com` |
+| Local development | `localhost:3010` | `localhost:8080` |
+
 ## Rendering: server-first, SSR by default
 
 - Every component is a Server Component unless it provably needs the browser. Do not add `"use client"` by default.
