@@ -1,24 +1,45 @@
+type FooterLink = {
+  label: string;
+  href: string;
+};
+
 type FooterSection = {
   title: string;
-  links: string[];
+  links: FooterLink[];
 };
 
 const SECTIONS: FooterSection[] = [
   {
     title: "서비스",
-    links: ["기능", "일정 관리", "코드 리뷰", "회고 노트"],
-  },
-  {
-    title: "스터디",
-    links: ["스터디 찾기", "모집 공고", "운영 가이드", "문제 큐레이션"],
+    links: [
+      { label: "스터디", href: "/study" },
+      { label: "커뮤니티", href: "/community" },
+      { label: "포트폴리오", href: "/portfolio" },
+    ],
   },
   {
     title: "리소스",
-    links: ["시작하기", "변경 로그", "자주 묻는 질문", "문의하기"],
+    links: [
+      { label: "시작하기", href: "/" },
+      { label: "변경 로그", href: "/" },
+      { label: "자주 묻는 질문", href: "/" },
+      { label: "문의하기", href: "/" },
+    ],
   },
   {
     title: "문의",
-    links: ["서비스 문의", "제휴 문의"],
+    links: [
+      { label: "서비스 문의", href: "/" },
+      { label: "제휴 문의", href: "/" },
+    ],
+  },
+  {
+    title: "정보",
+    links: [
+      { label: "App Store", href: "/" },
+      { label: "Google Play", href: "/" },
+      { label: "사이트맵", href: "/sitemap.xml" },
+    ],
   },
 ];
 
@@ -44,12 +65,12 @@ export function SiteFooter() {
               </h2>
               <ul className="m-0 flex list-none flex-col gap-2 p-0">
                 {section.links.map((link) => (
-                  <li key={link}>
+                  <li key={link.label}>
                     <Link
-                      href="/"
+                      href={link.href}
                       className="text-[13px] text-[rgba(3,24,50,0.46)] no-underline transition-colors hover:text-[rgba(0,12,30,0.7)] max-[480px]:flex max-[480px]:min-h-8 max-[480px]:items-center"
                     >
-                      {link}
+                      {link.label}
                     </Link>
                   </li>
                 ))}

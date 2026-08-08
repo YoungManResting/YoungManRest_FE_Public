@@ -9,7 +9,11 @@ type MenuItem = {
   href: string;
 };
 
-const MENUS: MenuItem[] = [{ label: "스터디", href: "/study" }];
+const MENUS: MenuItem[] = [
+  { label: "스터디", href: "/study" },
+  { label: "커뮤니티", href: "/community" },
+  { label: "포트폴리오", href: "/portfolio" },
+];
 
 /** macOS 메뉴 바 형태의 공통 헤더. 모든 페이지에서 재사용한다. */
 export async function SiteHeader({ minimal = false }: { minimal?: boolean }) {
