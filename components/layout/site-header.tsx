@@ -15,7 +15,7 @@ const MENUS: MenuItem[] = [
   { label: "포트폴리오", href: "/portfolio" },
 ];
 
-/** macOS 메뉴 바 형태의 공통 헤더. 모든 페이지에서 재사용한다. */
+/** macOS 메뉴 바 형태의 공통 헤더. (site) 그룹 레이아웃과 인증 페이지에서 사용한다. */
 export async function SiteHeader({ minimal = false }: { minimal?: boolean }) {
   const user = minimal ? null : await getSessionUser();
   const loggedIn = user?.authenticated ?? false;

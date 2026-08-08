@@ -1,3 +1,5 @@
+import Link from "next/link";
+
 type FooterLink = {
   label: string;
   href: string;
@@ -119,4 +121,3 @@ export function SiteFooter() {
     </footer>
   );
 }
-import Link from "next/link";
