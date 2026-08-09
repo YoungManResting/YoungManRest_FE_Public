@@ -5,10 +5,6 @@ import { NicknameForm } from "@/components/onboarding/nickname-form";
 export const metadata: Metadata = {
   title: "닉네임 설정 — 쉬었음.com",
   description: "스터디에서 사용할 닉네임을 정해 주세요.",
-  robots: {
-    index: false,
-    follow: false,
-  },
 };
 
 export default function OnboardingNicknamePage() {

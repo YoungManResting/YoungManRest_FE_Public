@@ -1,5 +1,14 @@
-import Image from "next/image";
 import Link from "next/link";
+import type { Metadata } from "next";
+
+import { SiteHeader } from "@/components/layout/site-header";
+
+export const metadata: Metadata = {
+  robots: {
+    index: false,
+    follow: false,
+  },
+};
 
 export default function AuthLayout({
   children,
@@ -8,32 +17,7 @@ export default function AuthLayout({
 }>) {
   return (
     <div className="flex min-h-[100dvh] flex-col bg-white text-[#23242a]">
-      <header className="sticky top-0 z-[2147483647] min-h-[52px] w-full bg-white/85 font-bold shadow-none backdrop-blur-[8px] [font-synthesis:auto]">
-        <div className="flex min-h-[52px] w-full items-center px-4">
-          <Link
-            href="/"
-            aria-label="쉬었음.com 홈으로 이동"
-            className="inline-flex min-h-9 items-center gap-2 text-[rgba(26,31,41,0.89)] no-underline transition-colors hover:text-[rgba(26,31,41,0.89)] focus-visible:text-[rgba(26,31,41,0.89)] focus-visible:outline-none"
-          >
-            <Image
-              src="/images/brand/rested-header-logo.svg"
-              alt=""
-              aria-hidden="true"
-              width={32}
-              height={32}
-              className="block h-[18px] w-auto shrink-0"
-            />
-            <span className="inline-flex min-w-0 items-end gap-1 whitespace-nowrap leading-none">
-              <span className="text-lg font-bold leading-none tracking-normal">
-                쉬었음
-              </span>
-              <span className="mb-[1.28px] inline-block text-[12.48px] font-semibold leading-none text-slate-400">
-                .com
-              </span>
-            </span>
-          </Link>
-        </div>
-      </header>
+      <SiteHeader minimal />
 
       <main className="flex flex-1">{children}</main>
 

@@ -5,10 +5,6 @@ import { GithubLoginButton } from "@/components/auth/github-login-button";
 export const metadata: Metadata = {
   title: "로그인 — 쉬었음.com",
   description: "GitHub 계정으로 쉬었음.com에 로그인하세요.",
-  robots: {
-    index: false,
-    follow: false,
-  },
 };
 
 export default function LoginPage() {

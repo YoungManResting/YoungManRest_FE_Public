@@ -5,10 +5,6 @@ import { RepositoryOnboarding } from "@/components/onboarding/repository-onboard
 export const metadata: Metadata = {
   title: "GitHub 저장소 연결 — 쉬었음.com",
   description: "GitHub 저장소를 연결하세요.",
-  robots: {
-    index: false,
-    follow: false,
-  },
 };
 
 type OnboardingRepositoryPageProps = {
