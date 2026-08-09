@@ -1,8 +1,6 @@
 import type { Metadata } from "next";
 import localFont from "next/font/local";
 
-import { SiteHeader } from "@/components/layout/site-header";
-
 const hack = localFont({
   src: [
     { path: "../fonts/Hack-Regular.woff2", weight: "400", style: "normal" },
@@ -29,7 +27,6 @@ export default function StudyLayout({
     <div
       className={`${hack.variable} study-font relative isolate flex min-h-0 flex-1 flex-col`}
     >
-      <SiteHeader />
       <main className="flex min-h-0 flex-1 flex-col">{children}</main>
     </div>
   );

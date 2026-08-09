@@ -182,7 +182,7 @@ export function Workspace({ studyGroupName }: { studyGroupName: string }) {
   };
 
   return (
-    <div className="flex h-[calc(100dvh-2.5rem)] min-h-[540px] w-full flex-col overflow-hidden bg-code-bg">
+    <div className="flex h-dvh min-h-[540px] w-full flex-col overflow-hidden bg-code-bg">
       <div className="flex min-h-0 flex-1">
         <Explorer
           studyGroupName={studyGroupName}

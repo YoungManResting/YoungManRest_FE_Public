@@ -12,7 +12,7 @@ import { TeamAchievement } from "./team-achievement";
  */
 export function StudyHome() {
   return (
-    <div className="flex h-[calc(100dvh-2.5rem)] min-h-[540px] w-full flex-col overflow-hidden bg-code-bg">
+    <div className="flex h-dvh min-h-[540px] w-full flex-col overflow-hidden bg-code-bg">
       <div className="flex min-h-0 flex-1">
         <aside className="hidden w-56 shrink-0 flex-col border-r border-code-border bg-code-panel md:flex lg:w-60">
           <div className="flex h-9 shrink-0 items-center justify-between px-3 text-[13px] font-semibold uppercase tracking-wide text-code-fg">
