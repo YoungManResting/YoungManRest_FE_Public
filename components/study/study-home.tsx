@@ -1,10 +1,10 @@
 import Link from "next/link";
-import { House, Plus } from "lucide-react";
+import { Plus } from "lucide-react";
 
 import { MY_STUDY_GROUPS, studyGroupHref } from "./data";
 import { ReceivedStudyInvitations } from "./received-study-invitations";
 import { StudyProgressIcon } from "./progress-ring";
-import { StudyShell, StudySidebar, StudySidebarHeader } from "./study-shell";
+import { StudyShell, StudySidebar } from "./study-shell";
 import { TeamAchievement } from "./team-achievement";
 
 /**
@@ -16,24 +16,6 @@ export function StudyHome() {
     <StudyShell
       sidebar={
         <StudySidebar>
-          <StudySidebarHeader
-            href="/"
-            label="홈으로 이동"
-            title="내 스터디"
-            icon={
-              <House
-                aria-hidden="true"
-                className="size-[18px]"
-                strokeWidth={1.8}
-              />
-            }
-            trailing={
-              <span className="text-[11.5px] font-normal normal-case tabular-nums text-code-faint">
-                {MY_STUDY_GROUPS.length}
-              </span>
-            }
-          />
-
           <nav
             aria-label="내 스터디 그룹"
             className="thin-scroll min-h-0 flex-1 overflow-y-auto pb-2"

@@ -186,7 +186,6 @@ export function Workspace({ studyGroupName }: { studyGroupName: string }) {
       <StudyShell
         sidebar={
           <Explorer
-            studyGroupName={studyGroupName}
             activeId={activeId}
             dirtyIds={dirtyIds}
             onOpen={openFile}

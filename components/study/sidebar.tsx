@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { ArrowLeft, Settings } from "lucide-react";
+import { Settings } from "lucide-react";
 
 import { ChevronIcon } from "@/components/icons";
 import { FileKindIcon } from "@/components/file-icon";
@@ -10,7 +10,7 @@ import { Modal } from "@/components/ui/modal";
 import { FILE_MAP, TREE, type TreeNode } from "./data";
 import { InviteMembersModal } from "./invite-members-modal";
 import { StudyProgressIcon } from "./progress-ring";
-import { StudySidebar, StudySidebarHeader } from "./study-shell";
+import { StudySidebar } from "./study-shell";
 
 const STUDY_MEMBERS = [
   { name: "정지혁", role: "그룹장" },
@@ -106,16 +106,16 @@ function Tree({
               aria-expanded={isOpen}
               onClick={openFolder}
               style={{ paddingLeft: `${depth * 14 - 4}px` }}
-              className="flex w-full items-center gap-1.5 py-[3px] text-left text-[12.5px] text-code-fg transition-colors hover:bg-code-hover/60"
+              className="flex w-full items-center gap-1.5 py-[3px] pr-2 text-left text-[12.5px] text-code-fg transition-colors hover:bg-code-hover/60"
             >
-              <ChevronIcon
-                className={`size-3 shrink-0 text-code-faint transition-transform ${
-                  isOpen ? "rotate-90" : ""
-                }`}
-              />
               <StudyProgressIcon progress={70} />
               <span className="truncate">{node.name}</span>
               <span className="sr-only">진행률 70%</span>
+              <ChevronIcon
+                className={`ml-auto size-3 shrink-0 text-code-faint transition-transform ${
+                  isOpen ? "rotate-90" : ""
+                }`}
+              />
             </button>
             {isOpen && (
               <Tree
@@ -135,13 +135,11 @@ function Tree({
 }
 
 export function Explorer({
-  studyGroupName,
   activeId,
   dirtyIds,
   onOpen,
   onOpenMany,
 }: {
-  studyGroupName: string;
   activeId: string;
   dirtyIds: string[];
   onOpen: (id: string) => void;
@@ -158,19 +156,6 @@ export function Explorer({
   return (
     <>
       <StudySidebar>
-        <StudySidebarHeader
-          href="/study"
-          label="내 스터디 목록"
-          title={studyGroupName}
-          icon={
-            <ArrowLeft
-              aria-hidden="true"
-              className="size-[18px]"
-              strokeWidth={1.8}
-            />
-          }
-        />
-
         <div className="thin-scroll min-h-0 flex-1 overflow-y-auto pb-2">
           <Tree
             nodes={TREE}
