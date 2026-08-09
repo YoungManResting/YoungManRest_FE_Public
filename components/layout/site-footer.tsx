@@ -92,8 +92,8 @@ export function SiteFooter() {
             호스팅 서비스 제공자:
           </p>
           <ul className="m-0 list-disc pl-4 text-xs leading-[1.6] text-[rgba(3,24,50,0.36)]">
-            <li>Amazon Web Services(AWS)</li>
-            <li>Oracle Cloud Infrastructure(OCI)</li>
+            <li>Amazon Web Services</li>
+            <li>Oracle Cloud Infrastructure</li>
             <li>Cloudflare</li>
           </ul>
         </div>
@@ -101,13 +101,13 @@ export function SiteFooter() {
         <div className="flex flex-wrap items-center justify-between gap-4 max-[480px]:flex-col max-[480px]:items-start max-[480px]:gap-2">
           <div className="flex items-center gap-4">
             <Link
-              href="/"
+              href="/terms"
               className="text-xs text-[rgba(3,24,50,0.46)] no-underline transition-colors hover:text-[rgba(0,12,30,0.7)]"
             >
-              이용약관
+              서비스 이용약관
             </Link>
             <Link
-              href="/"
+              href="/privacy"
               className="text-xs text-[rgba(0,12,30,0.8)] no-underline transition-colors hover:text-[rgba(0,12,30,0.7)]"
             >
               <strong>개인정보처리방침</strong>
