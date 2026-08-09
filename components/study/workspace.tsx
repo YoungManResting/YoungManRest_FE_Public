@@ -21,6 +21,7 @@ import { GitSyncModal, type GitSyncMode } from "./git-sync-modal";
 import { RichMarkdownEditor } from "./rich-markdown-editor";
 import { Explorer } from "./sidebar";
 import { ScheduleView } from "./schedule-view";
+import { StudyShell } from "./study-shell";
 
 type CodeLanguage = "java" | "python";
 
@@ -91,7 +92,9 @@ export function Workspace({ studyGroupName }: { studyGroupName: string }) {
 
   const toggleSolved = useCallback((id: string) => {
     setSolvedIds((prev) =>
-      prev.includes(id) ? prev.filter((solved) => solved !== id) : [...prev, id],
+      prev.includes(id)
+        ? prev.filter((solved) => solved !== id)
+        : [...prev, id],
     );
   }, []);
 
@@ -143,10 +146,7 @@ export function Workspace({ studyGroupName }: { studyGroupName: string }) {
   const openFiles = useCallback((ids: string[]) => {
     if (ids.length === 0) return;
 
-    setTabIds((prev) => [
-      ...prev,
-      ...ids.filter((id) => !prev.includes(id)),
-    ]);
+    setTabIds((prev) => [...prev, ...ids.filter((id) => !prev.includes(id))]);
     setActiveId(ids[0]);
     setCursor({ line: 1, column: 1 });
   }, []);
@@ -182,228 +182,230 @@ export function Workspace({ studyGroupName }: { studyGroupName: string }) {
   };
 
   return (
-    <div className="flex h-dvh min-h-[540px] w-full flex-col overflow-hidden bg-code-bg">
-      <div className="flex min-h-0 flex-1">
-        <Explorer
-          studyGroupName={studyGroupName}
-          activeId={activeId}
-          dirtyIds={dirtyIds}
-          onOpen={openFile}
-          onOpenMany={openFiles}
-        />
+    <>
+      <StudyShell
+        sidebar={
+          <Explorer
+            studyGroupName={studyGroupName}
+            activeId={activeId}
+            dirtyIds={dirtyIds}
+            onOpen={openFile}
+            onOpenMany={openFiles}
+          />
+        }
+        footer={
+          <div className="flex h-[26px] shrink-0 items-center gap-3 border-t border-code-border bg-code-panel pr-3 text-[11.5px] text-code-dim">
+            <span className="ml-auto hidden items-center gap-1.5 sm:flex">
+              {dirtyIds.length > 0 ? (
+                <span className="text-[#e2c08d]">
+                  저장하지 않은 변경 {dirtyIds.length}개
+                </span>
+              ) : (
+                <span className="flex items-center gap-1.5 text-[#73c991]">
+                  <CheckIcon className="size-3.5" />
+                  모두 저장됨
+                </span>
+              )}
+            </span>
+            {activeFile?.language !== "markdown" && (
+              <>
+                <span className="hidden md:inline">
+                  Ln {cursor.line}, Col {cursor.column}
+                </span>
+                <span className="hidden lg:inline">Spaces: 4</span>
+              </>
+            )}
+            <span className="hidden lg:inline">UTF-8</span>
+            {editorLanguage && (
+              <span className="hidden sm:inline">
+                {LANGUAGE_LABEL[editorLanguage]}
+              </span>
+            )}
+          </div>
+        }
+      >
+        {/* mobile file switcher — the explorer is desktop only */}
+        <div className="thin-scroll flex shrink-0 gap-1.5 overflow-x-auto border-b border-code-border bg-code-panel px-2 py-1.5 md:hidden">
+          {FILES.map((file) => (
+            <button
+              key={file.id}
+              type="button"
+              onClick={() => openFile(file.id)}
+              className={`shrink-0 rounded-md border px-2 py-1 text-[11.5px] transition-colors ${
+                file.id === activeId
+                  ? "border-accent/60 bg-accent/15 text-code-fg"
+                  : "border-code-border text-code-dim"
+              }`}
+            >
+              {file.name}
+            </button>
+          ))}
+        </div>
 
-        <div className="flex min-w-0 flex-1 flex-col">
-          {/* mobile file switcher — the explorer is desktop only */}
-          <div className="thin-scroll flex shrink-0 gap-1.5 overflow-x-auto border-b border-code-border bg-code-panel px-2 py-1.5 md:hidden">
-            {FILES.map((file) => (
-              <button
-                key={file.id}
-                type="button"
-                onClick={() => openFile(file.id)}
-                className={`shrink-0 rounded-md border px-2 py-1 text-[11.5px] transition-colors ${
-                  file.id === activeId
-                    ? "border-accent/60 bg-accent/15 text-code-fg"
-                    : "border-code-border text-code-dim"
+        {/* editor tabs */}
+        <div
+          role="group"
+          aria-label="편집기 탭"
+          className="thin-scroll flex h-9 shrink-0 items-stretch overflow-x-auto border-b border-code-border bg-code-panel"
+        >
+          {tabIds.map((id) => {
+            const file = FILE_MAP[id];
+            const isActive = id === activeId;
+            const isDirty = dirtyIds.includes(id);
+
+            return (
+              <div
+                key={id}
+                className={`flex shrink-0 items-center border-r border-code-border pr-2 transition-colors ${
+                  isActive
+                    ? "border-t border-t-accent bg-code-bg text-code-fg"
+                    : "text-code-faint hover:bg-code-bg/60 hover:text-code-dim"
                 }`}
               >
-                {file.name}
-              </button>
-            ))}
-          </div>
-
-          {/* editor tabs */}
-          <div
-            role="group"
-            aria-label="편집기 탭"
-            className="thin-scroll flex h-9 shrink-0 items-stretch overflow-x-auto border-b border-code-border bg-code-panel"
-          >
-            {tabIds.map((id) => {
-              const file = FILE_MAP[id];
-              const isActive = id === activeId;
-              const isDirty = dirtyIds.includes(id);
-
-              return (
-                <div
-                  key={id}
-                  className={`flex shrink-0 items-center border-r border-code-border pr-2 transition-colors ${
-                    isActive
-                      ? "border-t border-t-accent bg-code-bg text-code-fg"
-                      : "text-code-faint hover:bg-code-bg/60 hover:text-code-dim"
-                  }`}
+                <button
+                  type="button"
+                  onClick={() => setActiveId(id)}
+                  aria-pressed={isActive}
+                  className="flex items-center gap-2 py-1.5 pl-3.5 pr-2 text-[12.5px]"
                 >
-                  <button
-                    type="button"
-                    onClick={() => setActiveId(id)}
-                    aria-pressed={isActive}
-                    className="flex items-center gap-2 py-1.5 pl-3.5 pr-2 text-[12.5px]"
-                  >
-                    <FileKindIcon kind={file.kind} className="size-4 shrink-0" />
-                    <span className={isActive ? "italic" : ""}>{file.name}</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => closeTab(id)}
-                    className="flex size-5 items-center justify-center rounded text-[13px] leading-none transition-colors hover:bg-white/10"
-                  >
-                    <span aria-hidden="true">{isDirty ? "●" : "×"}</span>
-                    <span className="sr-only">{file.name} 탭 닫기</span>
-                  </button>
-                </div>
-              );
-            })}
-          </div>
+                  <FileKindIcon kind={file.kind} className="size-4 shrink-0" />
+                  <span className={isActive ? "italic" : ""}>{file.name}</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => closeTab(id)}
+                  className="flex size-5 items-center justify-center rounded text-[13px] leading-none transition-colors hover:bg-white/10"
+                >
+                  <span aria-hidden="true">{isDirty ? "●" : "×"}</span>
+                  <span className="sr-only">{file.name} 탭 닫기</span>
+                </button>
+              </div>
+            );
+          })}
+        </div>
 
-          {activeFile ? (
-            <>
-              {/* breadcrumbs */}
-              <div className="flex h-7 shrink-0 items-center gap-1.5 overflow-hidden px-4 font-mono text-[11.5px] text-code-faint">
-                <div className="flex min-w-0 flex-1 items-center gap-1.5 overflow-hidden">
-                  {activeFile.breadcrumbs.map((crumb, i) => (
-                    <span key={`${crumb}-${i}`} className="flex items-center gap-1.5">
-                      {i > 0 && <span className="text-code-line">›</span>}
-                      {crumb === PROBLEM_FOLDER ? (
-                        <a
-                          href="https://swexpertacademy.com/main/main.do"
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="underline decoration-code-faint underline-offset-2 transition-colors hover:text-accent-soft"
-                        >
-                          {crumb}
-                        </a>
-                      ) : (
-                        <span
-                          className={
-                            i === activeFile.breadcrumbs.length - 1
-                              ? "text-code-dim"
-                              : ""
-                          }
-                        >
-                          {i === 0 ? studyGroupName : crumb}
-                        </span>
-                      )}
-                    </span>
-                  ))}
-
-                  {activeFile.language !== "markdown" && (
-                    <>
-                      <label className="shrink-0">
-                        <span className="sr-only">
-                          {activeFile.name} 편집 언어
-                        </span>
-                        <select
-                          aria-label={`${activeFile.name} 편집 언어`}
-                          value={editorLanguage}
-                          onChange={(event) =>
-                            setLanguageOverrides((prev) => ({
-                              ...prev,
-                              [activeFile.id]: event.target
-                                .value as CodeLanguage,
-                            }))
-                          }
-                          className="h-5 rounded border border-code-border bg-code-raised px-2 text-[10.5px] font-semibold tracking-wide text-code-dim outline-none transition-colors hover:border-code-faint hover:text-code-fg focus:border-accent"
-                        >
-                          <option value="java">JAVA</option>
-                          <option value="python">PYTHON</option>
-                        </select>
-                      </label>
-
-                      {isProblemSource(activeFile) && (
-                        <SolvedCheckbox
-                          fileName={activeFile.name}
-                          checked={solvedIds.includes(activeFile.id)}
-                          onChange={() => toggleSolved(activeFile.id)}
-                        />
-                      )}
-                    </>
-                  )}
-                </div>
-
-                <div className="ml-auto flex shrink-0 items-center gap-1.5">
-                  <button
-                    type="button"
-                    onClick={() => setSyncMode("push")}
-                    className="flex h-5 items-center gap-1 rounded border border-code-border bg-code-raised px-2 text-[10.5px] font-semibold tracking-wide text-code-dim transition-colors hover:border-code-faint hover:text-code-fg focus:outline-none focus-visible:border-accent"
+        {activeFile ? (
+          <>
+            {/* breadcrumbs */}
+            <div className="flex h-7 shrink-0 items-center gap-1.5 overflow-hidden px-4 font-mono text-[11.5px] text-code-faint">
+              <div className="flex min-w-0 flex-1 items-center gap-1.5 overflow-hidden">
+                {activeFile.breadcrumbs.map((crumb, i) => (
+                  <span
+                    key={`${crumb}-${i}`}
+                    className="flex items-center gap-1.5"
                   >
-                    <GithubIcon className="size-3" />
-                    Git에 저장하기
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setSyncMode("pull")}
-                    className="flex h-5 items-center gap-1 rounded border border-code-border bg-code-raised px-2 text-[10.5px] font-semibold tracking-wide text-code-dim transition-colors hover:border-code-faint hover:text-code-fg focus:outline-none focus-visible:border-accent"
-                  >
-                    <GithubIcon className="size-3" />
-                    Git에서 불러오기
-                  </button>
-                </div>
+                    {i > 0 && <span className="text-code-line">›</span>}
+                    {crumb === PROBLEM_FOLDER ? (
+                      <a
+                        href="https://swexpertacademy.com/main/main.do"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="underline decoration-code-faint underline-offset-2 transition-colors hover:text-accent-soft"
+                      >
+                        {crumb}
+                      </a>
+                    ) : (
+                      <span
+                        className={
+                          i === activeFile.breadcrumbs.length - 1
+                            ? "text-code-dim"
+                            : ""
+                        }
+                      >
+                        {i === 0 ? studyGroupName : crumb}
+                      </span>
+                    )}
+                  </span>
+                ))}
+
+                {activeFile.language !== "markdown" && (
+                  <>
+                    <label className="shrink-0">
+                      <span className="sr-only">
+                        {activeFile.name} 편집 언어
+                      </span>
+                      <select
+                        aria-label={`${activeFile.name} 편집 언어`}
+                        value={editorLanguage}
+                        onChange={(event) =>
+                          setLanguageOverrides((prev) => ({
+                            ...prev,
+                            [activeFile.id]: event.target.value as CodeLanguage,
+                          }))
+                        }
+                        className="h-5 rounded border border-code-border bg-code-raised px-2 text-[10.5px] font-semibold tracking-wide text-code-dim outline-none transition-colors hover:border-code-faint hover:text-code-fg focus:border-accent"
+                      >
+                        <option value="java">JAVA</option>
+                        <option value="python">PYTHON</option>
+                      </select>
+                    </label>
+
+                    {isProblemSource(activeFile) && (
+                      <SolvedCheckbox
+                        fileName={activeFile.name}
+                        checked={solvedIds.includes(activeFile.id)}
+                        onChange={() => toggleSolved(activeFile.id)}
+                      />
+                    )}
+                  </>
+                )}
               </div>
 
-              {activeFile.kind === "schedule" ? (
-                <ScheduleView
-                  value={drafts[activeFile.id]}
-                  onChange={updateActive}
-                />
-              ) : activeFile.language === "markdown" ? (
-                <RichMarkdownEditor
-                  key={activeFile.id}
-                  value={drafts[activeFile.id]}
-                  fileName={activeFile.name}
-                  onChange={updateActive}
-                />
-              ) : (
-                <CodeEditor
-                  value={drafts[activeFile.id]}
-                  language={editorLanguage ?? activeFile.language}
-                  onChange={updateActive}
-                  onCursorChange={setCursor}
-                  label={`${activeFile.name} 코드 편집기`}
-                />
-              )}
-            </>
-          ) : (
-            <div className="flex min-h-0 flex-1 flex-col items-center justify-center gap-2 bg-code-bg text-center">
-              <p className="font-mono text-[13px] text-code-faint">
-                열린 편집기가 없습니다
-              </p>
-              <p className="text-[12.5px] text-code-line">
-                왼쪽 탐색기에서 파일을 선택해 편집을 시작하세요
-              </p>
+              <div className="ml-auto flex shrink-0 items-center gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => setSyncMode("push")}
+                  className="flex h-5 items-center gap-1 rounded border border-code-border bg-code-raised px-2 text-[10.5px] font-semibold tracking-wide text-code-dim transition-colors hover:border-code-faint hover:text-code-fg focus:outline-none focus-visible:border-accent"
+                >
+                  <GithubIcon className="size-3" />
+                  Git에 저장하기
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setSyncMode("pull")}
+                  className="flex h-5 items-center gap-1 rounded border border-code-border bg-code-raised px-2 text-[10.5px] font-semibold tracking-wide text-code-dim transition-colors hover:border-code-faint hover:text-code-fg focus:outline-none focus-visible:border-accent"
+                >
+                  <GithubIcon className="size-3" />
+                  Git에서 불러오기
+                </button>
+              </div>
             </div>
-          )}
 
-          <BottomPanel />
-        </div>
-      </div>
-
-      {/* status bar */}
-      <div className="flex h-[26px] shrink-0 items-center gap-3 border-t border-code-border bg-code-panel pr-3 text-[11.5px] text-code-dim">
-        <span className="ml-auto hidden items-center gap-1.5 sm:flex">
-          {dirtyIds.length > 0 ? (
-            <span className="text-[#e2c08d]">
-              저장하지 않은 변경 {dirtyIds.length}개
-            </span>
-          ) : (
-            <span className="flex items-center gap-1.5 text-[#73c991]">
-              <CheckIcon className="size-3.5" />
-              모두 저장됨
-            </span>
-          )}
-        </span>
-        {activeFile?.language !== "markdown" && (
-          <>
-            <span className="hidden md:inline">
-              Ln {cursor.line}, Col {cursor.column}
-            </span>
-            <span className="hidden lg:inline">Spaces: 4</span>
+            {activeFile.kind === "schedule" ? (
+              <ScheduleView
+                value={drafts[activeFile.id]}
+                onChange={updateActive}
+              />
+            ) : activeFile.language === "markdown" ? (
+              <RichMarkdownEditor
+                key={activeFile.id}
+                value={drafts[activeFile.id]}
+                fileName={activeFile.name}
+                onChange={updateActive}
+              />
+            ) : (
+              <CodeEditor
+                value={drafts[activeFile.id]}
+                language={editorLanguage ?? activeFile.language}
+                onChange={updateActive}
+                onCursorChange={setCursor}
+                label={`${activeFile.name} 코드 편집기`}
+              />
+            )}
           </>
+        ) : (
+          <div className="flex min-h-0 flex-1 flex-col items-center justify-center gap-2 bg-code-bg text-center">
+            <p className="font-mono text-[13px] text-code-faint">
+              열린 편집기가 없습니다
+            </p>
+            <p className="text-[12.5px] text-code-line">
+              왼쪽 탐색기에서 파일을 선택해 편집을 시작하세요
+            </p>
+          </div>
         )}
-        <span className="hidden lg:inline">UTF-8</span>
-        {editorLanguage && (
-          <span className="hidden sm:inline">
-            {LANGUAGE_LABEL[editorLanguage]}
-          </span>
-        )}
-      </div>
+
+        <BottomPanel />
+      </StudyShell>
 
       <GitSyncModal
         open={syncMode !== null}
@@ -414,6 +416,6 @@ export function Workspace({ studyGroupName }: { studyGroupName: string }) {
         onConfirm={confirmSync}
         onClose={closeSync}
       />
-    </div>
+    </>
   );
 }

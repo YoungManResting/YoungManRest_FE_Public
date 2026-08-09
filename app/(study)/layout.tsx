@@ -27,7 +27,7 @@ export default function StudyLayout({
     <div
       className={`${hack.variable} study-font relative isolate flex min-h-0 flex-1 flex-col`}
     >
-      <main className="flex min-h-0 flex-1 flex-col">{children}</main>
+      <div className="flex min-h-0 flex-1 flex-col">{children}</div>
     </div>
   );
 }

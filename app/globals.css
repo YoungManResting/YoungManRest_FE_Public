@@ -58,6 +58,10 @@
     scrollbar-width: thin;
   }
 
+  html:has(.study-font) {
+    scrollbar-gutter: auto;
+  }
+
   html::-webkit-scrollbar {
     width: 14px;
     height: 14px;
@@ -138,24 +142,36 @@
 
 /* ---------- thin editor scrollbars ---------- */
 
-.thin-scroll {
+:where(.thin-scroll, .study-font .cm-scroller, .study-font .md-doc pre) {
   scrollbar-width: thin;
   scrollbar-color: #424242 transparent;
 }
 
-.thin-scroll::-webkit-scrollbar {
+:where(
+  .thin-scroll,
+  .study-font .cm-scroller,
+  .study-font .md-doc pre
+)::-webkit-scrollbar {
   width: 10px;
   height: 10px;
 }
 
-.thin-scroll::-webkit-scrollbar-thumb {
+:where(
+  .thin-scroll,
+  .study-font .cm-scroller,
+  .study-font .md-doc pre
+)::-webkit-scrollbar-thumb {
   background-color: #424242;
   border: 3px solid transparent;
   background-clip: content-box;
   border-radius: 999px;
 }
 
-.thin-scroll::-webkit-scrollbar-track {
+:where(
+  .thin-scroll,
+  .study-font .cm-scroller,
+  .study-font .md-doc pre
+)::-webkit-scrollbar-track {
   background: transparent;
 }
 

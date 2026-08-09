@@ -1,9 +1,10 @@
 import Link from "next/link";
-import { Plus } from "lucide-react";
+import { House, Plus } from "lucide-react";
 
 import { MY_STUDY_GROUPS, studyGroupHref } from "./data";
 import { ReceivedStudyInvitations } from "./received-study-invitations";
 import { StudyProgressIcon } from "./progress-ring";
+import { StudyShell, StudySidebar, StudySidebarHeader } from "./study-shell";
 import { TeamAchievement } from "./team-achievement";
 
 /**
@@ -12,15 +13,26 @@ import { TeamAchievement } from "./team-achievement";
  */
 export function StudyHome() {
   return (
-    <div className="flex h-dvh min-h-[540px] w-full flex-col overflow-hidden bg-code-bg">
-      <div className="flex min-h-0 flex-1">
-        <aside className="hidden w-56 shrink-0 flex-col border-r border-code-border bg-code-panel md:flex lg:w-60">
-          <div className="flex h-9 shrink-0 items-center justify-between px-3 text-[13px] font-semibold uppercase tracking-wide text-code-fg">
-            <h2 className="truncate">내 스터디</h2>
-            <span className="text-[11.5px] font-normal normal-case tabular-nums text-code-faint">
-              {MY_STUDY_GROUPS.length}
-            </span>
-          </div>
+    <StudyShell
+      sidebar={
+        <StudySidebar>
+          <StudySidebarHeader
+            href="/"
+            label="홈으로 이동"
+            title="내 스터디"
+            icon={
+              <House
+                aria-hidden="true"
+                className="size-[18px]"
+                strokeWidth={1.8}
+              />
+            }
+            trailing={
+              <span className="text-[11.5px] font-normal normal-case tabular-nums text-code-faint">
+                {MY_STUDY_GROUPS.length}
+              </span>
+            }
+          />
 
           <nav
             aria-label="내 스터디 그룹"
@@ -49,38 +61,34 @@ export function StudyHome() {
               href="/onboarding/repository"
               className="flex h-8 w-full items-center justify-center gap-1.5 rounded-full bg-accent px-4 text-[12px] font-semibold text-white transition-colors hover:bg-accent-soft"
             >
-              <Plus aria-hidden="true" className="size-4" />
-              새 스터디 만들기
+              <Plus aria-hidden="true" className="size-4" />새 스터디 만들기
             </Link>
           </div>
-        </aside>
+        </StudySidebar>
+      }
+    >
+      <div className="thin-scroll min-h-0 flex-1 overflow-y-auto">
+        <div className="mx-auto w-full max-w-[860px] px-5 py-10">
+          <h1 className="text-[20px] font-semibold text-code-fg">내 스터디</h1>
 
-        <div className="thin-scroll flex min-w-0 flex-1 flex-col overflow-y-auto">
-          <div className="mx-auto w-full max-w-[860px] px-5 py-10">
-            <h1 className="text-[20px] font-semibold text-code-fg">
-              내 스터디
-            </h1>
+          <Link
+            href="/onboarding/repository"
+            className="mt-4 flex h-11 w-full items-center justify-center gap-1.5 rounded-xl border border-dashed border-code-border text-[13px] font-semibold text-code-dim transition-colors hover:border-code-faint hover:text-code-fg md:hidden"
+          >
+            <Plus aria-hidden="true" className="size-4" />새 스터디 만들기
+          </Link>
 
-            <Link
-              href="/onboarding/repository"
-              className="mt-4 flex h-11 w-full items-center justify-center gap-1.5 rounded-xl border border-dashed border-code-border text-[13px] font-semibold text-code-dim transition-colors hover:border-code-faint hover:text-code-fg md:hidden"
-            >
-              <Plus aria-hidden="true" className="size-4" />
-              새 스터디 만들기
-            </Link>
-
-            <div className="mt-8 space-y-6">
-              {MY_STUDY_GROUPS.map((group) => (
-                <TeamAchievement
-                  key={group.slug}
-                  groupName={group.name}
-                  groupSlug={group.slug}
-                />
-              ))}
-            </div>
+          <div className="mt-8 space-y-6">
+            {MY_STUDY_GROUPS.map((group) => (
+              <TeamAchievement
+                key={group.slug}
+                groupName={group.name}
+                groupSlug={group.slug}
+              />
+            ))}
           </div>
         </div>
       </div>
-    </div>
+    </StudyShell>
   );
 }

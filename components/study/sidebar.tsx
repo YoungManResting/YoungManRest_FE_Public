@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { useState } from "react";
 import { ArrowLeft, Settings } from "lucide-react";
 
@@ -11,6 +10,7 @@ import { Modal } from "@/components/ui/modal";
 import { FILE_MAP, TREE, type TreeNode } from "./data";
 import { InviteMembersModal } from "./invite-members-modal";
 import { StudyProgressIcon } from "./progress-ring";
+import { StudySidebar, StudySidebarHeader } from "./study-shell";
 
 const STUDY_MEMBERS = [
   { name: "정지혁", role: "그룹장" },
@@ -157,58 +157,61 @@ export function Explorer({
 
   return (
     <>
-      <aside className="hidden w-56 shrink-0 flex-col border-r border-code-border bg-code-panel md:flex lg:w-60">
-      <div className="flex h-9 shrink-0 items-center justify-between px-2 text-[13px] font-semibold uppercase tracking-wide text-code-fg">
-        <div className="flex min-w-0 items-center gap-0.5">
-          <Link
-            href="/study"
-            aria-label="뒤로 가기"
-            title="내 스터디 목록"
-            className="flex size-7 shrink-0 items-center justify-center rounded text-code-faint transition-colors hover:bg-code-hover hover:text-code-fg"
-          >
-            <ArrowLeft aria-hidden="true" className="size-4" />
-          </Link>
-          <h2 className="truncate">{studyGroupName}</h2>
-        </div>
-      </div>
-
-      <div className="thin-scroll min-h-0 flex-1 overflow-y-auto pb-2">
-        <Tree
-          nodes={TREE}
-          depth={1}
-          activeId={activeId}
-          dirtyIds={dirtyIds}
-          onOpen={onOpen}
-          onOpenMany={onOpenMany}
+      <StudySidebar>
+        <StudySidebarHeader
+          href="/study"
+          label="내 스터디 목록"
+          title={studyGroupName}
+          icon={
+            <ArrowLeft
+              aria-hidden="true"
+              className="size-[18px]"
+              strokeWidth={1.8}
+            />
+          }
         />
-      </div>
 
-      <div className="shrink-0 border-t border-code-border px-3 py-3">
-        <div className="flex items-center gap-3">
-          <div className="min-w-0">
-            <p className="truncate text-[12.5px] font-medium text-code-fg">
-              정지혁
-            </p>
-            <p className="text-[10.5px] text-code-faint">그룹장</p>
+        <div className="thin-scroll min-h-0 flex-1 overflow-y-auto pb-2">
+          <Tree
+            nodes={TREE}
+            depth={1}
+            activeId={activeId}
+            dirtyIds={dirtyIds}
+            onOpen={onOpen}
+            onOpenMany={onOpenMany}
+          />
+        </div>
+
+        <div className="shrink-0 border-t border-code-border px-3 py-3">
+          <div className="flex items-center gap-3">
+            <div className="min-w-0">
+              <p className="truncate text-[12.5px] font-medium text-code-fg">
+                정지혁
+              </p>
+              <p className="text-[10.5px] text-code-faint">그룹장</p>
+            </div>
+            <button
+              type="button"
+              onClick={() => setIsSettingsModalOpen(true)}
+              aria-label="그룹 설정"
+              className="ml-auto flex size-7 shrink-0 items-center justify-center rounded-full text-code-faint transition-colors hover:bg-code-hover hover:text-code-fg"
+            >
+              <Settings
+                aria-hidden="true"
+                className="size-4"
+                strokeWidth={1.5}
+              />
+            </button>
           </div>
           <button
             type="button"
-            onClick={() => setIsSettingsModalOpen(true)}
-            aria-label="그룹 설정"
-            className="ml-auto flex size-7 shrink-0 items-center justify-center rounded-full text-code-faint transition-colors hover:bg-code-hover hover:text-code-fg"
+            onClick={() => setIsInviteModalOpen(true)}
+            className="mt-2.5 flex h-8 w-full items-center justify-center rounded-full bg-accent px-4 text-[12px] font-semibold text-white transition-colors hover:bg-accent-soft"
           >
-            <Settings aria-hidden="true" className="size-4" strokeWidth={1.5} />
+            팀 멤버 초대하기
           </button>
         </div>
-        <button
-          type="button"
-          onClick={() => setIsInviteModalOpen(true)}
-          className="mt-2.5 flex h-8 w-full items-center justify-center rounded-full bg-accent px-4 text-[12px] font-semibold text-white transition-colors hover:bg-accent-soft"
-        >
-          팀 멤버 초대하기
-        </button>
-      </div>
-      </aside>
+      </StudySidebar>
 
       <InviteMembersModal
         open={isInviteModalOpen}
