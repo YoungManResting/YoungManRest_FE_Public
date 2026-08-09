@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 
-import { SiteHeader } from "@/components/layout/site-header";
 import { RepositoryOnboarding } from "@/components/onboarding/repository-onboarding";
 
 export const metadata: Metadata = {
@@ -26,21 +25,15 @@ export default async function OnboardingRepositoryPage({
       : undefined;
 
   return (
-    <div className="flex min-h-[100dvh] flex-col bg-code-bg text-code-fg">
-      <SiteHeader minimal />
+    <div className="flex flex-1 justify-center px-5 py-10">
+      <section className="w-full max-w-[560px]">
+        <h1 className="text-[26px] font-normal leading-8">GitHub 저장소 연결</h1>
 
-      <main className="flex flex-1 justify-center bg-code-bg px-5 py-10">
-        <section className="w-full max-w-[560px]">
-          <h1 className="text-[26px] font-normal leading-8 text-code-fg">
-            GitHub 저장소 연결
-          </h1>
-
-          <RepositoryOnboarding
-            nickname={nickname ?? null}
-            errorMessage={errorMessage}
-          />
-        </section>
-      </main>
+        <RepositoryOnboarding
+          nickname={nickname ?? null}
+          errorMessage={errorMessage}
+        />
+      </section>
     </div>
   );
 }
