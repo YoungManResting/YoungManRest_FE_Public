@@ -8,13 +8,13 @@ export const metadata: Metadata = {
 };
 
 type OnboardingRepositoryPageProps = {
-  searchParams: Promise<{ nickname?: string; error?: string }>;
+  searchParams: Promise<{ error?: string }>;
 };
 
 export default async function OnboardingRepositoryPage({
   searchParams,
 }: OnboardingRepositoryPageProps) {
-  const { nickname, error } = await searchParams;
+  const { error } = await searchParams;
   const errorMessage =
     error === "github-installation"
       ? "저장소를 하나만 선택한 뒤 다시 설치해 주세요."
@@ -25,10 +25,7 @@ export default async function OnboardingRepositoryPage({
       <section className="w-full max-w-[560px]">
         <h1 className="text-[26px] font-normal leading-8">GitHub 저장소 연결</h1>
 
-        <RepositoryOnboarding
-          nickname={nickname ?? null}
-          errorMessage={errorMessage}
-        />
+        <RepositoryOnboarding errorMessage={errorMessage} />
       </section>
     </div>
   );

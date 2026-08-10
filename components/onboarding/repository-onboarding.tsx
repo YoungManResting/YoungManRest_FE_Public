@@ -7,22 +7,27 @@ import { ConnectRepositoryForm } from "@/components/onboarding/connect-repositor
 import { useAuth } from "@/lib/auth";
 
 export function RepositoryOnboarding({
-  nickname,
   errorMessage,
 }: {
-  nickname: string | null;
   errorMessage?: string;
 }) {
   const router = useRouter();
   const { user, loading } = useAuth();
 
   useEffect(() => {
-    if (!loading && !user?.authenticated) {
+    if (loading) return;
+
+    if (user?.registrationPending) {
+      router.replace("/onboarding/nickname");
+      return;
+    }
+
+    if (!user?.authenticated) {
       router.replace("/login");
       return;
     }
 
-    if (!loading && user?.onboardingCompleted) {
+    if (user.onboardingCompleted) {
       router.replace("/study");
     }
   }, [loading, router, user]);
@@ -32,6 +37,6 @@ export function RepositoryOnboarding({
   }
 
   return (
-    <ConnectRepositoryForm nickname={nickname} errorMessage={errorMessage} />
+    <ConnectRepositoryForm errorMessage={errorMessage} />
   );
 }

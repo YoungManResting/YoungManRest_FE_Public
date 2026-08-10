@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState, type FormEvent } from "react";
 import { ArrowRight } from "lucide-react";
 
+import { completeRegistration } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 
 const MAX_LENGTH = 16;
@@ -16,26 +17,29 @@ export function NicknameForm() {
   const { user, loading } = useAuth();
   const [nickname, setNickname] = useState("");
   const [error, setError] = useState("");
+  const [submitting, setSubmitting] = useState(false);
 
   const value = nickname.trim();
   const valid = value.length >= 2 && NICKNAME_PATTERN.test(value);
 
   useEffect(() => {
-    if (!loading && !user?.authenticated) {
-      router.replace("/login");
+    if (loading) return;
+
+    if (user?.authenticated) {
+      router.replace("/");
       return;
     }
 
-    if (!loading && user?.onboardingCompleted) {
-      router.replace("/study");
+    if (!user?.registrationPending) {
+      router.replace("/login");
     }
   }, [loading, router, user]);
 
-  if (loading || !user?.authenticated || user.onboardingCompleted) {
+  if (loading || !user?.registrationPending) {
     return null;
   }
 
-  const submit = (event: FormEvent<HTMLFormElement>) => {
+  const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
 
     if (!value) {
@@ -53,7 +57,20 @@ export function NicknameForm() {
       return;
     }
 
-    router.push(`/onboarding/repository?nickname=${encodeURIComponent(value)}`);
+    setSubmitting(true);
+    setError("");
+
+    try {
+      await completeRegistration({ nickname: value });
+      router.push("/");
+    } catch (caughtError) {
+      setError(
+        caughtError instanceof Error
+          ? caughtError.message
+          : "회원가입을 완료하지 못했습니다.",
+      );
+      setSubmitting(false);
+    }
   };
 
   return (
@@ -104,6 +121,7 @@ export function NicknameForm() {
       {/* 알약형 확인 CTA */}
       <button
         type="submit"
+        disabled={submitting}
         aria-disabled={!valid}
         className={`mt-7 flex h-[52px] w-full items-center justify-center gap-2.5 rounded-full px-6 text-[16px] font-semibold leading-6 text-white transition-colors duration-200 ease-out ${
           valid
@@ -111,7 +129,7 @@ export function NicknameForm() {
             : "bg-accent/40 hover:bg-accent/50"
         }`}
       >
-        확인
+        {submitting ? "처리 중" : "확인"}
         <ArrowRight aria-hidden="true" className="size-[18px]" />
       </button>
 

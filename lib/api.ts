@@ -8,6 +8,7 @@ export type Repository = {
 
 export type CurrentUser = {
   authenticated: boolean;
+  registrationPending: boolean;
   userId: number | null;
   nickname: string | null;
   githubLogin: string | null;
@@ -17,7 +18,7 @@ export type CurrentUser = {
   repository: Repository | null;
 };
 
-export type OnboardingInput = {
+export type RegistrationInput = {
   nickname: string;
 };
 
@@ -64,11 +65,18 @@ async function csrfHeader(): Promise<Record<string, string>> {
   return { [headerName]: token };
 }
 
-export async function completeOnboarding(input: OnboardingInput) {
-  return request<OnboardingStart>("/api/users/onboarding", {
+export async function completeRegistration(input: RegistrationInput) {
+  return request<CurrentUser>("/api/users/registration", {
     method: "POST",
     headers: { ...(await csrfHeader()), "Content-Type": "application/json" },
     body: JSON.stringify(input),
+  });
+}
+
+export async function startOnboarding() {
+  return request<OnboardingStart>("/api/users/onboarding", {
+    method: "POST",
+    headers: await csrfHeader(),
   });
 }
 

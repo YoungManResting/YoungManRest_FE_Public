@@ -11,8 +11,10 @@ import { useAuth } from "@/lib/auth";
 function Row({ label, children }: { label: string; children: ReactNode }) {
   return (
     <div className="flex flex-col gap-1 px-5 py-4 sm:flex-row sm:items-center sm:gap-4">
-      <dt className="shrink-0 text-[12.5px] text-code-faint sm:w-28">{label}</dt>
-      <dd className="min-w-0 text-[14px] text-code-fg">{children}</dd>
+      <dt className="shrink-0 text-[12.5px] text-[rgba(0,12,30,0.55)] sm:w-28">
+        {label}
+      </dt>
+      <dd className="min-w-0 text-[14px] text-[#23242a]">{children}</dd>
     </div>
   );
 }
@@ -45,16 +47,16 @@ export function AccountPanel() {
     <>
       <section
         aria-labelledby="account-heading"
-        className="rounded-xl border border-code-border bg-code-panel"
+        className="rounded-xl border border-[rgba(0,12,30,0.1)] bg-desk-soft"
       >
         <h2
           id="account-heading"
-          className="border-b border-code-border px-5 py-3.5 text-[13px] font-semibold text-code-dim"
+          className="border-b border-[rgba(0,12,30,0.1)] px-5 py-3.5 text-[13px] font-semibold text-[rgba(0,12,30,0.8)]"
         >
           계정
         </h2>
 
-        <dl className="divide-y divide-code-border">
+        <dl className="divide-y divide-[rgba(0,12,30,0.08)]">
           {/* 1. 닉네임 */}
           <Row label="닉네임">{user?.nickname ?? "-"}</Row>
 
@@ -63,19 +65,19 @@ export function AccountPanel() {
             <span className="flex flex-wrap items-center gap-2">
               <GithubIcon className="size-4 shrink-0" />
               <span>GitHub</span>
-              <span className="text-code-faint">
+              <span className="text-[rgba(0,12,30,0.55)]">
                 @{user?.githubLogin ?? "-"}
               </span>
             </span>
           </Row>
         </dl>
 
-        <div className="border-t border-code-border px-5 py-4">
+        <div className="border-t border-[rgba(0,12,30,0.1)] px-5 py-4">
           <button
             type="button"
             onClick={handleLogOut}
             disabled={loggingOut}
-            className="flex h-9 items-center justify-center rounded-full border border-code-border px-5 text-[13px] font-semibold text-code-dim transition-colors hover:bg-code-hover hover:text-code-fg disabled:cursor-not-allowed disabled:opacity-60"
+            className="flex h-9 items-center justify-center rounded-full border border-[rgba(0,12,30,0.14)] bg-white px-5 text-[13px] font-semibold text-[rgba(0,12,30,0.8)] transition-colors hover:bg-[rgba(0,12,30,0.04)] hover:text-[#23242a] disabled:cursor-not-allowed disabled:opacity-60"
           >
             {loggingOut ? "로그아웃 중" : "로그아웃"}
           </button>
@@ -85,17 +87,17 @@ export function AccountPanel() {
       {/* 3. 회원 탈퇴 */}
       <section
         aria-labelledby="withdraw-heading"
-        className="mt-6 rounded-xl border border-code-border bg-code-panel px-5 py-4"
+        className="mt-6 rounded-xl border border-[rgba(0,12,30,0.1)] bg-desk-soft px-5 py-4"
       >
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div className="min-w-0">
             <h2
               id="withdraw-heading"
-              className="text-[13px] font-semibold text-code-dim"
+              className="text-[13px] font-semibold text-[rgba(0,12,30,0.8)]"
             >
               회원 탈퇴
             </h2>
-            <p className="mt-1 text-[12.5px] leading-5 text-code-faint">
+            <p className="mt-1 text-[12.5px] leading-5 text-[rgba(0,12,30,0.55)]">
               계정과 작성한 스터디 기록이 모두 삭제되며 되돌릴 수 없습니다.
             </p>
           </div>
@@ -103,7 +105,7 @@ export function AccountPanel() {
           <button
             type="button"
             onClick={() => setConfirmOpen(true)}
-            className="flex h-9 shrink-0 items-center justify-center rounded-full border border-red-400/40 px-5 text-[13px] font-semibold text-red-400 transition-colors hover:bg-red-400/10"
+            className="flex h-9 shrink-0 items-center justify-center rounded-full border border-red-500/40 bg-white px-5 text-[13px] font-semibold text-red-600 transition-colors hover:bg-red-50"
           >
             회원 탈퇴
           </button>

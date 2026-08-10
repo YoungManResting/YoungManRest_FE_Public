@@ -1,36 +1,27 @@
 "use client";
 
-import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 
-import { completeOnboarding } from "@/lib/api";
+import { startOnboarding } from "@/lib/api";
 
 type ConnectRepositoryFormProps = {
-  nickname: string | null;
   errorMessage?: string;
 };
 
 export function ConnectRepositoryForm({
-  nickname,
   errorMessage,
 }: ConnectRepositoryFormProps) {
-  const router = useRouter();
   const [error, setError] = useState(errorMessage ?? "");
   const [submitting, setSubmitting] = useState(false);
 
   const startInstallation = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
 
-    if (!nickname) {
-      router.replace("/onboarding/nickname");
-      return;
-    }
-
     setSubmitting(true);
     setError("");
 
     try {
-      const onboarding = await completeOnboarding({ nickname });
+      const onboarding = await startOnboarding();
       window.location.assign(onboarding.installationUrl);
     } catch (caughtError) {
       setError(
