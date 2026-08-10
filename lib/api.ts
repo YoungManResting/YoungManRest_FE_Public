@@ -11,6 +11,8 @@ export type CurrentUser = {
   registrationPending: boolean;
   userId: number | null;
   nickname: string | null;
+  isAdmin: boolean;
+  adsEnabled: boolean;
   githubLogin: string | null;
   githubAvatarUrl: string | null;
   onboardingCompleted: boolean;
