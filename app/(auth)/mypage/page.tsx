@@ -1,18 +1,22 @@
 import type { Metadata } from "next";
 
 import { AccountPanel } from "@/components/mypage/account-panel";
+import { getSessionUser } from "@/lib/session";
 
 export const metadata: Metadata = {
   title: "마이페이지 — 쉬었음.com",
 };
 
-/** 목업 단계: 계정 정보와 회원 탈퇴만 노출한다. 실제 데이터 연동은 추후 작업. */
-export default function MyPage() {
+export default async function MyPage() {
+  const user = await getSessionUser();
+
   return (
-    <div className="mx-auto w-full max-w-[900px] flex-1 px-5 py-8">
-      <h1 className="text-[20px] font-semibold">마이페이지</h1>
-      <div className="mt-6">
-        <AccountPanel />
+    <div className="mx-auto w-full max-w-[680px] flex-1 px-5 py-10 sm:py-14">
+      <h1 className="text-[26px] font-bold tracking-[-0.02em] text-[#191f28]">
+        마이페이지
+      </h1>
+      <div className="mt-9">
+        <AccountPanel user={user} />
       </div>
     </div>
   );
