@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 
 import { GithubLoginButton } from "@/components/auth/github-login-button";
+import { GoogleAppleLoginButtons } from "@/components/auth/google-apple-login-buttons";
 
 export const metadata: Metadata = {
   title: "로그인 — 쉬었음.com",
@@ -17,6 +18,7 @@ export default function LoginPage() {
         </p>
 
         <GithubLoginButton />
+        <GoogleAppleLoginButtons />
       </section>
     </div>
   );

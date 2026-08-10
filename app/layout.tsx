@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
-import { GoogleAnalytics } from "@next/third-parties/google";
 import localFont from "next/font/local";
-import Script from "next/script";
+import { GoogleScripts } from "@/components/layout/google-scripts";
 import "./globals.css";
 
 const pretendard = localFont({
@@ -40,13 +39,8 @@ export default function RootLayout({
     <html lang="ko" className={`${pretendard.variable} h-full antialiased`}>
       <body className="flex min-h-full flex-col bg-desk">
         {children}
-        <Script
-          async
-          src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=EXAMPLE_ID"
-          crossOrigin="anonymous"
-        />
+        <GoogleScripts />
       </body>
-      <GoogleAnalytics gaId={process.env.NEXT_PUBLIC_GA_MEASUREMENT_ID!} />
     </html>
   );
 }
