@@ -77,13 +77,15 @@ export function NicknameForm() {
           maxLength={MAX_LENGTH}
           aria-invalid={Boolean(error)}
           aria-describedby={error ? "nickname-error" : undefined}
-          className={`h-[52px] w-full rounded-full border bg-code-panel pl-6 pr-16 text-[15px] text-code-fg outline-none transition-colors placeholder:text-code-line hover:border-code-faint focus:border-accent ${
-            error ? "border-red-400/70" : "border-code-border"
+          className={`h-[52px] w-full rounded-full border bg-white pl-6 pr-16 text-[15px] text-[#111827] outline-0 transition-[border-color,box-shadow] duration-150 placeholder:text-[#9ca3af] focus:outline-0 ${
+            error
+              ? "border-red-400/80 shadow-[inset_0_1px_3px_rgba(17,24,39,0.01),0_0_8px_rgba(248,113,113,0.6)]"
+              : "border-[rgba(82,168,236,0.8)] shadow-[inset_0_1px_3px_rgba(17,24,39,0.01),0_0_8px_rgba(82,168,236,0.6)] focus:border-[rgba(82,168,236,0.8)]"
           }`}
         />
         <span
           aria-hidden="true"
-          className="pointer-events-none absolute right-6 top-1/2 -translate-y-1/2 text-[12.5px] tabular-nums text-code-faint"
+          className="pointer-events-none absolute right-6 top-1/2 -translate-y-1/2 text-[12.5px] tabular-nums text-[#9ca3af]"
         >
           {value.length}/{MAX_LENGTH}
         </span>
@@ -93,7 +95,7 @@ export function NicknameForm() {
         <p
           id="nickname-error"
           role="alert"
-          className="mt-3 text-center text-[12.5px] text-red-400"
+          className="mt-3 text-center text-[12.5px] text-red-500"
         >
           {error}
         </p>
