@@ -15,35 +15,52 @@ const MENUS: MenuItem[] = [
   { label: "포트폴리오", href: "/portfolio" },
 ];
 
-export function SiteBrand({ dark = false }: { dark?: boolean }) {
+export function SiteBrand({
+  dark = false,
+  href = "/",
+}: {
+  dark?: boolean;
+  href?: string | null;
+}) {
+  const className = `inline-flex min-h-9 w-full items-center gap-2 no-underline transition-colors focus-visible:outline-none ${
+    dark
+      ? "text-code-fg hover:text-code-fg focus-visible:text-code-fg"
+      : "text-[rgba(26,31,41,0.89)] hover:text-[rgba(26,31,41,0.89)] focus-visible:text-[rgba(26,31,41,0.89)]"
+  }`;
+  const brand = (
+    <>
+      <Image
+        src="/images/brand/rested-header-logo.svg"
+        alt=""
+        aria-hidden="true"
+        width={32}
+        height={32}
+        className="block h-[18px] w-auto shrink-0"
+      />
+      <span className="inline-flex min-w-0 items-end gap-1 whitespace-nowrap leading-none">
+        <span className="text-lg font-bold leading-none tracking-normal">
+          쉬었음
+        </span>
+        <span className="mb-[1.28px] inline-block text-[12.48px] font-semibold leading-none text-slate-400">
+          .com
+        </span>
+      </span>
+    </>
+  );
+
   return (
     <div className="mr-auto inline-flex min-w-0 items-center min-[840px]:mr-0 min-[840px]:w-28 min-[840px]:min-w-28">
-      <Link
-        href="/"
-        aria-label="쉬었음.com 홈으로 이동"
-        className={`inline-flex min-h-9 w-full items-center gap-2 no-underline transition-colors focus-visible:outline-none ${
-          dark
-            ? "text-code-fg hover:text-code-fg focus-visible:text-code-fg"
-            : "text-[rgba(26,31,41,0.89)] hover:text-[rgba(26,31,41,0.89)] focus-visible:text-[rgba(26,31,41,0.89)]"
-        }`}
-      >
-        <Image
-          src="/images/brand/rested-header-logo.svg"
-          alt=""
-          aria-hidden="true"
-          width={32}
-          height={32}
-          className="block h-[18px] w-auto shrink-0"
-        />
-        <span className="inline-flex min-w-0 items-end gap-1 whitespace-nowrap leading-none">
-          <span className="text-lg font-bold leading-none tracking-normal">
-            쉬었음
-          </span>
-          <span className="mb-[1.28px] inline-block text-[12.48px] font-semibold leading-none text-slate-400">
-            .com
-          </span>
-        </span>
-      </Link>
+      {href ? (
+        <Link
+          href={href}
+          aria-label="쉬었음.com 홈으로 이동"
+          className={className}
+        >
+          {brand}
+        </Link>
+      ) : (
+        <span className={className}>{brand}</span>
+      )}
     </div>
   );
 }
@@ -90,8 +107,10 @@ export function SiteAccountActions({ dark = false }: { dark?: boolean }) {
 /** macOS 메뉴 바 형태의 공통 헤더. */
 export async function SiteHeader({
   minimal = false,
+  brandHref = "/",
 }: {
   minimal?: boolean;
+  brandHref?: string | null;
 }) {
   const user = minimal ? null : await getSessionUser();
   const loggedIn = user?.authenticated ?? false;
@@ -99,7 +118,7 @@ export async function SiteHeader({
   return (
     <header className="sticky top-0 z-[2147483647] h-auto min-h-[52px] w-full bg-white/85 font-bold shadow-none backdrop-blur-[8px] [font-synthesis:auto]">
       <div className="relative box-border flex min-h-[52px] w-full items-center justify-between px-4 min-[840px]:grid min-[840px]:grid-cols-[auto_minmax(0,1fr)_auto_auto]">
-        <SiteBrand />
+        <SiteBrand href={brandHref} />
 
         {!minimal && (
           <div className="hidden min-w-0 items-center justify-center min-[840px]:inline-flex min-[840px]:w-full">
