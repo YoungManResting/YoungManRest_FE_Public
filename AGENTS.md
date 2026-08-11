@@ -14,7 +14,7 @@ Next.js 16 App Router, React 19, TypeScript strict, Tailwind CSS v4, `output: "s
 | | Frontend | Backend |
 | --- | --- | --- |
 | Production | `쉬었음.com` | `api.쉬었음.com` |
-| Local development | `localhost:3010` | `localhost:8080` |
+| Local development | `127.0.0.1:3010` | `127.0.0.1:8080` |
 
 The browser never calls the backend origin directly: `/api/*` and `/oauth2/*` are proxied through the frontend origin so the `SESSION` cookie stays first-party. Server Components reach the API through `BACKEND_ORIGIN` and forward the request cookies (`lib/session.ts`).
 
@@ -68,4 +68,3 @@ public/               static assets
 - Do not refactor, rename, reformat, or restructure code unrelated to the request.
 - Do not add tests, README files, or docs unless asked.
 - Prefer deleting code over adding code. The smallest change that fully solves the problem is the correct one.
-

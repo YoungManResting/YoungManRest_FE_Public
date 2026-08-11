@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState, type FormEvent } from "react";
 import { ArrowRight } from "lucide-react";
 
-import { completeRegistration } from "@/lib/api";
+import { completeMobileLogin, completeRegistration } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 
 const MAX_LENGTH = 16;
@@ -12,7 +12,7 @@ const MAX_LENGTH = 16;
 /** 한글/영문/숫자와 _, - 만 허용. 목업이라 중복 검사는 하지 않는다. */
 const NICKNAME_PATTERN = /^[\w가-힣-]+$/;
 
-export function NicknameForm() {
+export function NicknameForm({ mobile = false }: { mobile?: boolean }) {
   const router = useRouter();
   const { user, loading } = useAuth();
   const [nickname, setNickname] = useState("");
@@ -62,6 +62,11 @@ export function NicknameForm() {
 
     try {
       await completeRegistration({ nickname: value });
+      if (mobile) {
+        const { redirectUrl } = await completeMobileLogin();
+        window.location.assign(redirectUrl);
+        return;
+      }
       router.push("/");
     } catch (caughtError) {
       setError(

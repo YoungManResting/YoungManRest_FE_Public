@@ -28,6 +28,10 @@ export type OnboardingStart = {
   installationUrl: string;
 };
 
+type MobileLoginComplete = {
+  redirectUrl: string;
+};
+
 type CsrfToken = {
   headerName: string;
   token: string;
@@ -72,6 +76,13 @@ export async function completeRegistration(input: RegistrationInput) {
     method: "POST",
     headers: { ...(await csrfHeader()), "Content-Type": "application/json" },
     body: JSON.stringify(input),
+  });
+}
+
+export async function completeMobileLogin() {
+  return request<MobileLoginComplete>("/api/mobile/auth/complete", {
+    method: "POST",
+    headers: await csrfHeader(),
   });
 }
 

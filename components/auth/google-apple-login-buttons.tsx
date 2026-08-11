@@ -35,7 +35,16 @@ function AppleIcon() {
 const buttonClassName =
   "flex h-[52px] w-full items-center justify-center gap-2.5 rounded-full border border-slate-200 bg-white px-6 text-[16px] font-semibold leading-6 text-slate-900 transition-colors duration-200 ease-out hover:bg-slate-50";
 
-export function GoogleAppleLoginButtons() {
+export function GoogleAppleLoginButtons({
+  mobileAuthQuery,
+}: {
+  mobileAuthQuery?: string;
+}) {
+  const authorizationUrl = (provider: "google" | "apple") =>
+    mobileAuthQuery
+      ? `/api/mobile/auth/oauth2/authorization/${provider}?${mobileAuthQuery}`
+      : `/oauth2/authorization/${provider}`;
+
   return (
     <>
       <div
@@ -47,12 +56,12 @@ export function GoogleAppleLoginButtons() {
       </div>
 
       <div className="mt-5 flex flex-col gap-3">
-        <a href="/oauth2/authorization/google" className={buttonClassName}>
+        <a href={authorizationUrl("google")} className={buttonClassName}>
           <GoogleIcon />
           Google로 계속하기
         </a>
 
-        <a href="/oauth2/authorization/apple" className={buttonClassName}>
+        <a href={authorizationUrl("apple")} className={buttonClassName}>
           <AppleIcon />
           Apple로 계속하기
         </a>

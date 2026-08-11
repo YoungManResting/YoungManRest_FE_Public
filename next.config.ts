@@ -4,7 +4,7 @@ const nextConfig: NextConfig = {
   output: "standalone",
   allowedDevOrigins: ["127.0.0.1"],
   async rewrites() {
-    const backendOrigin = process.env.API_BASE_URL ?? "http://localhost:8080";
+    const backendOrigin = process.env.API_BASE_URL ?? "http://127.0.0.1:8080";
 
     return [
       {

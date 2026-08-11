@@ -7,14 +7,19 @@ export const metadata: Metadata = {
   description: "스터디에서 사용할 닉네임을 정해 주세요.",
 };
 
-export default function WebviewNicknamePage() {
+export default async function WebviewNicknamePage({
+  searchParams,
+}: {
+  searchParams: Promise<{ mobile?: string }>;
+}) {
+  const mobile = (await searchParams).mobile === "1";
   return (
     <div className="flex flex-1 justify-center px-5 py-10">
       <section className="w-full max-w-[440px] text-center">
         <h1 className="text-[26px] font-normal leading-8">
           사용할 닉네임을 정해 주세요
         </h1>
-        <NicknameForm />
+        <NicknameForm mobile={mobile} />
       </section>
     </div>
   );
