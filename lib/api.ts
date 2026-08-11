@@ -13,10 +13,10 @@ export type CurrentUser = {
   nickname: string | null;
   isAdmin: boolean;
   adsEnabled: boolean;
+  oauthProvider: "GOOGLE" | "APPLE" | "GITHUB" | null;
   githubLogin: string | null;
   githubAvatarUrl: string | null;
   onboardingCompleted: boolean;
-  onboardingCompletedAt: string | null;
   repository: Repository | null;
 };
 

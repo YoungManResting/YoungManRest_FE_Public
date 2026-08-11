@@ -116,6 +116,9 @@ export async function SiteHeader({
 }) {
   const user = minimal ? null : await getSessionUser();
   const loggedIn = user?.authenticated ?? false;
+  const menus = user?.isAdmin
+    ? [...MENUS, { label: "관리자페이지", href: "/admin" }]
+    : MENUS;
 
   return (
     <header className="sticky top-0 z-[2147483647] h-auto min-h-[52px] w-full bg-white/85 font-bold shadow-none backdrop-blur-[8px] [font-synthesis:auto]">
@@ -129,7 +132,7 @@ export async function SiteHeader({
                 aria-label="메뉴 바"
                 className="flex min-w-0 flex-nowrap items-center justify-center gap-0.5 overflow-visible whitespace-nowrap"
               >
-                {MENUS.map((item) => (
+                {menus.map((item) => (
                   <Link
                     key={item.label}
                     href={item.href}

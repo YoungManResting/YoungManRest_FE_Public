@@ -5,12 +5,21 @@ import {
 import { MyPageItem, MyPageSection } from "@/components/mypage/my-page-section";
 import type { CurrentUser } from "@/lib/api";
 
+const OAUTH_PROVIDER_LABELS = {
+  GOOGLE: "Google",
+  APPLE: "Apple",
+  GITHUB: "GitHub",
+} as const;
+
 export function AccountPanel({ user }: { user: CurrentUser | null }) {
   return (
     <div className="space-y-8">
       <MyPageSection title="계정">
         <MyPageItem title="닉네임" value={user?.nickname ?? "-"} />
-        <MyPageItem title="가입 경로" value="GitHub" />
+        <MyPageItem
+          title="가입 경로"
+          value={user?.oauthProvider ? OAUTH_PROVIDER_LABELS[user.oauthProvider] : "-"}
+        />
         <LogOutItem />
       </MyPageSection>
 

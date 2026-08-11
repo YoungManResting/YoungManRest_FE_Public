@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import localFont from "next/font/local";
 import { GoogleScripts } from "@/components/layout/google-scripts";
+import { getSessionUser } from "@/lib/session";
 import "./globals.css";
 
 const pretendard = localFont({
@@ -30,16 +31,18 @@ export const metadata: Metadata = {
   },
 };
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
+  const user = await getSessionUser();
+
   return (
     <html lang="ko" className={`${pretendard.variable} h-full antialiased`}>
       <body className="flex min-h-full flex-col bg-desk">
         {children}
-        <GoogleScripts />
+        <GoogleScripts adsEnabled={user?.adsEnabled ?? false} />
       </body>
     </html>
   );
