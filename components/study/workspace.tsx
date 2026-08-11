@@ -6,7 +6,7 @@ import { CheckIcon, GithubIcon } from "@/components/icons";
 import { FileKindIcon } from "@/components/file-icon";
 
 import { BottomPanel } from "./bottom-panel";
-import { CodeEditor, type CursorPosition } from "./code-editor";
+import { CodeEditor } from "./code-editor";
 import {
   FILES,
   FILE_MAP,
@@ -24,12 +24,6 @@ import { ScheduleView } from "./schedule-view";
 import { StudyShell } from "./study-shell";
 
 type CodeLanguage = "java" | "python";
-
-const LANGUAGE_LABEL = {
-  java: "Java",
-  python: "Python",
-  markdown: "Markdown",
-} as const;
 
 function initialContents() {
   return Object.fromEntries(FILES.map((file) => [file.id, file.content]));
@@ -82,7 +76,6 @@ export function Workspace({ studyGroupName }: { studyGroupName: string }) {
     useState<Record<string, string>>(initialGitContents);
   const [tabIds, setTabIds] = useState<string[]>(INITIAL_TAB_IDS);
   const [activeId, setActiveId] = useState<string>(INITIAL_ACTIVE_ID);
-  const [cursor, setCursor] = useState<CursorPosition>({ line: 1, column: 1 });
   const [languageOverrides, setLanguageOverrides] = useState<
     Record<string, CodeLanguage>
   >({});
@@ -191,36 +184,6 @@ export function Workspace({ studyGroupName }: { studyGroupName: string }) {
             onOpen={openFile}
             onOpenMany={openFiles}
           />
-        }
-        footer={
-          <div className="flex h-[26px] shrink-0 items-center gap-3 border-t border-code-border bg-code-panel pr-3 text-[11.5px] text-code-dim">
-            <span className="ml-auto hidden items-center gap-1.5 sm:flex">
-              {dirtyIds.length > 0 ? (
-                <span className="text-[#e2c08d]">
-                  저장하지 않은 변경 {dirtyIds.length}개
-                </span>
-              ) : (
-                <span className="flex items-center gap-1.5 text-[#73c991]">
-                  <CheckIcon className="size-3.5" />
-                  모두 저장됨
-                </span>
-              )}
-            </span>
-            {activeFile?.language !== "markdown" && (
-              <>
-                <span className="hidden md:inline">
-                  Ln {cursor.line}, Col {cursor.column}
-                </span>
-                <span className="hidden lg:inline">Spaces: 4</span>
-              </>
-            )}
-            <span className="hidden lg:inline">UTF-8</span>
-            {editorLanguage && (
-              <span className="hidden sm:inline">
-                {LANGUAGE_LABEL[editorLanguage]}
-              </span>
-            )}
-          </div>
         }
       >
         {/* mobile file switcher — the explorer is desktop only */}
@@ -387,7 +350,6 @@ export function Workspace({ studyGroupName }: { studyGroupName: string }) {
                 value={drafts[activeFile.id]}
                 language={editorLanguage ?? activeFile.language}
                 onChange={updateActive}
-                onCursorChange={setCursor}
                 label={`${activeFile.name} 코드 편집기`}
               />
             )}
