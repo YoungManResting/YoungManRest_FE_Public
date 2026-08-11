@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useRef } from "react";
+import { useMemo } from "react";
 
 import { indentWithTab } from "@codemirror/commands";
 import { java } from "@codemirror/lang-java";
@@ -8,12 +8,10 @@ import { markdown, markdownLanguage } from "@codemirror/lang-markdown";
 import { python } from "@codemirror/lang-python";
 import { indentUnit } from "@codemirror/language";
 import { EditorView, keymap } from "@codemirror/view";
-import CodeMirror, { type ViewUpdate } from "@uiw/react-codemirror";
+import CodeMirror from "@uiw/react-codemirror";
 
 import type { Language } from "./data";
 import { studyEditorExtensions } from "./editor-theme";
-
-export type CursorPosition = { line: number; column: number };
 
 /** 언어 확장은 문서가 바뀌어도 재생성되지 않도록 모듈 스코프에 둔다. */
 const LANGUAGE_EXTENSION = {
@@ -39,17 +37,13 @@ export function CodeEditor({
   value,
   language,
   onChange,
-  onCursorChange,
   label,
 }: {
   value: string;
   language: Language;
   onChange: (next: string) => void;
-  onCursorChange?: (position: CursorPosition) => void;
   label: string;
 }) {
-  const lastPosition = useRef("");
-
   const extensions = useMemo(
     () => [
       ...studyEditorExtensions,
@@ -63,20 +57,6 @@ export function CodeEditor({
     [language, label],
   );
 
-  const handleUpdate = (update: ViewUpdate) => {
-    if (!onCursorChange) return;
-    if (!update.selectionSet && !update.docChanged) return;
-
-    const { head } = update.state.selection.main;
-    const line = update.state.doc.lineAt(head);
-    const position = { line: line.number, column: head - line.from + 1 };
-    const key = `${position.line}:${position.column}`;
-
-    if (key === lastPosition.current) return;
-    lastPosition.current = key;
-    onCursorChange(position);
-  };
-
   return (
     <div className="min-h-0 min-w-0 flex-1 overflow-hidden bg-code-bg">
       <CodeMirror
@@ -86,7 +66,6 @@ export function CodeEditor({
         basicSetup={BASIC_SETUP}
         extensions={extensions}
         onChange={onChange}
-        onUpdate={handleUpdate}
         indentWithTab={false}
         className="size-full"
       />

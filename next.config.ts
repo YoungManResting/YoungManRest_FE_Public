@@ -3,7 +3,7 @@ import type { NextConfig } from "next";
 const nextConfig: NextConfig = {
   output: "standalone",
   async rewrites() {
-    const backendOrigin = process.env.BACKEND_ORIGIN ?? "http://localhost:8080";
+    const backendOrigin = process.env.API_BASE_URL ?? "http://localhost:8080";
 
     return [
       {

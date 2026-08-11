@@ -133,7 +133,6 @@ export function Workspace({ studyGroupName }: { studyGroupName: string }) {
   const openFile = useCallback((id: string) => {
     setTabIds((prev) => (prev.includes(id) ? prev : [...prev, id]));
     setActiveId(id);
-    setCursor({ line: 1, column: 1 });
   }, []);
 
   const openFiles = useCallback((ids: string[]) => {
@@ -141,7 +140,6 @@ export function Workspace({ studyGroupName }: { studyGroupName: string }) {
 
     setTabIds((prev) => [...prev, ...ids.filter((id) => !prev.includes(id))]);
     setActiveId(ids[0]);
-    setCursor({ line: 1, column: 1 });
   }, []);
 
   const closeTab = useCallback(

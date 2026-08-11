@@ -12,6 +12,8 @@ RUN npm install --global npm@12.0.1
 
 WORKDIR /app
 ENV NEXT_TELEMETRY_DISABLED=1
+ARG API_BASE_URL
+ENV API_BASE_URL=${API_BASE_URL}
 COPY --from=dependencies /app/node_modules ./node_modules
 COPY . .
 RUN npm run build

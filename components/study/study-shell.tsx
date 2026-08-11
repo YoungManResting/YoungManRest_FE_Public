@@ -11,11 +11,9 @@ export function StudySidebar({ children }: { children: ReactNode }) {
 export function StudyShell({
   sidebar,
   children,
-  footer,
 }: {
   sidebar: ReactNode;
   children: ReactNode;
-  footer?: ReactNode;
 }) {
   return (
     <div className="flex min-h-0 w-full flex-1 flex-col overflow-hidden bg-code-bg">
@@ -23,7 +21,6 @@ export function StudyShell({
         {sidebar}
         <main className="flex min-w-0 flex-1 flex-col">{children}</main>
       </div>
-      {footer}
     </div>
   );
 }
