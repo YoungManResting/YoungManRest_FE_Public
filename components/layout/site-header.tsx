@@ -107,9 +107,11 @@ export function SiteAccountActions({ dark = false }: { dark?: boolean }) {
 /** macOS 메뉴 바 형태의 공통 헤더. */
 export async function SiteHeader({
   minimal = false,
+  showNavigation = true,
   brandHref = "/",
 }: {
   minimal?: boolean;
+  showNavigation?: boolean;
   brandHref?: string | null;
 }) {
   const user = minimal ? null : await getSessionUser();
@@ -122,20 +124,22 @@ export async function SiteHeader({
 
         {!minimal && (
           <div className="hidden min-w-0 items-center justify-center min-[840px]:inline-flex min-[840px]:w-full">
-            <nav
-              aria-label="메뉴 바"
-              className="flex min-w-0 flex-nowrap items-center justify-center gap-0.5 overflow-visible whitespace-nowrap"
-            >
-              {MENUS.map((item) => (
-                <Link
-                  key={item.label}
-                  href={item.href}
-                  className="relative inline-flex min-h-9 min-w-9 shrink-0 items-center justify-center overflow-visible whitespace-nowrap rounded-lg border-0 bg-transparent px-3 py-2 text-sm font-medium leading-5 text-[#23242a] no-underline transition-colors hover:bg-transparent hover:text-[#23242a] focus-visible:bg-transparent focus-visible:text-[#23242a] focus-visible:outline-none"
-                >
-                  {item.label}
-                </Link>
-              ))}
-            </nav>
+            {showNavigation && (
+              <nav
+                aria-label="메뉴 바"
+                className="flex min-w-0 flex-nowrap items-center justify-center gap-0.5 overflow-visible whitespace-nowrap"
+              >
+                {MENUS.map((item) => (
+                  <Link
+                    key={item.label}
+                    href={item.href}
+                    className="relative inline-flex min-h-9 min-w-9 shrink-0 items-center justify-center overflow-visible whitespace-nowrap rounded-lg border-0 bg-transparent px-3 py-2 text-sm font-medium leading-5 text-[#23242a] no-underline transition-colors hover:bg-transparent hover:text-[#23242a] focus-visible:bg-transparent focus-visible:text-[#23242a] focus-visible:outline-none"
+                  >
+                    {item.label}
+                  </Link>
+                ))}
+              </nav>
+            )}
           </div>
         )}
 
