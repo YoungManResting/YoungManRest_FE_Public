@@ -1,23 +1,9 @@
-import { redirect } from "next/navigation";
+import { AdminLayout } from "@/components/admin/admin-layout";
 
-import { SiteHeader } from "@/components/layout/site-header";
-import { getSessionUser } from "@/lib/session";
-
-export default async function AdminLayout({
+export default function AdminRouteLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
-  const user = await getSessionUser();
-
-  if (!user?.isAdmin) {
-    redirect("/");
-  }
-
-  return (
-    <div className="flex min-h-full flex-1 flex-col bg-white">
-      <SiteHeader minimal />
-      <main className="flex-1">{children}</main>
-    </div>
-  );
+  return <AdminLayout>{children}</AdminLayout>;
 }
