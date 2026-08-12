@@ -452,7 +452,7 @@ export function createStudyWorkspace(
         const template =
           SOLUTION_TEMPLATES[memberIndex % SOLUTION_TEMPLATES.length];
         const fileId = `${problemId}-${member.userId}`;
-        const name = `${member.nickname}.${template.extension}`;
+        const name = member.nickname;
 
         problemFiles.push({
           id: fileId,

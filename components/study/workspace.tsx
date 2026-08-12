@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useMemo, useState } from "react";
+import { File } from "lucide-react";
 
 import { CheckIcon, GithubIcon } from "@/components/icons";
 import { FileKindIcon } from "@/components/file-icon";
@@ -267,7 +268,11 @@ export function Workspace({
                   aria-pressed={isActive}
                   className="flex items-center gap-2 py-1.5 pl-3.5 pr-2 text-[12.5px]"
                 >
-                  <FileKindIcon kind={file.kind} className="size-4 shrink-0" />
+                  {isProblemSource(file) ? (
+                    <File aria-hidden="true" className="size-4 shrink-0" />
+                  ) : (
+                    <FileKindIcon kind={file.kind} className="size-4 shrink-0" />
+                  )}
                   <span>{file.name}</span>
                 </button>
                 <button

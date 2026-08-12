@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
-import { Check, Pencil, Settings, X } from "lucide-react";
+import { Check, File, Pencil, Settings, X } from "lucide-react";
 import { useRouter } from "next/navigation";
 
 import { ChevronIcon } from "@/components/icons";
@@ -15,7 +15,7 @@ import {
 } from "@/lib/api";
 import type { StudyGroupMember } from "@/lib/study-group-api";
 
-import { type TreeNode, type WorkspaceFile } from "./data";
+import { isProblemSource, type TreeNode, type WorkspaceFile } from "./data";
 import { InviteMembersModal } from "./invite-members-modal";
 import { StudyProgressIcon } from "./progress-ring";
 import { StudySidebar } from "./study-shell";
@@ -48,7 +48,11 @@ function FileRow({
           : "text-code-dim hover:bg-code-hover/60 hover:text-code-fg"
       }`}
     >
-      <FileKindIcon kind={file.kind} className="size-4 shrink-0" />
+      {isProblemSource(file) ? (
+        <File aria-hidden="true" className="size-4 shrink-0" />
+      ) : (
+        <FileKindIcon kind={file.kind} className="size-4 shrink-0" />
+      )}
       <span className="truncate">{file.name}</span>
     </button>
   );
