@@ -34,6 +34,10 @@ const TD =
 
 const subscribeToNothing = () => () => {};
 
+function defaultWeekRows(start: string) {
+  return weekDays(start).map((date) => ({ ...EMPTY_ROW, date }));
+}
+
 /**
  * 오늘이 속한 주. 서버 렌더에서는 `null` 을 주고 하이드레이션 이후에만 실제
  * 날짜를 읽어, 서버·클라이언트 타임존 차이로 마크업이 어긋나는 것을 막는다.
@@ -244,8 +248,9 @@ export function ScheduleView({
 
   const rowsOf = useCallback(
     (start: string) =>
-      weeks.find((week) => week.start === start)?.rows ?? [],
-    [weeks],
+      weeks.find((week) => week.start === start)?.rows ??
+      (start === currentStart ? defaultWeekRows(start) : []),
+    [currentStart, weeks],
   );
 
   const changeCell = useCallback(
@@ -302,7 +307,7 @@ export function ScheduleView({
 
           <ProblemTable
             start={currentStart}
-            rows={currentWeek?.rows ?? []}
+            rows={currentWeek?.rows ?? defaultWeekRows(currentStart)}
             caption={`${formatWeekRange(currentStart)} 코딩 테스트`}
             onChangeCell={(index, field, next) =>
               changeCell(currentStart, index, field, next)
