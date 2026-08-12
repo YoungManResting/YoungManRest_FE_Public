@@ -104,13 +104,6 @@ export function GitSyncModal({
         <div className="flex justify-end gap-1.5">
           <button
             type="button"
-            onClick={onClose}
-            className="flex h-9 items-center rounded-full px-4 text-[12.5px] font-semibold text-code-dim transition-colors hover:bg-code-hover hover:text-code-fg"
-          >
-            취소
-          </button>
-          <button
-            type="button"
             onClick={onConfirm}
             disabled={!hasChanges}
             className="flex h-9 items-center rounded-full bg-accent px-5 text-[12.5px] font-semibold text-white transition-colors hover:bg-accent-soft disabled:cursor-not-allowed disabled:bg-code-hover disabled:text-code-faint"

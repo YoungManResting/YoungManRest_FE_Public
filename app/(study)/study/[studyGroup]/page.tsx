@@ -8,7 +8,7 @@ import {
   SiteLoginButton,
 } from "@/components/layout/site-header";
 import { StudyHeader } from "@/components/study/study-header";
-import { getStudyGroup } from "@/lib/study-group-api";
+import { getStudyGroup, getStudyGroupMembers } from "@/lib/study-group-api";
 import { getSessionUser } from "@/lib/session";
 
 async function findStudyGroup(studyGroup: string) {
@@ -44,6 +44,7 @@ export default async function StudyGroupPage({
   const { studyGroup: studyGroupParam } = await params;
   const studyGroup = await findStudyGroup(studyGroupParam);
   const user = await getSessionUser();
+  const studyGroupMembers = await getStudyGroupMembers(studyGroup.studyGroupId);
 
   return (
     <>
@@ -54,7 +55,12 @@ export default async function StudyGroupPage({
         }
         studyGroupName={studyGroup.studyGroupName}
       />
-      <Workspace studyGroupName={studyGroup.studyGroupName} />
+      <Workspace
+        studyGroupId={studyGroup.studyGroupId}
+        studyGroupName={studyGroup.studyGroupName}
+        isOwner={studyGroup.isOwner}
+        studyGroupMembers={studyGroupMembers}
+      />
     </>
   );
 }

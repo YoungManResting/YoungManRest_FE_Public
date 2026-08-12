@@ -12,7 +12,6 @@ type ModalProps = {
   onClose: () => void;
   widthClassName?: string;
   square?: boolean;
-  closeOnDismiss?: boolean;
 };
 
 export function Modal({
@@ -24,7 +23,6 @@ export function Modal({
   onClose,
   widthClassName = "max-w-2xl",
   square = false,
-  closeOnDismiss = true,
 }: ModalProps) {
   const titleId = useId();
   const descriptionId = useId();
@@ -33,28 +31,17 @@ export function Modal({
     if (!open) return;
 
     const previousOverflow = document.body.style.overflow;
-    const closeOnEscape = (event: KeyboardEvent) => {
-      if (closeOnDismiss && event.key === "Escape") onClose();
-    };
-
     document.body.style.overflow = "hidden";
-    window.addEventListener("keydown", closeOnEscape);
 
     return () => {
       document.body.style.overflow = previousOverflow;
-      window.removeEventListener("keydown", closeOnEscape);
     };
-  }, [closeOnDismiss, onClose, open]);
+  }, [open]);
 
   if (!open) return null;
 
   return (
-    <div
-      className="fixed inset-0 z-[100] flex items-center justify-center bg-black/70 p-4"
-      onMouseDown={(event) => {
-        if (closeOnDismiss && event.target === event.currentTarget) onClose();
-      }}
-    >
+    <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/70 p-4">
       <div
         role="dialog"
         aria-modal="true"
@@ -97,18 +84,18 @@ export function Modal({
               type="button"
               onClick={onClose}
               aria-label="모달 닫기"
-              className="-mr-1 flex size-8 shrink-0 items-center justify-center rounded-md text-code-faint transition-colors hover:bg-code-hover hover:text-code-fg"
+              className="-mr-1 -mt-1 flex size-8 shrink-0 items-center justify-center rounded-md text-code-faint transition-colors hover:bg-code-hover hover:text-code-fg"
             >
               <X aria-hidden="true" className="size-4" />
             </button>
           </header>
 
-          <div className="thin-scroll min-h-0 flex-1 overflow-y-auto px-5 py-5">
+          <main className="thin-scroll min-h-0 flex-1 overflow-y-auto px-5 py-5">
             {children}
-          </div>
+          </main>
 
           {footer && (
-            <footer className="shrink-0 border-t border-code-border px-5 py-3.5">
+            <footer className="shrink-0 px-5 py-3.5">
               {footer}
             </footer>
           )}

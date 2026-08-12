@@ -33,6 +33,18 @@ export type StudyGroupCreateResponse = {
   studyGroupId: number;
 };
 
+export type StudyGroupInvitation = {
+  invitationId: number;
+  studyGroupId: number;
+  studyGroupName: string;
+  nickname: string;
+  createdAt: string;
+};
+
+type StudyGroupInvitationListResponse = {
+  invitations: StudyGroupInvitation[];
+};
+
 export type OnboardingStart = {
   installationUrl: string;
 };
@@ -108,6 +120,66 @@ export async function createStudyGroup(input: StudyGroupCreateInput) {
     method: "POST",
     headers: { ...(await csrfHeader()), "Content-Type": "application/json" },
     body: JSON.stringify(input),
+  });
+}
+
+export async function updateStudyGroupName(
+  studyGroupId: number,
+  studyGroupName: string,
+) {
+  return request<void>(`/api/study-groups/${studyGroupId}`, {
+    method: "PATCH",
+    headers: { ...(await csrfHeader()), "Content-Type": "application/json" },
+    body: JSON.stringify({ StudyGroupName: studyGroupName }),
+  });
+}
+
+export async function deleteStudyGroup(studyGroupId: number) {
+  return request<void>(`/api/study-groups/${studyGroupId}`, {
+    method: "DELETE",
+    headers: await csrfHeader(),
+  });
+}
+
+export async function leaveStudyGroup(studyGroupId: number) {
+  return request<void>(`/api/study-groups/${studyGroupId}/members/me`, {
+    method: "DELETE",
+    headers: await csrfHeader(),
+  });
+}
+
+export async function transferStudyGroupOwnership(
+  studyGroupId: number,
+  userId: number,
+) {
+  return request<void>(`/api/study-groups/${studyGroupId}/owner`, {
+    method: "PATCH",
+    headers: { ...(await csrfHeader()), "Content-Type": "application/json" },
+    body: JSON.stringify({ userId }),
+  });
+}
+
+export function getSentStudyGroupInvitations(studyGroupId: number) {
+  return request<StudyGroupInvitationListResponse>(
+    `/api/study-groups/${studyGroupId}/invitations`,
+  );
+}
+
+export async function inviteToStudyGroup(studyGroupId: number, nickname: string) {
+  return request<void>(`/api/study-groups/${studyGroupId}/invitations`, {
+    method: "POST",
+    headers: { ...(await csrfHeader()), "Content-Type": "application/json" },
+    body: JSON.stringify({ nickname }),
+  });
+}
+
+export async function respondToStudyGroupInvitation(
+  invitationId: number,
+  response: "accept" | "reject",
+) {
+  return request<void>(`/api/study-group-invitations/${invitationId}/${response}`, {
+    method: "POST",
+    headers: await csrfHeader(),
   });
 }
 

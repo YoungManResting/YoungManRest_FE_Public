@@ -1,24 +1,38 @@
 "use client";
 
 import { useState } from "react";
+import { useRouter } from "next/navigation";
 
-type StudyInvitation = {
-  id: number;
-  name: string;
-};
+import { respondToStudyGroupInvitation } from "@/lib/api";
+import type { StudyGroupInvitation } from "@/lib/study-group-api";
 
-const INITIAL_STUDY_INVITATIONS: StudyInvitation[] = [
-  { id: 1, name: "백엔드 면접 대비 스터디" },
-  { id: 2, name: "매일 한 문제 알고리즘 챌린지 스터디" },
-];
+export function ReceivedStudyInvitations({
+  invitations,
+}: {
+  invitations: StudyGroupInvitation[];
+}) {
+  const router = useRouter();
+  const [error, setError] = useState("");
+  const [respondingId, setRespondingId] = useState<number | null>(null);
 
-export function ReceivedStudyInvitations() {
-  const [invitations, setInvitations] = useState(INITIAL_STUDY_INVITATIONS);
+  const respondToInvitation = async (
+    invitationId: number,
+    response: "accept" | "reject",
+  ) => {
+    setRespondingId(invitationId);
+    setError("");
 
-  const respondToInvitation = (id: number) => {
-    setInvitations((current) =>
-      current.filter((invitation) => invitation.id !== id),
-    );
+    try {
+      await respondToStudyGroupInvitation(invitationId, response);
+      router.refresh();
+    } catch (caughtError) {
+      setError(
+        caughtError instanceof Error
+          ? caughtError.message
+          : "초대에 응답하지 못했습니다.",
+      );
+      setRespondingId(null);
+    }
   };
 
   if (invitations.length === 0) return null;
@@ -31,25 +45,27 @@ export function ReceivedStudyInvitations() {
       <ul>
         {invitations.map((invitation) => (
           <li
-            key={invitation.id}
+            key={invitation.invitationId}
             className="flex min-w-0 items-center gap-2 py-[5px] pl-3 pr-2 text-[12.5px] text-code-dim"
           >
-            <span className="min-w-0 flex-1 truncate">{invitation.name}</span>
+            <span className="min-w-0 flex-1 truncate">{invitation.studyGroupName}</span>
             <div
               role="group"
-              aria-label={`${invitation.name} 초대 응답`}
+              aria-label={`${invitation.studyGroupName} 초대 응답`}
               className="flex shrink-0 items-center gap-1"
             >
               <button
                 type="button"
-                onClick={() => respondToInvitation(invitation.id)}
+                onClick={() => respondToInvitation(invitation.invitationId, "reject")}
+                disabled={respondingId === invitation.invitationId}
                 className="rounded px-1.5 py-1 text-[10.5px] font-medium text-code-faint transition-colors hover:bg-code-hover hover:text-code-fg"
               >
                 거절
               </button>
               <button
                 type="button"
-                onClick={() => respondToInvitation(invitation.id)}
+                onClick={() => respondToInvitation(invitation.invitationId, "accept")}
+                disabled={respondingId === invitation.invitationId}
                 className="rounded bg-accent px-1.5 py-1 text-[10.5px] font-medium text-white transition-colors hover:bg-accent-soft"
               >
                 수락
@@ -58,6 +74,11 @@ export function ReceivedStudyInvitations() {
           </li>
         ))}
       </ul>
+      {error && (
+        <p role="alert" className="px-3 pt-1 text-[10.5px] text-red-400">
+          {error}
+        </p>
+      )}
     </section>
   );
 }

@@ -22,6 +22,7 @@ import { RichMarkdownEditor } from "./rich-markdown-editor";
 import { Explorer } from "./sidebar";
 import { ScheduleView } from "./schedule-view";
 import { StudyShell } from "./study-shell";
+import type { StudyGroupMember } from "@/lib/study-group-api";
 
 type CodeLanguage = "java" | "python";
 
@@ -68,7 +69,17 @@ function SolvedCheckbox({
   );
 }
 
-export function Workspace({ studyGroupName }: { studyGroupName: string }) {
+export function Workspace({
+  studyGroupId,
+  studyGroupName,
+  isOwner,
+  studyGroupMembers,
+}: {
+  studyGroupId: number;
+  studyGroupName: string;
+  isOwner: boolean;
+  studyGroupMembers: StudyGroupMember[];
+}) {
   const [drafts, setDrafts] = useState<Record<string, string>>(initialContents);
   const [saved, setSaved] = useState<Record<string, string>>(initialContents);
   /** Git 원격 스냅샷 — 로컬 저장(`saved`)과 별개로 추적한다. */
@@ -181,6 +192,10 @@ export function Workspace({ studyGroupName }: { studyGroupName: string }) {
             dirtyIds={dirtyIds}
             onOpen={openFile}
             onOpenMany={openFiles}
+            studyGroupId={studyGroupId}
+            studyGroupName={studyGroupName}
+            isOwner={isOwner}
+            studyGroupMembers={studyGroupMembers}
           />
         }
       >

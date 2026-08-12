@@ -1,24 +1,24 @@
 "use client";
 
-import { useState } from "react";
-import { Settings } from "lucide-react";
+import { useState, type FormEvent } from "react";
+import { Check, Pencil, Settings, X } from "lucide-react";
+import { useRouter } from "next/navigation";
 
 import { ChevronIcon } from "@/components/icons";
 import { FileKindIcon } from "@/components/file-icon";
 import { Modal } from "@/components/ui/modal";
+import {
+  deleteStudyGroup,
+  leaveStudyGroup,
+  transferStudyGroupOwnership,
+  updateStudyGroupName,
+} from "@/lib/api";
+import type { StudyGroupMember } from "@/lib/study-group-api";
 
 import { FILE_MAP, TREE, type TreeNode } from "./data";
 import { InviteMembersModal } from "./invite-members-modal";
 import { StudyProgressIcon } from "./progress-ring";
 import { StudySidebar } from "./study-shell";
-
-const STUDY_MEMBERS = [
-  { name: "정지혁", role: "그룹장" },
-  { name: "쉬는개발자", role: "멤버" },
-  { name: "코딩하는지수", role: "멤버" },
-  { name: "backend_kim", role: "멤버" },
-  { name: "algo_lee", role: "멤버" },
-];
 
 function FileRow({
   id,
@@ -139,17 +139,131 @@ export function Explorer({
   dirtyIds,
   onOpen,
   onOpenMany,
+  studyGroupId,
+  studyGroupName,
+  isOwner,
+  studyGroupMembers,
 }: {
   activeId: string;
   dirtyIds: string[];
   onOpen: (id: string) => void;
   onOpenMany: (ids: string[]) => void;
+  studyGroupId: number;
+  studyGroupName: string;
+  isOwner: boolean;
+  studyGroupMembers: StudyGroupMember[];
 }) {
+  const router = useRouter();
   const [isInviteModalOpen, setIsInviteModalOpen] = useState(false);
   const [isSettingsModalOpen, setIsSettingsModalOpen] = useState(false);
-  const leaveStudy = () => {
-    if (window.confirm("스터디에서 탈퇴하시겠어요?")) {
-      setIsSettingsModalOpen(false);
+  const [isEditingStudyGroupName, setIsEditingStudyGroupName] = useState(false);
+  const [currentStudyGroupName, setCurrentStudyGroupName] =
+    useState(studyGroupName);
+  const [nextStudyGroupName, setNextStudyGroupName] = useState(studyGroupName);
+  const [isSavingStudyGroupName, setIsSavingStudyGroupName] = useState(false);
+  const [studyGroupNameError, setStudyGroupNameError] = useState<string>();
+  const [isLeavingStudy, setIsLeavingStudy] = useState(false);
+  const [isDeletingStudyGroup, setIsDeletingStudyGroup] = useState(false);
+  const [nextOwnerUserId, setNextOwnerUserId] = useState("");
+  const [isTransferringOwnership, setIsTransferringOwnership] = useState(false);
+  const [studyManagementError, setStudyManagementError] = useState<string>();
+  const leaveStudy = async () => {
+    if (!window.confirm("스터디에서 나가시겠어요?")) return;
+
+    setIsLeavingStudy(true);
+    setStudyManagementError(undefined);
+
+    try {
+      await leaveStudyGroup(studyGroupId);
+      router.push("/study");
+    } catch (caughtError) {
+      setStudyManagementError(
+        caughtError instanceof Error
+          ? caughtError.message
+          : "스터디에서 나가지 못했습니다.",
+      );
+    } finally {
+      setIsLeavingStudy(false);
+    }
+  };
+  const deleteCurrentStudyGroup = async () => {
+    if (!window.confirm("스터디 그룹을 삭제하시겠어요? 모든 멤버가 스터디에서 나가게 됩니다.")) {
+      return;
+    }
+
+    setIsDeletingStudyGroup(true);
+    setStudyManagementError(undefined);
+
+    try {
+      await deleteStudyGroup(studyGroupId);
+      router.push("/study");
+    } catch (caughtError) {
+      setStudyManagementError(
+        caughtError instanceof Error
+          ? caughtError.message
+          : "스터디 그룹을 삭제하지 못했습니다.",
+      );
+    } finally {
+      setIsDeletingStudyGroup(false);
+    }
+  };
+  const transferOwnership = async () => {
+    if (!nextOwnerUserId) {
+      setStudyManagementError("새 그룹장을 선택해 주세요.");
+      return;
+    }
+
+    setIsTransferringOwnership(true);
+    setStudyManagementError(undefined);
+
+    try {
+      await transferStudyGroupOwnership(studyGroupId, Number(nextOwnerUserId));
+      router.refresh();
+    } catch (caughtError) {
+      setStudyManagementError(
+        caughtError instanceof Error
+          ? caughtError.message
+          : "그룹장 권한을 위임하지 못했습니다.",
+      );
+    } finally {
+      setIsTransferringOwnership(false);
+    }
+  };
+  const beginStudyGroupNameEdit = () => {
+    setNextStudyGroupName(currentStudyGroupName);
+    setStudyGroupNameError(undefined);
+    setIsEditingStudyGroupName(true);
+  };
+  const cancelStudyGroupNameEdit = () => {
+    setNextStudyGroupName(currentStudyGroupName);
+    setStudyGroupNameError(undefined);
+    setIsEditingStudyGroupName(false);
+  };
+  const saveStudyGroupName = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+
+    const trimmedName = nextStudyGroupName.trim();
+    if (!trimmedName) {
+      setStudyGroupNameError("스터디 이름을 입력해 주세요.");
+      return;
+    }
+
+    setIsSavingStudyGroupName(true);
+    setStudyGroupNameError(undefined);
+
+    try {
+      await updateStudyGroupName(studyGroupId, trimmedName);
+      setCurrentStudyGroupName(trimmedName);
+      setIsEditingStudyGroupName(false);
+      router.refresh();
+    } catch (caughtError) {
+      setStudyGroupNameError(
+        caughtError instanceof Error
+          ? caughtError.message
+          : "스터디 이름을 변경하지 못했습니다.",
+      );
+    } finally {
+      setIsSavingStudyGroupName(false);
     }
   };
 
@@ -201,6 +315,7 @@ export function Explorer({
       <InviteMembersModal
         open={isInviteModalOpen}
         onClose={() => setIsInviteModalOpen(false)}
+        studyGroupId={studyGroupId}
       />
       <Modal
         open={isSettingsModalOpen}
@@ -211,22 +326,172 @@ export function Explorer({
           <button
             type="button"
             onClick={leaveStudy}
-            className="flex h-11 w-full items-center justify-center rounded-xl bg-red-500/10 text-[13px] font-semibold text-red-400 transition-colors hover:bg-red-500/20"
+            disabled={isLeavingStudy || isDeletingStudyGroup}
+            className="flex h-11 w-full items-center justify-center rounded-xl bg-red-500/10 text-[13px] font-semibold text-red-400 transition-colors hover:bg-red-500/20 disabled:cursor-not-allowed disabled:opacity-50"
           >
-            스터디 탈퇴
+            {isLeavingStudy ? "나가는 중" : "스터디 나가기"}
           </button>
         }
       >
-        <ul className="divide-y divide-code-border overflow-hidden rounded-xl border border-code-border bg-code-bg/40">
-          {STUDY_MEMBERS.map((member) => (
-            <li key={member.name} className="flex items-center px-4 py-3">
-              <span className="min-w-0 flex-1 truncate text-[14px] font-medium text-code-fg">
-                {member.name}
-              </span>
-              <span className="text-[12px] text-code-faint">{member.role}</span>
-            </li>
-          ))}
-        </ul>
+        <div className="space-y-6">
+          <section aria-labelledby="study-info-heading">
+            <h3
+              id="study-info-heading"
+              className="mb-2 text-[12px] font-semibold text-code-faint"
+            >
+              스터디 정보
+            </h3>
+            <div className="overflow-hidden rounded-xl border border-code-border bg-code-bg/40">
+              <div className="flex items-center px-4 py-3">
+                <span className="min-w-0 flex-1 text-[14px] font-medium text-code-fg">
+                  스터디 이름
+                </span>
+                {isEditingStudyGroupName ? (
+                  <form
+                    onSubmit={saveStudyGroupName}
+                    className="min-w-0 flex-1"
+                  >
+                  <div className="relative">
+                    <input
+                      autoFocus
+                      aria-label="스터디 이름"
+                      value={nextStudyGroupName}
+                      onChange={(event) => setNextStudyGroupName(event.target.value)}
+                      disabled={isSavingStudyGroupName}
+                      maxLength={50}
+                      className="w-full rounded-md border border-code-faint bg-code-raised py-1 pr-14 text-[12px] text-code-fg outline-none focus:border-accent disabled:cursor-not-allowed"
+                    />
+                    <div className="absolute inset-y-0 right-1 flex items-center">
+                      <button
+                        type="submit"
+                        disabled={isSavingStudyGroupName}
+                        aria-label="스터디 이름 저장"
+                        className="flex size-7 shrink-0 items-center justify-center rounded-md text-accent disabled:cursor-not-allowed"
+                      >
+                        <Check aria-hidden="true" className="size-4" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={cancelStudyGroupNameEdit}
+                        disabled={isSavingStudyGroupName}
+                        aria-label="스터디 이름 변경 취소"
+                        className="flex size-7 shrink-0 items-center justify-center rounded-md text-code-faint disabled:cursor-not-allowed"
+                      >
+                        <X aria-hidden="true" className="size-4" />
+                      </button>
+                    </div>
+                  </div>
+                  </form>
+                ) : (
+                  <div className="flex min-w-0 items-center gap-1">
+                    <span className="truncate text-[12px] text-code-faint">
+                      {currentStudyGroupName}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={beginStudyGroupNameEdit}
+                      aria-label="스터디 이름 변경"
+                      className="flex size-7 shrink-0 items-center justify-center rounded-md text-code-faint"
+                    >
+                      <Pencil aria-hidden="true" className="size-3.5" />
+                    </button>
+                  </div>
+                )}
+              </div>
+            </div>
+            {studyGroupNameError && (
+              <p className="mt-2 text-[12px] text-red-400" role="alert">
+                {studyGroupNameError}
+              </p>
+            )}
+          </section>
+
+          <section aria-labelledby="study-members-heading">
+            <h3
+              id="study-members-heading"
+              className="mb-2 text-[12px] font-semibold text-code-faint"
+            >
+              스터디 멤버
+            </h3>
+            <ul className="divide-y divide-code-border overflow-hidden rounded-xl border border-code-border bg-code-bg/40">
+              {studyGroupMembers.map((member) => (
+                <li key={member.userId} className="flex items-center px-4 py-3">
+                  <span className="min-w-0 flex-1 truncate text-[14px] font-medium text-code-fg">
+                    {member.nickname}
+                  </span>
+                  <span className="text-[12px] text-code-faint">
+                    {member.role === "OWNER"
+                      ? "그룹장"
+                      : member.role === "ADMIN"
+                        ? "관리자"
+                        : "멤버"}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </section>
+
+          {isOwner && (
+            <section aria-labelledby="study-management-heading">
+              <h3
+                id="study-management-heading"
+                className="mb-2 text-[12px] font-semibold text-code-faint"
+              >
+                스터디 관리
+              </h3>
+              <div className="divide-y divide-code-border overflow-hidden rounded-xl border border-code-border bg-code-bg/40">
+                <div className="flex items-center gap-3 px-4 py-3">
+                  <span className="min-w-0 flex-1 text-[14px] font-medium text-code-fg">
+                    스터디 그룹장 위임
+                  </span>
+                  <select
+                    aria-label="새 그룹장 닉네임"
+                    value={nextOwnerUserId}
+                    onChange={(event) => setNextOwnerUserId(event.target.value)}
+                    disabled={isTransferringOwnership}
+                    className="min-w-0 max-w-28 rounded-md border border-code-border bg-code-raised px-2 py-1 text-[12px] text-code-fg outline-none focus:border-accent disabled:cursor-not-allowed"
+                  >
+                    <option value="">그룹장 선택</option>
+                    {studyGroupMembers
+                      .filter((member) => member.role !== "OWNER")
+                      .map((member) => (
+                        <option key={member.userId} value={member.userId}>
+                          {member.nickname}
+                        </option>
+                      ))}
+                  </select>
+                  <button
+                    type="button"
+                    onClick={transferOwnership}
+                    disabled={!nextOwnerUserId || isTransferringOwnership}
+                    className="rounded-md px-2 py-1 text-[12px] font-medium text-accent disabled:cursor-not-allowed disabled:opacity-50"
+                  >
+                    {isTransferringOwnership ? "위임 중" : "확인"}
+                  </button>
+                </div>
+                <div className="flex items-center px-4 py-3">
+                  <span className="min-w-0 flex-1 text-[14px] font-medium text-code-fg">
+                    스터디 그룹 삭제
+                  </span>
+                  <button
+                    type="button"
+                    onClick={deleteCurrentStudyGroup}
+                    disabled={isLeavingStudy || isDeletingStudyGroup}
+                    className="rounded-md px-2 py-1 text-[12px] font-medium text-red-400 transition-colors hover:bg-red-500/10 disabled:cursor-not-allowed disabled:opacity-50"
+                  >
+                    {isDeletingStudyGroup ? "삭제 중" : "삭제"}
+                  </button>
+                </div>
+              </div>
+            </section>
+          )}
+          {studyManagementError && (
+            <p className="text-[12px] text-red-400" role="alert">
+              {studyManagementError}
+            </p>
+          )}
+
+        </div>
       </Modal>
     </>
   );

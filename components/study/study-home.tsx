@@ -1,6 +1,9 @@
 import Link from "next/link";
 
-import { getStudyGroups } from "@/lib/study-group-api";
+import {
+  getReceivedStudyGroupInvitations,
+  getStudyGroups,
+} from "@/lib/study-group-api";
 
 import { studyGroupHref } from "./data";
 import { CreateStudyGroupTrigger } from "./create-study-group-trigger";
@@ -13,7 +16,10 @@ import { StudyShell, StudySidebar } from "./study-shell";
  * 사이드바에는 내가 속한 스터디 그룹 목록을 나열한다.
  */
 export async function StudyHome() {
-  const studyGroups = await getStudyGroups();
+  const [studyGroups, invitations] = await Promise.all([
+    getStudyGroups(),
+    getReceivedStudyGroupInvitations(),
+  ]);
 
   return (
     <StudyShell
@@ -38,7 +44,7 @@ export async function StudyHome() {
               </Link>
             ))}
 
-            <ReceivedStudyInvitations />
+            <ReceivedStudyInvitations invitations={invitations} />
           </nav>
 
           <div className="shrink-0 border-t border-code-border px-3 py-3">

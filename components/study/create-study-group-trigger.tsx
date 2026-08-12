@@ -58,7 +58,6 @@ export function CreateStudyGroupTrigger({ className }: { className: string }) {
         onClose={() => setOpen(false)}
         title="스터디 그룹 생성"
         square
-        closeOnDismiss={false}
         footer={
           <button
             type="submit"

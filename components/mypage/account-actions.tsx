@@ -62,22 +62,13 @@ export function WithdrawSection({ nickname }: { nickname: string | null }) {
         description="정말 탈퇴하시겠어요? 이 작업은 되돌릴 수 없습니다."
         widthClassName="max-w-md"
         footer={
-          <div className="flex justify-end gap-2">
-            <button
-              type="button"
-              onClick={() => setConfirmOpen(false)}
-              className="flex h-9 items-center rounded-full px-4 text-[13px] font-semibold text-code-dim transition-colors hover:bg-code-hover hover:text-code-fg"
-            >
-              취소
-            </button>
-            <button
-              type="button"
-              onClick={withdraw}
-              className="flex h-9 items-center rounded-full bg-red-500 px-5 text-[13px] font-semibold text-white transition-colors hover:bg-red-400"
-            >
-              탈퇴하기
-            </button>
-          </div>
+          <button
+            type="button"
+            onClick={withdraw}
+            className="ml-auto flex h-9 items-center rounded-full bg-red-500 px-5 text-[13px] font-semibold text-white transition-colors hover:bg-red-400"
+          >
+            탈퇴하기
+          </button>
         }
       >
         <ul className="space-y-2 text-[13px] leading-6 text-code-dim">
