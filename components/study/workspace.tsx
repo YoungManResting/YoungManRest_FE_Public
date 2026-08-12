@@ -85,10 +85,7 @@ export function Workspace({
   const [drafts, setDrafts] = useState<Record<string, string>>(() =>
     initialContents(initialWorkspace.files),
   );
-  const [saved, setSaved] = useState<Record<string, string>>(() =>
-    initialContents(initialWorkspace.files),
-  );
-  /** Git 원격 스냅샷 — 로컬 저장(`saved`)과 별개로 추적한다. */
+  /** Git 원격 스냅샷. */
   const [gitContents, setGitContents] =
     useState<Record<string, string>>(() =>
       initialGitContents(initialWorkspace.files),
@@ -140,10 +137,6 @@ export function Workspace({
         ...current,
         [activeId]: contentOf(drafts, activeId),
       }));
-      setSaved((current) => ({
-        ...current,
-        [activeId]: contentOf(drafts, activeId),
-      }));
     }
 
     if (syncMode === "pull") {
@@ -152,22 +145,11 @@ export function Workspace({
         ...current,
         [activeId]: contentOf(gitContents, activeId),
       }));
-      setSaved((current) => ({
-        ...current,
-        [activeId]: contentOf(gitContents, activeId),
-      }));
     }
 
     setSyncMode(null);
   }, [activeId, contentOf, drafts, gitContents, syncMode]);
 
-  const dirtyIds = useMemo(
-    () =>
-      studyWorkspace.files
-        .map((file) => file.id)
-        .filter((id) => contentOf(drafts, id) !== contentOf(saved, id)),
-    [contentOf, drafts, saved, studyWorkspace.files],
-  );
   const modalLocalContents = useMemo(
     () =>
       Object.fromEntries(
@@ -230,7 +212,6 @@ export function Workspace({
         sidebar={
           <Explorer
             activeId={activeId}
-            dirtyIds={dirtyIds}
             onOpen={openFile}
             onOpenMany={openFiles}
             studyGroupId={studyGroupId}
@@ -270,7 +251,6 @@ export function Workspace({
             const file = fileMap[id];
             if (!file) return null;
             const isActive = id === activeId;
-            const isDirty = dirtyIds.includes(id);
 
             return (
               <div
@@ -295,7 +275,7 @@ export function Workspace({
                   onClick={() => closeTab(id)}
                   className="flex size-5 items-center justify-center rounded text-[13px] leading-none transition-colors hover:bg-white/10"
                 >
-                  <span aria-hidden="true">{isDirty ? "●" : "×"}</span>
+                  <span aria-hidden="true">×</span>
                   <span className="sr-only">{file.name} 탭 닫기</span>
                 </button>
               </div>

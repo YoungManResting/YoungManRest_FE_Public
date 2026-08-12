@@ -24,13 +24,11 @@ function FileRow({
   file,
   depth,
   active,
-  dirty,
   onOpen,
 }: {
   file: WorkspaceFile;
   depth: number;
   active: boolean;
-  dirty: boolean;
   onOpen: (id: string) => void;
 }) {
   return (
@@ -52,9 +50,6 @@ function FileRow({
     >
       <FileKindIcon kind={file.kind} className="size-4 shrink-0" />
       <span className="truncate">{file.name}</span>
-      {dirty && (
-        <span className="ml-auto size-1.5 shrink-0 rounded-full bg-[#e2c08d]" />
-      )}
     </button>
   );
 }
@@ -64,7 +59,6 @@ function Tree({
   files,
   depth,
   activeId,
-  dirtyIds,
   onOpen,
   onOpenMany,
 }: {
@@ -72,7 +66,6 @@ function Tree({
   files: Record<string, WorkspaceFile>;
   depth: number;
   activeId: string;
-  dirtyIds: string[];
   onOpen: (id: string) => void;
   onOpenMany: (ids: string[]) => void;
 }) {
@@ -88,7 +81,6 @@ function Tree({
               file={files[node.id]}
               depth={depth}
               active={node.id === activeId}
-              dirty={dirtyIds.includes(node.id)}
               onOpen={onOpen}
             />
           );
@@ -128,7 +120,6 @@ function Tree({
                 files={files}
                 depth={depth + 1}
                 activeId={activeId}
-                dirtyIds={dirtyIds}
                 onOpen={onOpen}
                 onOpenMany={onOpenMany}
               />
@@ -142,7 +133,6 @@ function Tree({
 
 export function Explorer({
   activeId,
-  dirtyIds,
   onOpen,
   onOpenMany,
   studyGroupId,
@@ -153,7 +143,6 @@ export function Explorer({
   files,
 }: {
   activeId: string;
-  dirtyIds: string[];
   onOpen: (id: string) => void;
   onOpenMany: (ids: string[]) => void;
   studyGroupId: number;
@@ -286,7 +275,6 @@ export function Explorer({
             files={files}
             depth={1}
             activeId={activeId}
-            dirtyIds={dirtyIds}
             onOpen={onOpen}
             onOpenMany={onOpenMany}
           />
