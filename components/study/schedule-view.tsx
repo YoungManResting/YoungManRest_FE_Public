@@ -30,7 +30,7 @@ import {
 const CELL =
   "w-full bg-transparent px-2.5 py-[7px] text-[13px] leading-5 text-code-fg outline-none focus:outline-none focus-visible:outline-none placeholder:text-code-line";
 const TD =
-  "border border-code-border p-0 align-middle transition-colors focus-within:border-accent-soft focus-within:bg-code-raised/50";
+  "border border-code-border p-0 align-middle transition-colors focus-within:bg-code-raised/50 focus-within:shadow-[inset_0_0_0_1px_var(--color-accent-soft)]";
 
 const subscribeToNothing = () => () => {};
 
@@ -168,7 +168,7 @@ function ProblemTable({
                 <button
                   type="button"
                   onClick={() => onRemoveRow(index)}
-                  className="flex size-6 items-center justify-center rounded text-code-line opacity-0 transition-colors hover:bg-code-hover hover:text-code-fg group-hover:opacity-100 focus-visible:opacity-100"
+                  className="flex size-6 items-center justify-center rounded text-red-400 opacity-0 transition-colors hover:bg-red-500/10 hover:text-red-300 group-hover:opacity-100 focus-visible:opacity-100"
                 >
                   <Trash2 className="size-3.5" aria-hidden="true" />
                   <span className="sr-only">{index + 1}번째 행 삭제</span>

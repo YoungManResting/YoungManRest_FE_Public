@@ -268,7 +268,7 @@ export function Workspace({
                   className="flex items-center gap-2 py-1.5 pl-3.5 pr-2 text-[12.5px]"
                 >
                   <FileKindIcon kind={file.kind} className="size-4 shrink-0" />
-                  <span className={isActive ? "italic" : ""}>{file.name}</span>
+                  <span>{file.name}</span>
                 </button>
                 <button
                   type="button"
