@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 
 import { CheckIcon, GithubIcon } from "@/components/icons";
 import { FileKindIcon } from "@/components/file-icon";
@@ -218,18 +218,6 @@ export function Workspace({
     },
     [tabIds],
   );
-
-  useEffect(() => {
-    const onKeyDown = (event: KeyboardEvent) => {
-      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "s") {
-        event.preventDefault();
-        setSaved(drafts);
-      }
-    };
-
-    window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
-  }, [drafts]);
 
   const updateActive = (next: string) => {
     if (!activeId) return;
