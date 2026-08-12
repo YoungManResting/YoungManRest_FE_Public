@@ -9,13 +9,11 @@ export function MyPageSection({
   children: ReactNode;
 }) {
   return (
-    <section>
-      <h2 className="mb-3 px-1 text-[15px] font-semibold text-[#191f28]">
+    <section className="overflow-hidden rounded-xl bg-[#f9fafb] pb-2">
+      <h2 className="px-5 pb-1 pt-4 text-[16px] font-bold tracking-[-0.02em] text-[#333d4b]">
         {title}
       </h2>
-      <div className="divide-y divide-slate-100 overflow-hidden rounded-2xl border border-slate-200 bg-white">
-        {children}
-      </div>
+      {children}
     </section>
   );
 }
@@ -36,18 +34,18 @@ export function MyPageItem({
   const content = (
     <>
       <span
-        className={`min-w-0 text-[15px] font-medium ${danger ? "text-red-600" : "text-[#333d4b]"}`}
+        className={`min-w-0 text-[16px] font-semibold tracking-[-0.02em] ${danger ? "text-[#ff3b30]" : "text-[#333d4b]"}`}
       >
         {title}
       </span>
       <span className="ml-auto flex min-w-0 items-center gap-2">
         {value && (
-          <span className="truncate text-[14px] font-normal text-[#8b95a1]">
+          <span className="truncate text-[14px] font-medium tracking-[-0.01em] text-[#6b7684]">
             {value}
           </span>
         )}
         <ChevronRight
-          className={`size-5 shrink-0 ${danger ? "text-red-400" : "text-[#b0b8c1]"}`}
+          className={`size-5 shrink-0 ${danger ? "text-[#ff3b30]" : "text-[#6b7684]"}`}
           strokeWidth={2}
           aria-hidden="true"
         />
@@ -56,7 +54,7 @@ export function MyPageItem({
   );
 
   const className =
-    "flex min-h-[64px] w-full items-center justify-between gap-4 px-5 py-4 text-left transition-colors";
+    "flex min-h-14 w-full items-center justify-between gap-3 px-5 py-3 text-left transition-colors duration-150";
 
   if (onClick) {
     return (
@@ -64,7 +62,7 @@ export function MyPageItem({
         type="button"
         onClick={onClick}
         disabled={disabled}
-        className={`${className} cursor-pointer hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-60`}
+        className={`${className} cursor-pointer hover:bg-[#f2f4f6] disabled:cursor-not-allowed disabled:opacity-60`}
       >
         {content}
       </button>

@@ -1,6 +1,5 @@
 import Link from "next/link";
 import Image from "next/image";
-import { Suspense } from "react";
 import { Bell, UserRound } from "lucide-react";
 
 import { getSessionUser } from "@/lib/session";
@@ -109,14 +108,17 @@ export function SiteAccountActions({ dark = false }: { dark?: boolean }) {
 function SiteHeaderContent({
   user,
   showNavigation,
+  navigationItems,
 }: {
   user: Awaited<ReturnType<typeof getSessionUser>>;
   showNavigation: boolean;
+  navigationItems?: MenuItem[];
 }) {
   const loggedIn = user?.authenticated ?? false;
-  const menus = user?.isAdmin
+  const defaultMenus = user?.isAdmin
     ? [...MENUS, { label: "관리자페이지", href: "/admin" }]
     : MENUS;
+  const menus = navigationItems ?? defaultMenus;
 
   return (
     <>
@@ -144,41 +146,30 @@ function SiteHeaderContent({
   );
 }
 
-async function SessionSiteHeaderContent({
-  showNavigation,
-}: {
-  showNavigation: boolean;
-}) {
-  return (
-    <SiteHeaderContent
-      user={await getSessionUser()}
-      showNavigation={showNavigation}
-    />
-  );
-}
-
-export function SiteHeader({
+export async function SiteHeader({
   minimal = false,
   showNavigation = true,
   brandHref = "/",
+  navigationItems,
 }: {
   minimal?: boolean;
   showNavigation?: boolean;
   brandHref?: string | null;
+  navigationItems?: MenuItem[];
 }) {
+  const user = minimal ? null : await getSessionUser();
+
   return (
     <header className="sticky top-0 z-[2147483647] h-auto min-h-[52px] w-full bg-white/85 font-bold shadow-none backdrop-blur-[8px] [font-synthesis:auto]">
       <div className="relative box-border flex min-h-[52px] w-full items-center justify-between px-4 min-[840px]:grid min-[840px]:grid-cols-[auto_minmax(0,1fr)_auto_auto]">
         <SiteBrand href={brandHref} />
 
         {!minimal && (
-          <Suspense
-            fallback={
-              <SiteHeaderContent user={null} showNavigation={showNavigation} />
-            }
-          >
-            <SessionSiteHeaderContent showNavigation={showNavigation} />
-          </Suspense>
+          <SiteHeaderContent
+            user={user}
+            showNavigation={showNavigation}
+            navigationItems={navigationItems}
+          />
         )}
       </div>
     </header>

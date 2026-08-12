@@ -13,7 +13,7 @@ const OAUTH_PROVIDER_LABELS = {
 
 export function AccountPanel({ user }: { user: CurrentUser | null }) {
   return (
-    <div className="space-y-8">
+    <div className="space-y-4">
       <MyPageSection title="계정">
         <MyPageItem title="닉네임" value={user?.nickname ?? "-"} />
         <MyPageItem
