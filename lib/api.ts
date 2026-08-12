@@ -24,6 +24,15 @@ export type RegistrationInput = {
   nickname: string;
 };
 
+export type StudyGroupCreateInput = {
+  name: string;
+  description: string;
+};
+
+export type StudyGroupCreateResponse = {
+  studyGroupId: number;
+};
+
 export type OnboardingStart = {
   installationUrl: string;
 };
@@ -57,7 +66,8 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
     throw new ApiError(body?.message ?? "요청을 처리하지 못했습니다.", response.status);
   }
 
-  return response.json() as Promise<T>;
+  const body = await response.text();
+  return (body ? JSON.parse(body) : undefined) as T;
 }
 
 export function getCurrentUser() {
@@ -90,6 +100,14 @@ export async function startOnboarding() {
   return request<OnboardingStart>("/api/users/onboarding", {
     method: "POST",
     headers: await csrfHeader(),
+  });
+}
+
+export async function createStudyGroup(input: StudyGroupCreateInput) {
+  return request<StudyGroupCreateResponse>("/api/study-groups", {
+    method: "POST",
+    headers: { ...(await csrfHeader()), "Content-Type": "application/json" },
+    body: JSON.stringify(input),
   });
 }
 

@@ -534,6 +534,6 @@ export const MY_STUDY_GROUPS: StudyGroupSummary[] = [
   },
 ];
 
-export function studyGroupHref(slug: string) {
-  return `/study/${encodeURIComponent(slug)}`;
+export function studyGroupHref(studyGroupId: number) {
+  return `/study/${studyGroupId}`;
 }

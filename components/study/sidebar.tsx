@@ -219,10 +219,7 @@ export function Explorer({
       >
         <ul className="divide-y divide-code-border overflow-hidden rounded-xl border border-code-border bg-code-bg/40">
           {STUDY_MEMBERS.map((member) => (
-            <li key={member.name} className="flex items-center gap-3 px-4 py-3">
-              <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-accent/15 text-[13px] font-semibold text-accent-soft">
-                {member.name.slice(0, 1)}
-              </span>
+            <li key={member.name} className="flex items-center px-4 py-3">
               <span className="min-w-0 flex-1 truncate text-[14px] font-medium text-code-fg">
                 {member.name}
               </span>

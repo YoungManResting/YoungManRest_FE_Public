@@ -12,6 +12,7 @@ type ModalProps = {
   onClose: () => void;
   widthClassName?: string;
   square?: boolean;
+  closeOnDismiss?: boolean;
 };
 
 export function Modal({
@@ -23,6 +24,7 @@ export function Modal({
   onClose,
   widthClassName = "max-w-2xl",
   square = false,
+  closeOnDismiss = true,
 }: ModalProps) {
   const titleId = useId();
   const descriptionId = useId();
@@ -32,7 +34,7 @@ export function Modal({
 
     const previousOverflow = document.body.style.overflow;
     const closeOnEscape = (event: KeyboardEvent) => {
-      if (event.key === "Escape") onClose();
+      if (closeOnDismiss && event.key === "Escape") onClose();
     };
 
     document.body.style.overflow = "hidden";
@@ -42,7 +44,7 @@ export function Modal({
       document.body.style.overflow = previousOverflow;
       window.removeEventListener("keydown", closeOnEscape);
     };
-  }, [onClose, open]);
+  }, [closeOnDismiss, onClose, open]);
 
   if (!open) return null;
 
@@ -50,7 +52,7 @@ export function Modal({
     <div
       className="fixed inset-0 z-[100] flex items-center justify-center bg-black/70 p-4"
       onMouseDown={(event) => {
-        if (event.target === event.currentTarget) onClose();
+        if (closeOnDismiss && event.target === event.currentTarget) onClose();
       }}
     >
       <div

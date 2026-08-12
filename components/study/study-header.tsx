@@ -1,24 +1,16 @@
-"use client";
-
 import Link from "next/link";
-import { useParams } from "next/navigation";
 import { ChevronLeft } from "lucide-react";
 import type { ReactNode } from "react";
-
-import { formatStudyGroupName } from "@/lib/study-group";
 
 export function StudyHeader({
   brand,
   rightActions,
+  studyGroupName,
 }: {
   brand: ReactNode;
   rightActions: ReactNode;
+  studyGroupName?: string;
 }) {
-  const { studyGroup } = useParams<{ studyGroup?: string }>();
-  const studyGroupName = studyGroup
-    ? formatStudyGroupName(studyGroup)
-    : null;
-
   return (
     <header className="sticky top-0 z-[2147483647] h-auto min-h-[52px] w-full bg-code-panel font-bold shadow-none [font-synthesis:auto]">
       <div className="relative box-border flex min-h-[52px] w-full items-center justify-between px-4">

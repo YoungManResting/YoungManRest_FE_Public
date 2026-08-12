@@ -1,17 +1,38 @@
 import type { Metadata } from "next";
+import { notFound } from "next/navigation";
 
 import { Workspace } from "@/components/study/workspace";
-import { formatStudyGroupName } from "@/lib/study-group";
+import {
+  SiteAccountActions,
+  SiteBrand,
+  SiteLoginButton,
+} from "@/components/layout/site-header";
+import { StudyHeader } from "@/components/study/study-header";
+import { getStudyGroup } from "@/lib/study-group-api";
+import { getSessionUser } from "@/lib/session";
+
+async function findStudyGroup(studyGroup: string) {
+  const studyGroupId = Number(studyGroup);
+
+  if (!Number.isSafeInteger(studyGroupId)) notFound();
+
+  const group = await getStudyGroup(studyGroupId);
+
+  if (!group) notFound();
+
+  return group;
+}
 
 export async function generateMetadata({
   params,
 }: {
   params: Promise<{ studyGroup: string }>;
 }): Promise<Metadata> {
-  const { studyGroup } = await params;
+  const { studyGroup: studyGroupParam } = await params;
+  const studyGroup = await findStudyGroup(studyGroupParam);
 
   return {
-    title: `${formatStudyGroupName(studyGroup)} — 쉬었음.com`,
+    title: `${studyGroup.studyGroupName} — 쉬었음.com`,
   };
 }
 
@@ -20,7 +41,20 @@ export default async function StudyGroupPage({
 }: {
   params: Promise<{ studyGroup: string }>;
 }) {
-  const { studyGroup } = await params;
+  const { studyGroup: studyGroupParam } = await params;
+  const studyGroup = await findStudyGroup(studyGroupParam);
+  const user = await getSessionUser();
 
-  return <Workspace studyGroupName={formatStudyGroupName(studyGroup)} />;
+  return (
+    <>
+      <StudyHeader
+        brand={<SiteBrand dark />}
+        rightActions={
+          user?.authenticated ? <SiteAccountActions dark /> : <SiteLoginButton />
+        }
+        studyGroupName={studyGroup.studyGroupName}
+      />
+      <Workspace studyGroupName={studyGroup.studyGroupName} />
+    </>
+  );
 }
