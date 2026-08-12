@@ -317,9 +317,9 @@ export function Workspace({
 
         {activeFile ? (
           <>
-            {/* breadcrumbs */}
-            <div className="flex h-7 shrink-0 items-center gap-1.5 overflow-hidden px-4 font-mono text-[11.5px] text-code-faint">
-              <div className="flex min-w-0 flex-1 items-center gap-1.5 overflow-hidden">
+            {activeFile.kind !== "schedule" && (
+              <div className="flex h-7 shrink-0 items-center gap-1.5 overflow-hidden px-4 font-mono text-[11.5px] text-code-faint">
+                <div className="flex min-w-0 flex-1 items-center gap-1.5 overflow-hidden">
                 {activeFile.breadcrumbs.map((crumb, i) => (
                   <span
                     key={`${crumb}-${i}`}
@@ -369,10 +369,10 @@ export function Workspace({
                     )}
                   </>
                 )}
-              </div>
+                </div>
 
-              {isProblemSource(activeFile) && (
-                <div className="ml-auto flex shrink-0 items-center gap-1.5">
+                {isProblemSource(activeFile) && (
+                  <div className="ml-auto flex shrink-0 items-center gap-1.5">
                   <button
                     type="button"
                     onClick={() => setSyncMode("push")}
@@ -389,9 +389,10 @@ export function Workspace({
                     <GithubIcon className="size-3" />
                     Git에서 불러오기
                   </button>
-                </div>
-              )}
-            </div>
+                  </div>
+                )}
+              </div>
+            )}
 
             {activeFile.kind === "schedule" ? (
               <ScheduleView

@@ -2,6 +2,7 @@
 
 import { useLayoutEffect, useRef, useState } from "react";
 import { ArrowUp, X } from "lucide-react";
+import Image from "next/image";
 
 const MIN_HEIGHT = 48;
 const MAX_HEIGHT = 144;
@@ -13,6 +14,7 @@ export function ScheduleChatComposer({
   studyGroupName: string;
 }) {
   const inputRef = useRef<HTMLTextAreaElement>(null);
+  const messagesEndRef = useRef<HTMLDivElement>(null);
   const [message, setMessage] = useState("");
   const [isOpen, setIsOpen] = useState(false);
   const [messages, setMessages] = useState<
@@ -32,6 +34,10 @@ export function ScheduleChatComposer({
     input.style.overflowY = input.scrollHeight > MAX_HEIGHT ? "auto" : "hidden";
   }, [message]);
 
+  useLayoutEffect(() => {
+    messagesEndRef.current?.scrollIntoView({ block: "end" });
+  }, [messages]);
+
   function sendMessage() {
     const text = message.trim();
     if (!text) return;
@@ -44,6 +50,7 @@ export function ScheduleChatComposer({
         text: "일정과 관련된 내용을 함께 확인해볼게요. 현재는 채팅 화면 목업입니다.",
       },
     ]);
+    setIsOpen(true);
     setMessage("");
   }
 
@@ -55,7 +62,7 @@ export function ScheduleChatComposer({
             aria-label={`${studyGroupName} 에이전트 채팅`}
             className="mb-3 overflow-hidden rounded-2xl border border-code-border bg-code-panel shadow-[0_12px_32px_rgba(0,0,0,0.32)]"
           >
-            <header className="flex h-10 items-center justify-between border-b border-code-border px-4">
+            <header className="flex h-10 items-center justify-between px-4">
               <h2 className="text-[13px] font-semibold text-code-fg">
                 {studyGroupName} agents
               </h2>
@@ -68,7 +75,7 @@ export function ScheduleChatComposer({
                 <X className="size-3.5" aria-hidden="true" />
               </button>
             </header>
-            <div className="thin-scroll flex max-h-56 min-h-28 flex-col gap-3 overflow-y-auto px-4 py-3">
+            <div className="thin-scroll flex h-[260px] flex-col gap-3 overflow-y-auto px-4 py-3">
               {messages.length === 0 ? (
                 <p className="my-auto text-center text-[12px] text-code-faint">
                   일정에 관해 무엇이든 물어보세요.
@@ -77,8 +84,23 @@ export function ScheduleChatComposer({
                 messages.map((chat, index) => (
                   <div
                     key={`${chat.role}-${index}`}
-                    className={chat.role === "user" ? "flex justify-end" : "flex justify-start"}
+                    className={
+                      chat.role === "user"
+                        ? "flex justify-end"
+                        : "flex items-start gap-2"
+                    }
                   >
+                    {chat.role === "assistant" && (
+                      <span className="flex size-6 shrink-0 items-center justify-center overflow-hidden rounded-full border border-code-border bg-code-bg">
+                        <Image
+                          src="/images/brand/rested-header-logo.svg"
+                          alt="쉬었음 에이전트"
+                          width={16}
+                          height={16}
+                          className="h-4 w-4"
+                        />
+                      </span>
+                    )}
                     <p
                       className={`max-w-[78%] whitespace-pre-wrap break-words rounded-2xl px-3 py-2 text-[12px] leading-5 ${
                         chat.role === "user"
@@ -91,6 +113,7 @@ export function ScheduleChatComposer({
                   </div>
                 ))
               )}
+              <div ref={messagesEndRef} />
             </div>
           </section>
         )}
@@ -98,11 +121,10 @@ export function ScheduleChatComposer({
           <textarea
             ref={inputRef}
             aria-label="스터디 채팅 메시지 입력"
-            placeholder="스터디원에게 메시지 보내기"
+            placeholder="AI 에이전트에게 무엇이든 물어보세요."
             rows={1}
             value={message}
             onChange={(event) => setMessage(event.target.value)}
-            onFocus={() => setIsOpen(true)}
             onKeyDown={(event) => {
               if (event.key !== "Enter" || event.shiftKey || event.nativeEvent.isComposing) return;
               event.preventDefault();
