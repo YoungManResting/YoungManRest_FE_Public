@@ -5,7 +5,6 @@ import { ArrowRight, Check } from "lucide-react";
 
 import { Modal } from "@/components/ui/modal";
 
-import { FILE_MAP } from "./data";
 import { diffLines, type DiffRow } from "./line-diff";
 
 export type GitSyncMode = "push" | "pull";
@@ -64,6 +63,7 @@ export function GitSyncModal({
   open,
   mode,
   fileId,
+  fileName,
   local,
   remote,
   onConfirm,
@@ -73,6 +73,7 @@ export function GitSyncModal({
   mode: GitSyncMode;
   /** File being synced from the active editor. */
   fileId: string;
+  fileName?: string;
   /** Current editor contents, keyed by file id. */
   local: Record<string, string>;
   /** Contents stored in Git, keyed by file id. */
@@ -92,7 +93,6 @@ export function GitSyncModal({
   }, [fileId, local, mode, remote]);
 
   const hasChanges = Boolean(fileId) && local[fileId] !== remote[fileId];
-  const selectedFile = fileId ? FILE_MAP[fileId] : undefined;
 
   return (
     <Modal
@@ -124,7 +124,7 @@ export function GitSyncModal({
             />
           </div>
           <section
-            aria-label={`${selectedFile?.name ?? ""} 적용 전 · 적용 후 비교`}
+            aria-label={`${fileName ?? ""} 적용 전 · 적용 후 비교`}
             className="overflow-hidden rounded-lg border border-code-border bg-code-bg"
           >
 

@@ -15,30 +15,28 @@ import {
 } from "@/lib/api";
 import type { StudyGroupMember } from "@/lib/study-group-api";
 
-import { FILE_MAP, TREE, type TreeNode } from "./data";
+import { type TreeNode, type WorkspaceFile } from "./data";
 import { InviteMembersModal } from "./invite-members-modal";
 import { StudyProgressIcon } from "./progress-ring";
 import { StudySidebar } from "./study-shell";
 
 function FileRow({
-  id,
+  file,
   depth,
   active,
   dirty,
   onOpen,
 }: {
-  id: string;
+  file: WorkspaceFile;
   depth: number;
   active: boolean;
   dirty: boolean;
   onOpen: (id: string) => void;
 }) {
-  const file = FILE_MAP[id];
-
   return (
     <button
       type="button"
-      onClick={() => onOpen(id)}
+      onClick={() => onOpen(file.id)}
       aria-current={active ? "true" : undefined}
       style={{ paddingLeft: `${depth * 14 + 8}px` }}
       className={`flex w-full items-center gap-2 py-[3px] pr-2 text-left text-[12.5px] transition-colors ${
@@ -58,6 +56,7 @@ function FileRow({
 
 function Tree({
   nodes,
+  files,
   depth,
   activeId,
   dirtyIds,
@@ -65,6 +64,7 @@ function Tree({
   onOpenMany,
 }: {
   nodes: TreeNode[];
+  files: Record<string, WorkspaceFile>;
   depth: number;
   activeId: string;
   dirtyIds: string[];
@@ -80,7 +80,7 @@ function Tree({
           return (
             <FileRow
               key={node.id}
-              id={node.id}
+              file={files[node.id]}
               depth={depth}
               active={node.id === activeId}
               dirty={dirtyIds.includes(node.id)}
@@ -89,9 +89,9 @@ function Tree({
           );
         }
 
-        const isOpen = !collapsed[node.name];
+        const isOpen = !collapsed[node.id];
         const openFolder = () => {
-          setCollapsed((prev) => ({ ...prev, [node.name]: isOpen }));
+          setCollapsed((prev) => ({ ...prev, [node.id]: isOpen }));
           onOpenMany(
             node.children.flatMap((child) =>
               child.type === "file" ? [child.id] : [],
@@ -100,7 +100,7 @@ function Tree({
         };
 
         return (
-          <div key={node.name}>
+          <div key={node.id}>
             <button
               type="button"
               aria-expanded={isOpen}
@@ -120,6 +120,7 @@ function Tree({
             {isOpen && (
               <Tree
                 nodes={node.children}
+                files={files}
                 depth={depth + 1}
                 activeId={activeId}
                 dirtyIds={dirtyIds}
@@ -143,6 +144,8 @@ export function Explorer({
   studyGroupName,
   isOwner,
   studyGroupMembers,
+  tree,
+  files,
 }: {
   activeId: string;
   dirtyIds: string[];
@@ -152,6 +155,8 @@ export function Explorer({
   studyGroupName: string;
   isOwner: boolean;
   studyGroupMembers: StudyGroupMember[];
+  tree: TreeNode[];
+  files: Record<string, WorkspaceFile>;
 }) {
   const router = useRouter();
   const [isInviteModalOpen, setIsInviteModalOpen] = useState(false);
@@ -272,7 +277,8 @@ export function Explorer({
       <StudySidebar>
         <div className="thin-scroll min-h-0 flex-1 overflow-y-auto pb-2">
           <Tree
-            nodes={TREE}
+            nodes={tree}
+            files={files}
             depth={1}
             activeId={activeId}
             dirtyIds={dirtyIds}

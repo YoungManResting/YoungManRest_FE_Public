@@ -8,14 +8,10 @@ import { FileKindIcon } from "@/components/file-icon";
 import { BottomPanel } from "./bottom-panel";
 import { CodeEditor } from "./code-editor";
 import {
-  FILES,
-  FILE_MAP,
-  INITIAL_ACTIVE_ID,
-  INITIAL_SOLVED_IDS,
-  INITIAL_TAB_IDS,
+  createInitialStudyWorkspace,
+  createStudyWorkspace,
   initialGitContents,
   isProblemSource,
-  PROBLEM_FOLDER,
 } from "./data";
 import { GitSyncModal, type GitSyncMode } from "./git-sync-modal";
 import { RichMarkdownEditor } from "./rich-markdown-editor";
@@ -26,8 +22,10 @@ import type { StudyGroupMember } from "@/lib/study-group-api";
 
 type CodeLanguage = "java" | "python";
 
-function initialContents() {
-  return Object.fromEntries(FILES.map((file) => [file.id, file.content]));
+function initialContents(
+  files: ReturnType<typeof createStudyWorkspace>["files"],
+) {
+  return Object.fromEntries(files.map((file) => [file.id, file.content]));
 }
 
 /** "완료 ☑" — 문제 폴더의 소스 파일에만 붙는 풀이 완료 체크. */
@@ -80,19 +78,48 @@ export function Workspace({
   isOwner: boolean;
   studyGroupMembers: StudyGroupMember[];
 }) {
-  const [drafts, setDrafts] = useState<Record<string, string>>(initialContents);
-  const [saved, setSaved] = useState<Record<string, string>>(initialContents);
+  const initialWorkspace = useMemo(
+    () => createInitialStudyWorkspace(studyGroupMembers),
+    [studyGroupMembers],
+  );
+  const [drafts, setDrafts] = useState<Record<string, string>>(() =>
+    initialContents(initialWorkspace.files),
+  );
+  const [saved, setSaved] = useState<Record<string, string>>(() =>
+    initialContents(initialWorkspace.files),
+  );
   /** Git 원격 스냅샷 — 로컬 저장(`saved`)과 별개로 추적한다. */
   const [gitContents, setGitContents] =
-    useState<Record<string, string>>(initialGitContents);
-  const [tabIds, setTabIds] = useState<string[]>(INITIAL_TAB_IDS);
-  const [activeId, setActiveId] = useState<string>(INITIAL_ACTIVE_ID);
+    useState<Record<string, string>>(() =>
+      initialGitContents(initialWorkspace.files),
+    );
+  const [tabIds, setTabIds] = useState<string[]>(
+    initialWorkspace.initialTabIds,
+  );
+  const [activeId, setActiveId] = useState<string>(
+    initialWorkspace.initialActiveId,
+  );
   const [languageOverrides, setLanguageOverrides] = useState<
     Record<string, CodeLanguage>
   >({});
   const [syncMode, setSyncMode] = useState<GitSyncMode | null>(null);
   /** 풀이 완료로 체크한 파일 (목업). */
-  const [solvedIds, setSolvedIds] = useState<string[]>(INITIAL_SOLVED_IDS);
+  const [solvedIds, setSolvedIds] = useState<string[]>([]);
+  const studyWorkspace = useMemo(
+    () => createStudyWorkspace(drafts.schedule ?? "", studyGroupMembers),
+    [drafts.schedule, studyGroupMembers],
+  );
+  const fileMap = useMemo(
+    () =>
+      Object.fromEntries(studyWorkspace.files.map((file) => [file.id, file])),
+    [studyWorkspace.files],
+  );
+
+  const contentOf = useCallback(
+    (contents: Record<string, string>, id: string) =>
+      contents[id] ?? fileMap[id]?.content ?? "",
+    [fileMap],
+  );
 
   const toggleSolved = useCallback((id: string) => {
     setSolvedIds((prev) =>
@@ -111,32 +138,58 @@ export function Workspace({
       // 현재 파일의 로컬 내용을 Git에 올린다.
       setGitContents((current) => ({
         ...current,
-        [activeId]: drafts[activeId],
+        [activeId]: contentOf(drafts, activeId),
       }));
-      setSaved((current) => ({ ...current, [activeId]: drafts[activeId] }));
+      setSaved((current) => ({
+        ...current,
+        [activeId]: contentOf(drafts, activeId),
+      }));
     }
 
     if (syncMode === "pull") {
       // 현재 파일에 Git 내용을 적용한다.
       setDrafts((current) => ({
         ...current,
-        [activeId]: gitContents[activeId],
+        [activeId]: contentOf(gitContents, activeId),
       }));
       setSaved((current) => ({
         ...current,
-        [activeId]: gitContents[activeId],
+        [activeId]: contentOf(gitContents, activeId),
       }));
     }
 
     setSyncMode(null);
-  }, [activeId, drafts, gitContents, syncMode]);
+  }, [activeId, contentOf, drafts, gitContents, syncMode]);
 
   const dirtyIds = useMemo(
-    () => FILES.map((file) => file.id).filter((id) => drafts[id] !== saved[id]),
-    [drafts, saved],
+    () =>
+      studyWorkspace.files
+        .map((file) => file.id)
+        .filter((id) => contentOf(drafts, id) !== contentOf(saved, id)),
+    [contentOf, drafts, saved, studyWorkspace.files],
+  );
+  const modalLocalContents = useMemo(
+    () =>
+      Object.fromEntries(
+        studyWorkspace.files.map((file) => [
+          file.id,
+          contentOf(drafts, file.id),
+        ]),
+      ),
+    [contentOf, drafts, studyWorkspace.files],
+  );
+  const modalGitContents = useMemo(
+    () =>
+      Object.fromEntries(
+        studyWorkspace.files.map((file) => [
+          file.id,
+          contentOf(gitContents, file.id),
+        ]),
+      ),
+    [contentOf, gitContents, studyWorkspace.files],
   );
 
-  const activeFile = activeId ? FILE_MAP[activeId] : undefined;
+  const activeFile = activeId ? fileMap[activeId] : undefined;
   const editorLanguage = activeFile
     ? (languageOverrides[activeFile.id] ?? activeFile.language)
     : undefined;
@@ -196,12 +249,14 @@ export function Workspace({
             studyGroupName={studyGroupName}
             isOwner={isOwner}
             studyGroupMembers={studyGroupMembers}
+            tree={studyWorkspace.tree}
+            files={fileMap}
           />
         }
       >
         {/* mobile file switcher — the explorer is desktop only */}
         <div className="thin-scroll flex shrink-0 gap-1.5 overflow-x-auto border-b border-code-border bg-code-panel px-2 py-1.5 md:hidden">
-          {FILES.map((file) => (
+          {studyWorkspace.files.map((file) => (
             <button
               key={file.id}
               type="button"
@@ -224,7 +279,8 @@ export function Workspace({
           className="thin-scroll flex h-9 shrink-0 items-stretch overflow-x-auto border-b border-code-border bg-code-panel"
         >
           {tabIds.map((id) => {
-            const file = FILE_MAP[id];
+            const file = fileMap[id];
+            if (!file) return null;
             const isActive = id === activeId;
             const isDirty = dirtyIds.includes(id);
 
@@ -270,30 +326,19 @@ export function Workspace({
                     className="flex items-center gap-1.5"
                   >
                     {i > 0 && <span className="text-code-line">›</span>}
-                    {crumb === PROBLEM_FOLDER ? (
-                      <a
-                        href="https://swexpertacademy.com/main/main.do"
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="underline decoration-code-faint underline-offset-2 transition-colors hover:text-accent-soft"
-                      >
-                        {crumb}
-                      </a>
-                    ) : (
-                      <span
-                        className={
-                          i === activeFile.breadcrumbs.length - 1
-                            ? "text-code-dim"
-                            : ""
-                        }
-                      >
-                        {i === 0 ? studyGroupName : crumb}
-                      </span>
-                    )}
+                    <span
+                      className={
+                        i === activeFile.breadcrumbs.length - 1
+                          ? "text-code-dim"
+                          : ""
+                      }
+                    >
+                      {i === 0 ? studyGroupName : crumb}
+                    </span>
                   </span>
                 ))}
 
-                {activeFile.language !== "markdown" && (
+                {isProblemSource(activeFile) && (
                   <>
                     <label className="shrink-0">
                       <span className="sr-only">
@@ -326,41 +371,43 @@ export function Workspace({
                 )}
               </div>
 
-              <div className="ml-auto flex shrink-0 items-center gap-1.5">
-                <button
-                  type="button"
-                  onClick={() => setSyncMode("push")}
-                  className="flex h-5 items-center gap-1 rounded border border-code-border bg-code-raised px-2 text-[10.5px] font-semibold tracking-wide text-code-dim transition-colors hover:border-code-faint hover:text-code-fg focus:outline-none focus-visible:border-accent"
-                >
-                  <GithubIcon className="size-3" />
-                  Git에 저장하기
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setSyncMode("pull")}
-                  className="flex h-5 items-center gap-1 rounded border border-code-border bg-code-raised px-2 text-[10.5px] font-semibold tracking-wide text-code-dim transition-colors hover:border-code-faint hover:text-code-fg focus:outline-none focus-visible:border-accent"
-                >
-                  <GithubIcon className="size-3" />
-                  Git에서 불러오기
-                </button>
-              </div>
+              {isProblemSource(activeFile) && (
+                <div className="ml-auto flex shrink-0 items-center gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => setSyncMode("push")}
+                    className="flex h-5 items-center gap-1 rounded border border-code-border bg-code-raised px-2 text-[10.5px] font-semibold tracking-wide text-code-dim transition-colors hover:border-code-faint hover:text-code-fg focus:outline-none focus-visible:border-accent"
+                  >
+                    <GithubIcon className="size-3" />
+                    Git에 저장하기
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setSyncMode("pull")}
+                    className="flex h-5 items-center gap-1 rounded border border-code-border bg-code-raised px-2 text-[10.5px] font-semibold tracking-wide text-code-dim transition-colors hover:border-code-faint hover:text-code-fg focus:outline-none focus-visible:border-accent"
+                  >
+                    <GithubIcon className="size-3" />
+                    Git에서 불러오기
+                  </button>
+                </div>
+              )}
             </div>
 
             {activeFile.kind === "schedule" ? (
               <ScheduleView
-                value={drafts[activeFile.id]}
+                value={contentOf(drafts, activeFile.id)}
                 onChange={updateActive}
               />
             ) : activeFile.language === "markdown" ? (
               <RichMarkdownEditor
                 key={activeFile.id}
-                value={drafts[activeFile.id]}
+                value={contentOf(drafts, activeFile.id)}
                 fileName={activeFile.name}
                 onChange={updateActive}
               />
             ) : (
               <CodeEditor
-                value={drafts[activeFile.id]}
+                value={contentOf(drafts, activeFile.id)}
                 language={editorLanguage ?? activeFile.language}
                 onChange={updateActive}
                 label={`${activeFile.name} 코드 편집기`}
@@ -378,15 +425,16 @@ export function Workspace({
           </div>
         )}
 
-        <BottomPanel />
+        {activeFile && isProblemSource(activeFile) && <BottomPanel />}
       </StudyShell>
 
       <GitSyncModal
         open={syncMode !== null}
         mode={syncMode ?? "push"}
         fileId={activeId}
-        local={drafts}
-        remote={gitContents}
+        fileName={activeFile?.name}
+        local={modalLocalContents}
+        remote={modalGitContents}
         onConfirm={confirmSync}
         onClose={closeSync}
       />

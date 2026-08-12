@@ -1,6 +1,9 @@
 /** Mock workspace contents for the study IDE. */
 
 import type { FileKind } from "@/components/file-icon";
+import type { StudyGroupMember } from "@/lib/study-group-api";
+
+import { parseSchedule } from "./schedule";
 
 export type { FileKind };
 
@@ -13,6 +16,17 @@ export type WorkspaceFile = {
   /** Editor breadcrumb trail. */
   breadcrumbs: string[];
   content: string;
+};
+
+export type TreeNode =
+  | { type: "folder"; id: string; name: string; children: TreeNode[] }
+  | { type: "file"; id: string };
+
+export type StudyWorkspace = {
+  files: WorkspaceFile[];
+  tree: TreeNode[];
+  initialActiveId: string;
+  initialTabIds: string[];
 };
 
 const BINARY_SEARCH_JAVA = String.raw`import java.io.BufferedReader;
@@ -120,38 +134,6 @@ def bfs(graph: dict[int, list[int]], start: int) -> list[int]:
 if __name__ == "__main__":
     sample = {1: [2, 3], 2: [1, 4], 3: [1, 4], 4: [2, 3]}
     print(bfs(sample, 1))  # [1, 2, 3, 4]
-`;
-
-const TWO_POINTER_PYTHON = String.raw`"""BOJ 2018 · 수들의 합 5
-
-연속한 자연수의 합으로 target을 만드는 경우의 수 — 투 포인터.
-시간복잡도: O(N)
-"""
-
-
-def count_intervals(target: int) -> int:
-    left = right = 1
-    total = 1
-    count = 1
-
-    while right < target:
-        if total < target:
-            right += 1
-            total += right
-        elif total > target:
-            total -= left
-            left += 1
-        else:
-            count += 1
-            right += 1
-            total += right
-
-    return count
-
-
-if __name__ == "__main__":
-    for value in (15, 10, 1):
-        print(value, count_intervals(value))
 `;
 
 const RETRO = `# 2026년 7월 4주차 회고
@@ -263,43 +245,7 @@ const SCHEDULE = `# 일정
 | 2026-07-17 | 그래프 탐색 | DFS와 BFS | https://www.acmicpc.net/problem/1260 |
 `;
 
-export const FILES: WorkspaceFile[] = [
-  {
-    id: "binary-search",
-    name: "원석.java",
-    kind: "java",
-    language: "java",
-    breadcrumbs: [
-      "쉬었음-스터디",
-      "1123.계단오르기",
-      "원석.java",
-    ],
-    content: BINARY_SEARCH_JAVA,
-  },
-  {
-    id: "knapsack",
-    name: "영민.java",
-    kind: "java",
-    language: "java",
-    breadcrumbs: ["쉬었음-스터디", "1123.계단오르기", "영민.java"],
-    content: KNAPSACK_JAVA,
-  },
-  {
-    id: "bfs",
-    name: "지혁.py",
-    kind: "py",
-    language: "python",
-    breadcrumbs: ["쉬었음-스터디", "1123.계단오르기", "지혁.py"],
-    content: BFS_PYTHON,
-  },
-  {
-    id: "two-pointer",
-    name: "two_pointer.py",
-    kind: "py",
-    language: "python",
-    breadcrumbs: ["쉬었음-스터디", "파이썬", "two_pointer.py", "count_intervals"],
-    content: TWO_POINTER_PYTHON,
-  },
+const STATIC_FILES: WorkspaceFile[] = [
   {
     id: "retro",
     name: "README.md",
@@ -325,10 +271,6 @@ export const FILES: WorkspaceFile[] = [
     content: README,
   },
 ];
-
-export const FILE_MAP: Record<string, WorkspaceFile> = Object.fromEntries(
-  FILES.map((file) => [file.id, file]),
-);
 
 /**
  * Git 원격에 저장되어 있는 버전 (목업).
@@ -460,45 +402,99 @@ if __name__ == "__main__":
 };
 
 /** Git에 저장된 스냅샷. 목업에 없는 파일은 로컬과 동일하다. */
-export function initialGitContents(): Record<string, string> {
+export function initialGitContents(
+  files: WorkspaceFile[],
+): Record<string, string> {
   return Object.fromEntries(
-    FILES.map((file) => [file.id, GIT_VERSIONS[file.id] ?? file.content]),
+    files.map((file) => [file.id, GIT_VERSIONS[file.id] ?? file.content]),
   );
 }
 
-export type TreeNode =
-  | { type: "folder"; name: string; children: TreeNode[] }
-  | { type: "file"; id: string };
-
-export const TREE: TreeNode[] = [
+const SOLUTION_TEMPLATES = [
   {
-    type: "folder",
-    name: "1123.계단오르기",
-    children: [
-      { type: "file", id: "binary-search" },
-      { type: "file", id: "knapsack" },
-      { type: "file", id: "bfs" },
-    ],
+    extension: "java",
+    kind: "java" as const,
+    language: "java" as const,
+    content: BINARY_SEARCH_JAVA,
   },
-  { type: "file", id: "retro" },
-  { type: "file", id: "schedule" },
+  {
+    extension: "java",
+    kind: "java" as const,
+    language: "java" as const,
+    content: KNAPSACK_JAVA,
+  },
+  {
+    extension: "py",
+    kind: "py" as const,
+    language: "python" as const,
+    content: BFS_PYTHON,
+  },
 ];
 
-export const INITIAL_TAB_IDS = ["binary-search"];
-export const INITIAL_ACTIVE_ID = "binary-search";
+/**
+ * 일정에 등록한 문제마다 스터디 멤버의 풀이 공간을 만드는 프런트엔드 목업이다.
+ * 서버 연동 전에도 일정과 탐색기 구조가 같은 데이터를 기준으로 움직인다.
+ */
+export function createStudyWorkspace(
+  scheduleSource: string,
+  studyGroupMembers: StudyGroupMember[],
+): StudyWorkspace {
+  const problemFiles: WorkspaceFile[] = [];
+  const tree: TreeNode[] = [];
 
-/** 문제 폴더 이름 — 브레드크럼 링크와 풀이 완료 체크의 기준. */
-export const PROBLEM_FOLDER = "1123.계단오르기";
+  for (const week of parseSchedule(scheduleSource)) {
+    week.rows.forEach((problem, problemIndex) => {
+      const title = problem.title.trim();
+      if (!title) return;
+
+      const problemId = `${week.start}-${problemIndex}`;
+      const children = studyGroupMembers.map((member, memberIndex) => {
+        const template =
+          SOLUTION_TEMPLATES[memberIndex % SOLUTION_TEMPLATES.length];
+        const fileId = `${problemId}-${member.userId}`;
+        const name = `${member.nickname}.${template.extension}`;
+
+        problemFiles.push({
+          id: fileId,
+          name,
+          kind: template.kind,
+          language: template.language,
+          breadcrumbs: ["쉬었음-스터디", title, name],
+          content: template.content,
+        });
+
+        return { type: "file" as const, id: fileId };
+      });
+
+      tree.push({ type: "folder", id: problemId, name: title, children });
+    });
+  }
+
+  const files = [...problemFiles, ...STATIC_FILES];
+  const firstProblemFile = problemFiles[0];
+
+  return {
+    files,
+    tree: [
+      ...tree,
+      { type: "file", id: "retro" },
+      { type: "file", id: "schedule" },
+    ],
+    initialActiveId: firstProblemFile?.id ?? "schedule",
+    initialTabIds: [firstProblemFile?.id ?? "schedule"],
+  };
+}
+
+export function createInitialStudyWorkspace(
+  studyGroupMembers: StudyGroupMember[],
+) {
+  return createStudyWorkspace(SCHEDULE, studyGroupMembers);
+}
 
 /** 문제 폴더 안의 소스 코드 파일인가(= 풀이 완료를 체크할 수 있는 파일). */
 export function isProblemSource(file: WorkspaceFile) {
-  return (
-    file.language !== "markdown" && file.breadcrumbs.includes(PROBLEM_FOLDER)
-  );
+  return file.language !== "markdown" && file.id !== "schedule";
 }
-
-/** 이미 풀이 완료로 체크된 파일 (목업). */
-export const INITIAL_SOLVED_IDS = ["knapsack"];
 
 /** 내가 속한 스터디 그룹 (목업). */
 export type StudyGroupSummary = {

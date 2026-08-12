@@ -78,15 +78,9 @@ export function BottomPanel() {
             {comments.map((item) => (
               <article
                 key={item.id}
-                className="flex items-start gap-2.5 rounded-lg px-2 py-1.5 hover:bg-code-hover/40"
+                className="rounded-lg px-2 py-1.5 hover:bg-code-hover/40"
               >
-                <span
-                  aria-hidden="true"
-                  className="flex size-7 shrink-0 items-center justify-center rounded-full bg-accent/15 text-[10.5px] font-semibold text-accent-soft"
-                >
-                  {item.author.slice(0, 1)}
-                </span>
-                <div className="min-w-0 flex-1">
+                <div className="min-w-0">
                   <div className="flex items-baseline gap-2">
                     <span className="text-[12px] font-semibold text-code-fg">
                       {item.author}
