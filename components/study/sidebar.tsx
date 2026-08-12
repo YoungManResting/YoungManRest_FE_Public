@@ -38,7 +38,12 @@ function FileRow({
       type="button"
       onClick={() => onOpen(file.id)}
       aria-current={active ? "true" : undefined}
-      style={{ paddingLeft: `${depth * 14 + 8}px` }}
+      style={{
+        paddingLeft:
+          file.id === "retro" || file.id === "schedule"
+            ? "10px"
+            : `${depth * 14 + 8}px`,
+      }}
       className={`flex w-full items-center gap-2 py-[3px] pr-2 text-left text-[12.5px] transition-colors ${
         active
           ? "bg-white/[0.08] text-code-fg"

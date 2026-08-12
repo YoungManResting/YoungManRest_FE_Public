@@ -10,6 +10,7 @@ import {
 } from "react";
 import { ArrowUpRight, ChevronRight, Plus, Trash2 } from "lucide-react";
 
+import { ScheduleChatComposer } from "./schedule-chat-composer";
 import {
   COLUMNS,
   EMPTY_ROW,
@@ -194,9 +195,11 @@ function ProblemTable({
 export function ScheduleView({
   value,
   onChange,
+  studyGroupName,
 }: {
   value: string;
   onChange: (next: string) => void;
+  studyGroupName: string;
 }) {
   const [weeks, setWeeks] = useState<ScheduleWeek[]>(() =>
     parseSchedule(value),
@@ -282,8 +285,9 @@ export function ScheduleView({
   }, [commit, currentStart, weeks]);
 
   return (
-    <div className="thin-scroll min-h-0 min-w-0 flex-1 overflow-auto bg-code-bg">
-      <div className="mx-auto w-full max-w-[880px] px-5 py-8 sm:px-12 sm:py-12">
+    <div className="relative min-h-0 min-w-0 flex-1 overflow-hidden bg-code-bg">
+      <div className="thin-scroll h-full overflow-auto">
+        <div className="mx-auto w-full max-w-[880px] px-5 pb-40 pt-8 sm:px-12 sm:pb-44 sm:pt-12">
         <h1 className="text-[26px] font-bold tracking-tight text-white">
           일정
         </h1>
@@ -367,7 +371,9 @@ export function ScheduleView({
             </li>
           </ul>
         </div>
+        </div>
       </div>
+      <ScheduleChatComposer studyGroupName={studyGroupName} />
     </div>
   );
 }

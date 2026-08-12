@@ -1,0 +1,129 @@
+"use client";
+
+import { useLayoutEffect, useRef, useState } from "react";
+import { ArrowUp, X } from "lucide-react";
+
+const MIN_HEIGHT = 48;
+const MAX_HEIGHT = 144;
+
+/** 일정 화면 하단에 고정되는 채팅 입력 UI. 전송 연동은 준비 중이다. */
+export function ScheduleChatComposer({
+  studyGroupName,
+}: {
+  studyGroupName: string;
+}) {
+  const inputRef = useRef<HTMLTextAreaElement>(null);
+  const [message, setMessage] = useState("");
+  const [isOpen, setIsOpen] = useState(false);
+  const [messages, setMessages] = useState<
+    { role: "user" | "assistant"; text: string }[]
+  >([]);
+
+  useLayoutEffect(() => {
+    const input = inputRef.current;
+    if (!input) return;
+
+    input.style.height = "auto";
+    const height = Math.min(
+      Math.max(input.scrollHeight, MIN_HEIGHT),
+      MAX_HEIGHT,
+    );
+    input.style.height = `${height}px`;
+    input.style.overflowY = input.scrollHeight > MAX_HEIGHT ? "auto" : "hidden";
+  }, [message]);
+
+  function sendMessage() {
+    const text = message.trim();
+    if (!text) return;
+
+    setMessages((current) => [
+      ...current,
+      { role: "user", text },
+      {
+        role: "assistant",
+        text: "일정과 관련된 내용을 함께 확인해볼게요. 현재는 채팅 화면 목업입니다.",
+      },
+    ]);
+    setMessage("");
+  }
+
+  return (
+    <footer className="pointer-events-none absolute inset-x-0 bottom-0 z-10 bg-gradient-to-t from-code-bg via-code-bg/95 to-transparent px-5 pb-5 pt-12 sm:px-12">
+      <div className="pointer-events-auto mx-auto w-full max-w-[760px]">
+        {isOpen && (
+          <section
+            aria-label={`${studyGroupName} 에이전트 채팅`}
+            className="mb-3 overflow-hidden rounded-2xl border border-code-border bg-code-panel shadow-[0_12px_32px_rgba(0,0,0,0.32)]"
+          >
+            <header className="flex h-10 items-center justify-between border-b border-code-border px-4">
+              <h2 className="text-[13px] font-semibold text-code-fg">
+                {studyGroupName} agents
+              </h2>
+              <button
+                type="button"
+                aria-label="채팅 닫기"
+                onClick={() => setIsOpen(false)}
+                className="flex size-6 items-center justify-center rounded text-code-faint transition-colors hover:bg-code-hover hover:text-code-fg"
+              >
+                <X className="size-3.5" aria-hidden="true" />
+              </button>
+            </header>
+            <div className="thin-scroll flex max-h-56 min-h-28 flex-col gap-3 overflow-y-auto px-4 py-3">
+              {messages.length === 0 ? (
+                <p className="my-auto text-center text-[12px] text-code-faint">
+                  일정에 관해 무엇이든 물어보세요.
+                </p>
+              ) : (
+                messages.map((chat, index) => (
+                  <div
+                    key={`${chat.role}-${index}`}
+                    className={chat.role === "user" ? "flex justify-end" : "flex justify-start"}
+                  >
+                    <p
+                      className={`max-w-[78%] whitespace-pre-wrap break-words rounded-2xl px-3 py-2 text-[12px] leading-5 ${
+                        chat.role === "user"
+                          ? "rounded-br-md bg-accent text-white"
+                          : "rounded-bl-md bg-code-raised text-code-fg"
+                      }`}
+                    >
+                      {chat.text}
+                    </p>
+                  </div>
+                ))
+              )}
+            </div>
+          </section>
+        )}
+        <div className="relative">
+          <textarea
+            ref={inputRef}
+            aria-label="스터디 채팅 메시지 입력"
+            placeholder="스터디원에게 메시지 보내기"
+            rows={1}
+            value={message}
+            onChange={(event) => setMessage(event.target.value)}
+            onFocus={() => setIsOpen(true)}
+            onKeyDown={(event) => {
+              if (event.key !== "Enter" || event.shiftKey || event.nativeEvent.isComposing) return;
+              event.preventDefault();
+              sendMessage();
+            }}
+            className="block min-h-12 max-h-36 w-full resize-none rounded-[26px] border border-accent-soft/80 bg-code-panel px-4 py-3 pr-[52px] text-[13px] leading-5 text-code-fg shadow-[inset_0_1px_3px_rgba(0,0,0,0.16),0_0_12px_rgba(77,170,252,0.45)] outline-none transition-shadow placeholder:text-code-faint focus:border-accent-soft focus:shadow-[inset_0_1px_3px_rgba(0,0,0,0.16),0_0_16px_rgba(77,170,252,0.65)]"
+          />
+          <button
+            type="button"
+            aria-label="메시지 전송"
+            disabled={!message.trim()}
+            onClick={sendMessage}
+            className="absolute bottom-2 right-2.5 inline-flex size-8 items-center justify-center rounded-full bg-accent text-white transition-colors hover:bg-accent-soft disabled:bg-code-hover disabled:text-code-faint"
+          >
+            <ArrowUp className="size-4" aria-hidden="true" />
+          </button>
+        </div>
+        <p className="mt-2 px-1 text-center text-[11px] text-code-faint">
+          AI는 실수할 수 있습니다. 중요한 내용은 직접 확인해주세요.
+        </p>
+      </div>
+    </footer>
+  );
+}

@@ -397,6 +397,7 @@ export function Workspace({
               <ScheduleView
                 value={contentOf(drafts, activeFile.id)}
                 onChange={updateActive}
+                studyGroupName={studyGroupName}
               />
             ) : activeFile.language === "markdown" ? (
               <RichMarkdownEditor
