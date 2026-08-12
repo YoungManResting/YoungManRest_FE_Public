@@ -5,5 +5,5 @@ export default function WebviewAdminLayout({
 }: Readonly<{
   children: React.ReactNode;
 }>) {
-  return <AdminLayout>{children}</AdminLayout>;
+  return <AdminLayout webview>{children}</AdminLayout>;
 }

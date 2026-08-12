@@ -11,7 +11,7 @@ export default async function WebviewMyPage() {
   const user = await getSessionUser();
 
   return (
-    <div className="mx-auto w-full max-w-[680px] flex-1 px-5 py-10 sm:py-14">
+    <div className="webview-content mx-auto w-full max-w-[680px] flex-1 px-5 py-10 sm:py-14">
       <h1 className="text-[26px] font-bold tracking-[-0.02em] text-[#191f28]">
         마이페이지
       </h1>

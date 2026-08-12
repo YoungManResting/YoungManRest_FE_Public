@@ -19,5 +19,9 @@ export default function WebviewLayout({
 }: Readonly<{
   children: React.ReactNode;
 }>) {
-  return children;
+  return (
+    <div className="webview-layout flex min-h-full flex-1 flex-col bg-white">
+      {children}
+    </div>
+  );
 }

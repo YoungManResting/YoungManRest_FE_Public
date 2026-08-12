@@ -14,7 +14,7 @@ export default async function WebviewNicknamePage({
 }) {
   const mobile = (await searchParams).mobile === "1";
   return (
-    <div className="flex flex-1 justify-center px-5 py-10">
+    <div className="webview-content flex flex-1 justify-center px-5 py-10">
       <section className="w-full max-w-[440px] text-center">
         <h1 className="text-[26px] font-normal leading-8">
           사용할 닉네임을 정해 주세요

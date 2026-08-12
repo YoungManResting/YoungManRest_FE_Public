@@ -6,6 +6,11 @@ import Image from "next/image";
 
 import { CheckIcon, GithubIcon } from "@/components/icons";
 import { FileKindIcon } from "@/components/file-icon";
+import {
+  ApiError,
+  executeStudyCode,
+  type CodeExecutionResult,
+} from "@/lib/api";
 
 import { BottomPanel } from "./bottom-panel";
 import { CodeEditor } from "./code-editor";
@@ -103,6 +108,12 @@ export function Workspace({
   >({});
   const [syncMode, setSyncMode] = useState<GitSyncMode | null>(null);
   const [isAgentChatOpen, setIsAgentChatOpen] = useState(false);
+  const [isResultPanelOpen, setIsResultPanelOpen] = useState(true);
+  const [standardInput, setStandardInput] = useState("");
+  const [executionResult, setExecutionResult] =
+    useState<CodeExecutionResult | null>(null);
+  const [executionError, setExecutionError] = useState<string | null>(null);
+  const [isExecuting, setIsExecuting] = useState(false);
   /** 풀이 완료로 체크한 파일 (목업). */
   const [solvedIds, setSolvedIds] = useState<string[]>([]);
   const studyWorkspace = useMemo(
@@ -207,6 +218,32 @@ export function Workspace({
   const updateActive = (next: string) => {
     if (!activeId) return;
     setDrafts((prev) => ({ ...prev, [activeId]: next }));
+  };
+
+  const executeCode = async () => {
+    if (!activeFile || !isProblemSource(activeFile) || !editorLanguage) return;
+
+    setIsResultPanelOpen(true);
+    setIsExecuting(true);
+    setExecutionResult(null);
+    setExecutionError(null);
+
+    try {
+      const result = await executeStudyCode(studyGroupId, {
+        language: editorLanguage === "java" ? "JAVA" : "PYTHON",
+        sourceCode: contentOf(drafts, activeFile.id),
+        standardInput,
+      });
+      setExecutionResult(result);
+    } catch (caughtError) {
+      setExecutionError(
+        caughtError instanceof ApiError && caughtError.status === 429
+          ? "현재 다른 코드를 실행 중입니다. 잠시 후 다시 시도해주세요."
+          : "코드를 실행하지 못했습니다. 잠시 후 다시 시도해주세요.",
+      );
+    } finally {
+      setIsExecuting(false);
+    }
   };
 
   return (
@@ -379,9 +416,11 @@ export function Workspace({
                   <div className="ml-auto shrink-0">
                     <button
                       type="button"
+                      onClick={executeCode}
+                      disabled={isExecuting}
                       className="relative inline-flex min-h-8 cursor-pointer items-center justify-center whitespace-nowrap rounded-lg border-0 bg-[#3182f6] px-3 py-1.5 text-sm font-semibold leading-4 text-white"
                     >
-                      코드실행
+                      {isExecuting ? "실행 중..." : "코드실행"}
                     </button>
                   </div>
                 )}
@@ -463,7 +502,17 @@ export function Workspace({
           </div>
         )}
 
-        {activeFile && isProblemSource(activeFile) && <BottomPanel />}
+        {activeFile && isProblemSource(activeFile) && (
+          <BottomPanel
+            open={isResultPanelOpen}
+            standardInput={standardInput}
+            result={executionResult}
+            error={executionError}
+            isRunning={isExecuting}
+            onOpenChange={setIsResultPanelOpen}
+            onStandardInputChange={setStandardInput}
+          />
+        )}
       </StudyShell>
 
       <GitSyncModal

@@ -33,6 +33,27 @@ export type StudyGroupCreateResponse = {
   studyGroupId: number;
 };
 
+export type CodeExecutionLanguage = "JAVA" | "PYTHON";
+
+export type CodeExecutionStatus =
+  | "SUCCESS"
+  | "COMPILE_ERROR"
+  | "RUNTIME_ERROR"
+  | "TIME_LIMIT_EXCEEDED"
+  | "MEMORY_LIMIT_EXCEEDED"
+  | "OUTPUT_LIMIT_EXCEEDED"
+  | "SYSTEM_ERROR";
+
+export type CodeExecutionResult = {
+  executionId: number;
+  status: CodeExecutionStatus;
+  stdout: string;
+  stderr: string;
+  exitCode: number | null;
+  durationMs: number | null;
+  outputTruncated: boolean;
+};
+
 export type StudyGroupInvitation = {
   invitationId: number;
   studyGroupId: number;
@@ -121,6 +142,24 @@ export async function createStudyGroup(input: StudyGroupCreateInput) {
     headers: { ...(await csrfHeader()), "Content-Type": "application/json" },
     body: JSON.stringify(input),
   });
+}
+
+export async function executeStudyCode(
+  studyGroupId: number,
+  input: {
+    language: CodeExecutionLanguage;
+    sourceCode: string;
+    standardInput: string;
+  },
+) {
+  return request<CodeExecutionResult>(
+    `/api/study-groups/${studyGroupId}/code-executions`,
+    {
+      method: "POST",
+      headers: { ...(await csrfHeader()), "Content-Type": "application/json" },
+      body: JSON.stringify(input),
+    },
+  );
 }
 
 export async function updateStudyGroupName(

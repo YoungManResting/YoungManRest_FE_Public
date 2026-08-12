@@ -13,7 +13,7 @@ export function AuthShell({
 
   return (
     <div className="flex min-h-[100dvh] flex-col bg-white text-[#23242a]">
-      <SiteHeader minimal brandHref={webview ? null : "/"} />
+      {webview ? null : <SiteHeader minimal brandHref="/" />}
 
       <main className="flex flex-1">{children}</main>
 

@@ -32,7 +32,7 @@ export function LegalDocument({
 }: LegalDocumentProps) {
   return (
     <div className="min-h-dvh bg-white">
-      <div className="mx-auto w-full max-w-[1080px] px-6 pb-24 pt-14 min-[840px]:px-8">
+      <div className="webview-content mx-auto w-full max-w-[1080px] px-6 pb-24 pt-14 min-[840px]:px-8">
         <section>
           <h1 className="text-[32px] font-bold leading-[1.25] tracking-tight text-[#1a1f29] min-[640px]:text-[40px]">
             {title}
