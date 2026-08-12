@@ -1,7 +1,8 @@
 "use client";
 
 import { useCallback, useMemo, useState } from "react";
-import { File } from "lucide-react";
+import { File, X } from "lucide-react";
+import Image from "next/image";
 
 import { CheckIcon, GithubIcon } from "@/components/icons";
 import { FileKindIcon } from "@/components/file-icon";
@@ -101,6 +102,7 @@ export function Workspace({
     Record<string, CodeLanguage>
   >({});
   const [syncMode, setSyncMode] = useState<GitSyncMode | null>(null);
+  const [isAgentChatOpen, setIsAgentChatOpen] = useState(false);
   /** 풀이 완료로 체크한 파일 (목업). */
   const [solvedIds, setSolvedIds] = useState<string[]>([]);
   const studyWorkspace = useMemo(
@@ -291,7 +293,7 @@ export function Workspace({
         {activeFile ? (
           <>
             {activeFile.kind !== "schedule" && (
-              <div className="flex h-7 shrink-0 items-center gap-1.5 overflow-hidden px-4 font-mono text-[11.5px] text-code-faint">
+              <div className="relative flex min-h-9 shrink-0 items-center gap-1.5 px-4 font-mono text-[11.5px] text-code-faint">
                 <div className="flex min-w-0 flex-1 items-center gap-1.5 overflow-hidden">
                 {activeFile.breadcrumbs.map((crumb, i) => (
                   <span
@@ -340,29 +342,90 @@ export function Workspace({
                         onChange={() => toggleSolved(activeFile.id)}
                       />
                     )}
+
+                    {isProblemSource(activeFile) && (
+                      <>
+                        <button
+                          type="button"
+                          onClick={() => setSyncMode("push")}
+                          className="flex h-5 shrink-0 items-center gap-1 rounded border border-code-border bg-code-raised px-2 text-[10.5px] font-semibold tracking-wide text-code-dim transition-colors hover:border-code-faint hover:text-code-fg focus:outline-none focus-visible:border-accent"
+                        >
+                          <GithubIcon className="size-3" />
+                          Git에 저장하기
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setSyncMode("pull")}
+                          className="flex h-5 shrink-0 items-center gap-1 rounded border border-code-border bg-code-raised px-2 text-[10.5px] font-semibold tracking-wide text-code-dim transition-colors hover:border-code-faint hover:text-code-fg focus:outline-none focus-visible:border-accent"
+                        >
+                          <GithubIcon className="size-3" />
+                          Git에서 불러오기
+                        </button>
+                        <button
+                          type="button"
+                          aria-expanded={isAgentChatOpen}
+                          onClick={() => setIsAgentChatOpen((open) => !open)}
+                          className="flex h-5 shrink-0 items-center rounded border border-code-border bg-code-raised px-2 text-[10.5px] font-semibold tracking-wide text-code-dim transition-colors hover:border-code-faint hover:text-code-fg focus:outline-none focus-visible:border-accent"
+                        >
+                          댓글
+                        </button>
+                      </>
+                    )}
                   </>
                 )}
                 </div>
 
                 {isProblemSource(activeFile) && (
-                  <div className="ml-auto flex shrink-0 items-center gap-1.5">
-                  <button
-                    type="button"
-                    onClick={() => setSyncMode("push")}
-                    className="flex h-5 items-center gap-1 rounded border border-code-border bg-code-raised px-2 text-[10.5px] font-semibold tracking-wide text-code-dim transition-colors hover:border-code-faint hover:text-code-fg focus:outline-none focus-visible:border-accent"
-                  >
-                    <GithubIcon className="size-3" />
-                    Git에 저장하기
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setSyncMode("pull")}
-                    className="flex h-5 items-center gap-1 rounded border border-code-border bg-code-raised px-2 text-[10.5px] font-semibold tracking-wide text-code-dim transition-colors hover:border-code-faint hover:text-code-fg focus:outline-none focus-visible:border-accent"
-                  >
-                    <GithubIcon className="size-3" />
-                    Git에서 불러오기
-                  </button>
+                  <div className="ml-auto shrink-0">
+                    <button
+                      type="button"
+                      className="relative inline-flex min-h-8 cursor-pointer items-center justify-center whitespace-nowrap rounded-lg border-0 bg-[#3182f6] px-3 py-1.5 text-sm font-semibold leading-4 text-white"
+                    >
+                      코드실행
+                    </button>
                   </div>
+                )}
+
+                {isProblemSource(activeFile) && isAgentChatOpen && (
+                  <section
+                    aria-label="ㄹ 에이전트 채팅"
+                    className="absolute left-4 top-full z-20 mt-1 w-[min(420px,calc(100vw-2rem))] overflow-hidden rounded-2xl border border-code-border bg-code-panel shadow-[0_12px_32px_rgba(0,0,0,0.32)]"
+                  >
+                    <header className="flex h-10 items-center justify-between px-4">
+                      <h2 className="text-[13px] font-semibold text-code-fg">
+                        ㄹ agents
+                      </h2>
+                      <button
+                        type="button"
+                        aria-label="채팅 닫기"
+                        onClick={() => setIsAgentChatOpen(false)}
+                        className="flex size-6 items-center justify-center rounded text-code-faint transition-colors hover:bg-code-hover hover:text-code-fg"
+                      >
+                        <X className="size-3.5" aria-hidden="true" />
+                      </button>
+                    </header>
+                    <div className="thin-scroll flex h-[260px] flex-col gap-3 overflow-y-auto px-4 py-3">
+                      <div className="flex justify-end">
+                        <p className="max-w-[78%] whitespace-pre-wrap break-words rounded-2xl rounded-br-md bg-accent px-3 py-2 text-[12px] leading-5 text-white">
+                          ㅏㅏ
+                        </p>
+                      </div>
+                      <div className="flex items-start gap-2">
+                        <span className="flex size-6 shrink-0 items-center justify-center overflow-hidden rounded-full border border-code-border bg-code-bg">
+                          <Image
+                            src="/images/brand/rested-header-logo.svg"
+                            alt="쉬었음 에이전트"
+                            width={16}
+                            height={16}
+                            className="h-4 w-4"
+                          />
+                        </span>
+                        <p className="max-w-[78%] whitespace-pre-wrap break-words rounded-2xl rounded-bl-md bg-code-raised px-3 py-2 text-[12px] leading-5 text-code-fg">
+                          일정과 관련된 내용을 함께 확인해볼게요. 현재는 채팅 화면 목업입니다.
+                        </p>
+                      </div>
+                    </div>
+                  </section>
                 )}
               </div>
             )}
