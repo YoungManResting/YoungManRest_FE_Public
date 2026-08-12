@@ -1,16 +1,6 @@
 import type { Metadata } from "next";
-import localFont from "next/font/local";
-import { GoogleScripts } from "@/components/layout/google-scripts";
-import { getSessionUser } from "@/lib/session";
 import { SITE_ORIGIN } from "@/lib/site";
 import "./globals.css";
-
-const pretendard = localFont({
-  src: "./fonts/PretendardVariable.woff2",
-  variable: "--font-pretendard",
-  display: "swap",
-  adjustFontFallback: false,
-});
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_ORIGIN),
@@ -33,19 +23,14 @@ export const metadata: Metadata = {
   },
 };
 
-export default async function RootLayout({
+export default function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
-  const user = await getSessionUser();
-
   return (
-    <html lang="ko" className={`${pretendard.variable} h-full antialiased`}>
-      <body className="flex min-h-full flex-col bg-desk">
-        {children}
-        <GoogleScripts adsEnabled={user?.adsEnabled ?? false} />
-      </body>
+    <html lang="ko" className="h-full antialiased">
+      <body className="flex min-h-full flex-col bg-desk">{children}</body>
     </html>
   );
 }

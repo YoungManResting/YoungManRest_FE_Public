@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useMemo, useState } from "react";
+import dynamic from "next/dynamic";
 import { File, X } from "lucide-react";
 import Image from "next/image";
 
@@ -13,7 +14,6 @@ import {
 } from "@/lib/api";
 
 import { BottomPanel } from "./bottom-panel";
-import { CodeEditor } from "./code-editor";
 import {
   createInitialStudyWorkspace,
   createStudyWorkspace,
@@ -21,11 +21,27 @@ import {
   isProblemSource,
 } from "./data";
 import { GitSyncModal, type GitSyncMode } from "./git-sync-modal";
-import { RichMarkdownEditor } from "./rich-markdown-editor";
 import { Explorer } from "./sidebar";
 import { ScheduleView } from "./schedule-view";
 import { StudyShell } from "./study-shell";
 import type { StudyGroupMember } from "@/lib/study-group-api";
+
+function EditorLoading() {
+  return <div className="min-h-0 min-w-0 flex-1 bg-code-bg" />;
+}
+
+const CodeEditor = dynamic(
+  () => import("./code-editor").then((module) => module.CodeEditor),
+  { ssr: false, loading: EditorLoading },
+);
+
+const RichMarkdownEditor = dynamic(
+  () =>
+    import("./rich-markdown-editor").then(
+      (module) => module.RichMarkdownEditor,
+    ),
+  { ssr: false, loading: EditorLoading },
+);
 
 type CodeLanguage = "java" | "python";
 

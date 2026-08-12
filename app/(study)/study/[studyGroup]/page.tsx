@@ -42,9 +42,17 @@ export default async function StudyGroupPage({
   params: Promise<{ studyGroup: string }>;
 }) {
   const { studyGroup: studyGroupParam } = await params;
-  const studyGroup = await findStudyGroup(studyGroupParam);
-  const user = await getSessionUser();
-  const studyGroupMembers = await getStudyGroupMembers(studyGroup.studyGroupId);
+  const studyGroupId = Number(studyGroupParam);
+
+  if (!Number.isSafeInteger(studyGroupId)) notFound();
+
+  const [studyGroup, user, studyGroupMembers] = await Promise.all([
+    getStudyGroup(studyGroupId),
+    getSessionUser(),
+    getStudyGroupMembers(studyGroupId),
+  ]);
+
+  if (!studyGroup) notFound();
 
   return (
     <>

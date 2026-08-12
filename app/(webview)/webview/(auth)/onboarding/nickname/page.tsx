@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
+import { redirect } from "next/navigation";
 
 import { NicknameForm } from "@/components/onboarding/nickname-form";
+import { getSessionUser } from "@/lib/session";
 
 export const metadata: Metadata = {
   title: "닉네임 설정 — 쉬었음.com",
@@ -13,6 +15,11 @@ export default async function WebviewNicknamePage({
   searchParams: Promise<{ mobile?: string }>;
 }) {
   const mobile = (await searchParams).mobile === "1";
+  const user = await getSessionUser();
+
+  if (user?.authenticated) redirect("/");
+  if (!user?.registrationPending) redirect("/login");
+
   return (
     <div className="webview-content flex flex-1 justify-center px-5 py-10">
       <section className="w-full max-w-[440px] text-center">

@@ -1,5 +1,6 @@
 import Link from "next/link";
 import Image from "next/image";
+import { Suspense } from "react";
 import { Bell, UserRound } from "lucide-react";
 
 import { getSessionUser } from "@/lib/session";
@@ -105,7 +106,58 @@ export function SiteAccountActions({ dark = false }: { dark?: boolean }) {
 }
 
 /** macOS 메뉴 바 형태의 공통 헤더. */
-export async function SiteHeader({
+function SiteHeaderContent({
+  user,
+  showNavigation,
+}: {
+  user: Awaited<ReturnType<typeof getSessionUser>>;
+  showNavigation: boolean;
+}) {
+  const loggedIn = user?.authenticated ?? false;
+  const menus = user?.isAdmin
+    ? [...MENUS, { label: "관리자페이지", href: "/admin" }]
+    : MENUS;
+
+  return (
+    <>
+      <div className="hidden min-w-0 items-center justify-center min-[840px]:inline-flex min-[840px]:w-full">
+        {showNavigation && (
+          <nav
+            aria-label="메뉴 바"
+            className="flex min-w-0 flex-nowrap items-center justify-center gap-0.5 overflow-visible whitespace-nowrap"
+          >
+            {menus.map((item) => (
+              <Link
+                key={item.label}
+                href={item.href}
+                className="relative inline-flex min-h-9 min-w-9 shrink-0 items-center justify-center overflow-visible whitespace-nowrap rounded-lg border-0 bg-transparent px-3 py-2 text-sm font-medium leading-5 text-[#23242a] no-underline transition-colors hover:bg-transparent hover:text-[#23242a] focus-visible:bg-transparent focus-visible:text-[#23242a] focus-visible:outline-none"
+              >
+                {item.label}
+              </Link>
+            ))}
+          </nav>
+        )}
+      </div>
+
+      {loggedIn ? <SiteAccountActions /> : <SiteLoginButton />}
+    </>
+  );
+}
+
+async function SessionSiteHeaderContent({
+  showNavigation,
+}: {
+  showNavigation: boolean;
+}) {
+  return (
+    <SiteHeaderContent
+      user={await getSessionUser()}
+      showNavigation={showNavigation}
+    />
+  );
+}
+
+export function SiteHeader({
   minimal = false,
   showNavigation = true,
   brandHref = "/",
@@ -114,44 +166,20 @@ export async function SiteHeader({
   showNavigation?: boolean;
   brandHref?: string | null;
 }) {
-  const user = minimal ? null : await getSessionUser();
-  const loggedIn = user?.authenticated ?? false;
-  const menus = user?.isAdmin
-    ? [...MENUS, { label: "관리자페이지", href: "/admin" }]
-    : MENUS;
-
   return (
     <header className="sticky top-0 z-[2147483647] h-auto min-h-[52px] w-full bg-white/85 font-bold shadow-none backdrop-blur-[8px] [font-synthesis:auto]">
       <div className="relative box-border flex min-h-[52px] w-full items-center justify-between px-4 min-[840px]:grid min-[840px]:grid-cols-[auto_minmax(0,1fr)_auto_auto]">
         <SiteBrand href={brandHref} />
 
         {!minimal && (
-          <div className="hidden min-w-0 items-center justify-center min-[840px]:inline-flex min-[840px]:w-full">
-            {showNavigation && (
-              <nav
-                aria-label="메뉴 바"
-                className="flex min-w-0 flex-nowrap items-center justify-center gap-0.5 overflow-visible whitespace-nowrap"
-              >
-                {menus.map((item) => (
-                  <Link
-                    key={item.label}
-                    href={item.href}
-                    className="relative inline-flex min-h-9 min-w-9 shrink-0 items-center justify-center overflow-visible whitespace-nowrap rounded-lg border-0 bg-transparent px-3 py-2 text-sm font-medium leading-5 text-[#23242a] no-underline transition-colors hover:bg-transparent hover:text-[#23242a] focus-visible:bg-transparent focus-visible:text-[#23242a] focus-visible:outline-none"
-                  >
-                    {item.label}
-                  </Link>
-                ))}
-              </nav>
-            )}
-          </div>
+          <Suspense
+            fallback={
+              <SiteHeaderContent user={null} showNavigation={showNavigation} />
+            }
+          >
+            <SessionSiteHeaderContent showNavigation={showNavigation} />
+          </Suspense>
         )}
-
-        {!minimal &&
-          (loggedIn ? (
-            <SiteAccountActions />
-          ) : (
-            <SiteLoginButton />
-          ))}
       </div>
     </header>
   );

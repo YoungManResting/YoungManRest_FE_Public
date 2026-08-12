@@ -1,11 +1,10 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useEffect, useState, type FormEvent } from "react";
+import { useState, type FormEvent } from "react";
 import { ArrowRight } from "lucide-react";
 
 import { completeMobileLogin, completeRegistration } from "@/lib/api";
-import { useAuth } from "@/lib/auth";
 
 const MAX_LENGTH = 16;
 
@@ -14,30 +13,12 @@ const NICKNAME_PATTERN = /^[\w가-힣-]+$/;
 
 export function NicknameForm({ mobile = false }: { mobile?: boolean }) {
   const router = useRouter();
-  const { user, loading } = useAuth();
   const [nickname, setNickname] = useState("");
   const [error, setError] = useState("");
   const [submitting, setSubmitting] = useState(false);
 
   const value = nickname.trim();
   const valid = value.length >= 2 && NICKNAME_PATTERN.test(value);
-
-  useEffect(() => {
-    if (loading) return;
-
-    if (user?.authenticated) {
-      router.replace("/");
-      return;
-    }
-
-    if (!user?.registrationPending) {
-      router.replace("/login");
-    }
-  }, [loading, router, user]);
-
-  if (loading || !user?.registrationPending) {
-    return null;
-  }
 
   const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();

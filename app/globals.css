@@ -1,7 +1,8 @@
+@import "./fonts/pretendard/1.3.9/pretendardvariable-dynamic-subset.css";
 @import "tailwindcss";
 
 @theme inline {
-  --font-sans: var(--font-pretendard), system-ui, sans-serif;
+  --font-sans: "Pretendard Variable", system-ui, sans-serif;
   --font-mono: ui-monospace, monospace;
 }
 
