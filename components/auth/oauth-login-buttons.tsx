@@ -1,3 +1,5 @@
+import { GithubIcon } from "@/components/icons";
+
 function GoogleIcon() {
   return (
     <svg aria-hidden="true" className="size-5" viewBox="-2.8 -2.8 25.1 25.1">
@@ -35,18 +37,24 @@ function AppleIcon() {
 const buttonClassName =
   "flex h-[52px] w-full items-center justify-center gap-2.5 rounded-full border border-slate-200 bg-white px-6 text-[16px] font-semibold leading-6 text-slate-900 transition-colors duration-200 ease-out hover:bg-slate-50";
 
-export function GoogleAppleLoginButtons({
-  mobileAuthQuery,
-}: {
-  mobileAuthQuery?: string;
-}) {
-  const authorizationUrl = (provider: "google" | "apple") =>
+const githubButtonClassName =
+  "flex h-[52px] w-full items-center justify-center gap-2.5 rounded-full border-0 bg-accent px-6 text-[16px] font-semibold leading-6 text-white transition-colors duration-200 ease-out hover:bg-accent-soft";
+
+type Provider = "github" | "google" | "apple";
+
+export function OAuthLoginButtons({ mobileAuthQuery }: { mobileAuthQuery?: string }) {
+  const authorizationUrl = (provider: Provider) =>
     mobileAuthQuery
       ? `/api/mobile/auth/oauth2/authorization/${provider}?${mobileAuthQuery}`
       : `/oauth2/authorization/${provider}`;
 
   return (
     <>
+      <a href={authorizationUrl("github")} className={githubButtonClassName}>
+        <GithubIcon className="size-5" />
+        GitHub로 계속하기
+      </a>
+
       <div
         className="mt-5 flex items-center gap-3 text-slate-400 before:h-px before:flex-1 before:bg-slate-200 after:h-px after:flex-1 after:bg-slate-200"
         role="separator"

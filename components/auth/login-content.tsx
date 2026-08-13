@@ -1,5 +1,4 @@
-import { GithubLoginButton } from "@/components/auth/github-login-button";
-import { GoogleAppleLoginButtons } from "@/components/auth/google-apple-login-buttons";
+import { OAuthLoginButtons } from "@/components/auth/oauth-login-buttons";
 
 export function LoginContent({
   mobileAuthQuery,
@@ -16,8 +15,7 @@ export function LoginContent({
           개발자 취준생을 위한 알고리즘 스터디 서비스
         </p>
 
-        <GithubLoginButton mobileAuthQuery={mobileAuthQuery} />
-        <GoogleAppleLoginButtons mobileAuthQuery={mobileAuthQuery} />
+        <OAuthLoginButtons mobileAuthQuery={mobileAuthQuery} />
       </section>
     </div>
   );
