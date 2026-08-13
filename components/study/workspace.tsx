@@ -14,7 +14,6 @@ import {
 
 import { BottomPanel } from "./bottom-panel";
 import {
-  createInitialStudyWorkspace,
   createStudyWorkspace,
   isProblemSource,
 } from "./data";
@@ -120,9 +119,11 @@ export function Workspace({
   documents: StudyGroupDocument[];
   currentUser: CurrentUser | null;
 }) {
+  const initialSchedule =
+    documents.find((document) => document.key === "SCHEDULE")?.content ?? "";
   const initialWorkspace = useMemo(
-    () => createInitialStudyWorkspace(studyGroupMembers),
-    [studyGroupMembers],
+    () => createStudyWorkspace(initialSchedule, studyGroupMembers),
+    [initialSchedule, studyGroupMembers],
   );
   const [drafts, setDrafts] = useState<Record<string, string>>(() =>
     initialContents(initialWorkspace.files, documents),
