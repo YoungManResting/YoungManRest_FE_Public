@@ -1,13 +1,18 @@
 "use client";
 
 import { useId, useState, type FormEvent } from "react";
-import { Plus } from "lucide-react";
 import { useRouter } from "next/navigation";
 
 import { Modal } from "@/components/ui/modal";
 import { createStudyGroup } from "@/lib/api";
 
-export function CreateStudyGroupTrigger({ className }: { className: string }) {
+export function CreateStudyGroupTrigger({
+  className,
+  returnTo,
+}: {
+  className: string;
+  returnTo?: string;
+}) {
   const router = useRouter();
   const formId = useId();
   const [open, setOpen] = useState(false);
@@ -36,7 +41,7 @@ export function CreateStudyGroupTrigger({ className }: { className: string }) {
         description: trimmedDescription,
       });
       setOpen(false);
-      router.push(`/study/${studyGroupId}`);
+      router.push(returnTo ?? `/study/${studyGroupId}`);
     } catch (caughtError) {
       setError(
         caughtError instanceof Error
@@ -50,7 +55,7 @@ export function CreateStudyGroupTrigger({ className }: { className: string }) {
   return (
     <>
       <button type="button" onClick={() => setOpen(true)} className={className}>
-        <Plus aria-hidden="true" className="size-4" />새 스터디 만들기
+        새 스터디 만들기
       </button>
 
       <Modal
