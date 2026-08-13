@@ -54,6 +54,23 @@ export type CodeExecutionResult = {
   outputTruncated: boolean;
 };
 
+export type CollaborationTicket = {
+  webSocketUrl: string;
+  documentName: string;
+  token: string;
+};
+
+export type ScheduleAgentWeek = {
+  start: string;
+  end: string;
+  rows: {
+    date: string;
+    algorithm: string;
+    title: string;
+    url: string;
+  }[];
+};
+
 export type StudyGroupInvitation = {
   invitationId: number;
   studyGroupId: number;
@@ -154,6 +171,52 @@ export async function executeStudyCode(
 ) {
   return request<CodeExecutionResult>(
     `/api/study-groups/${studyGroupId}/code-executions`,
+    {
+      method: "POST",
+      headers: { ...(await csrfHeader()), "Content-Type": "application/json" },
+      body: JSON.stringify(input),
+    },
+  );
+}
+
+export async function createCollaborationTicket(
+  studyGroupId: number,
+  documentId: number,
+) {
+  return request<CollaborationTicket>(
+    `/api/study-groups/${studyGroupId}/documents/${documentId}/collaboration-ticket`,
+    {
+      method: "POST",
+      headers: await csrfHeader(),
+    },
+  );
+}
+
+export async function saveStudyGroupDocument(
+  studyGroupId: number,
+  documentId: number,
+  content: string,
+) {
+  return request<void>(
+    `/api/study-groups/${studyGroupId}/documents/${documentId}`,
+    {
+      method: "PATCH",
+      headers: { ...(await csrfHeader()), "Content-Type": "application/json" },
+      body: JSON.stringify({ content }),
+    },
+  );
+}
+
+export async function sendScheduleAgentMessage(
+  studyGroupId: number,
+  input: {
+    sessionId: string;
+    message: string;
+    currentWeek: ScheduleAgentWeek;
+  },
+) {
+  return request<{ message: string }>(
+    `/api/study-groups/${studyGroupId}/schedule-agent/messages`,
     {
       method: "POST",
       headers: { ...(await csrfHeader()), "Content-Type": "application/json" },

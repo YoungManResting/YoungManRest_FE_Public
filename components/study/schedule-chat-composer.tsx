@@ -4,19 +4,31 @@ import { useLayoutEffect, useRef, useState } from "react";
 import { ArrowUp, X } from "lucide-react";
 import Image from "next/image";
 
+import {
+  sendScheduleAgentMessage,
+  type ScheduleAgentWeek,
+} from "@/lib/api";
+
 const MIN_HEIGHT = 48;
 const MAX_HEIGHT = 144;
 
 /** 일정 화면 하단에 고정되는 채팅 입력 UI. 전송 연동은 준비 중이다. */
 export function ScheduleChatComposer({
+  studyGroupId,
   studyGroupName,
+  currentWeek,
 }: {
+  studyGroupId: number;
   studyGroupName: string;
+  currentWeek: ScheduleAgentWeek;
 }) {
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const [message, setMessage] = useState("");
   const [isOpen, setIsOpen] = useState(false);
+  const [isSending, setIsSending] = useState(false);
+  const sessionIdRef = useRef<string | null>(null);
+  const generationRef = useRef(0);
   const [messages, setMessages] = useState<
     { role: "user" | "assistant"; text: string }[]
   >([]);
@@ -38,20 +50,51 @@ export function ScheduleChatComposer({
     messagesEndRef.current?.scrollIntoView({ block: "end" });
   }, [messages]);
 
-  function sendMessage() {
+  async function sendMessage() {
     const text = message.trim();
-    if (!text) return;
+    if (!text || isSending) return;
 
-    setMessages((current) => [
-      ...current,
-      { role: "user", text },
-      {
-        role: "assistant",
-        text: "일정과 관련된 내용을 함께 확인해볼게요. 현재는 채팅 화면 목업입니다.",
-      },
-    ]);
+    const sessionId = sessionIdRef.current ?? crypto.randomUUID();
+    const generation = generationRef.current;
+    sessionIdRef.current = sessionId;
+
+    setMessages((current) => [...current, { role: "user", text }]);
     setIsOpen(true);
     setMessage("");
+    setIsSending(true);
+
+    try {
+      const response = await sendScheduleAgentMessage(studyGroupId, {
+        sessionId,
+        message: text,
+        currentWeek,
+      });
+      if (generation !== generationRef.current) return;
+      setMessages((current) => [
+        ...current,
+        { role: "assistant", text: response.message },
+      ]);
+    } catch {
+      if (generation !== generationRef.current) return;
+      setMessages((current) => [
+        ...current,
+        {
+          role: "assistant",
+          text: "답변을 불러오지 못했습니다. 잠시 후 다시 질문해 주세요.",
+        },
+      ]);
+    } finally {
+      if (generation === generationRef.current) setIsSending(false);
+    }
+  }
+
+  function closeChat() {
+    setIsOpen(false);
+    setMessages([]);
+    setMessage("");
+    setIsSending(false);
+    sessionIdRef.current = null;
+    generationRef.current += 1;
   }
 
   return (
@@ -69,7 +112,7 @@ export function ScheduleChatComposer({
               <button
                 type="button"
                 aria-label="채팅 닫기"
-                onClick={() => setIsOpen(false)}
+                onClick={closeChat}
                 className="flex size-6 items-center justify-center rounded text-code-faint transition-colors hover:bg-code-hover hover:text-code-fg"
               >
                 <X className="size-3.5" aria-hidden="true" />
@@ -113,6 +156,9 @@ export function ScheduleChatComposer({
                   </div>
                 ))
               )}
+              {isSending && (
+                <p className="text-[12px] text-code-faint">일정을 확인하고 있어요…</p>
+              )}
               <div ref={messagesEndRef} />
             </div>
           </section>
@@ -128,15 +174,15 @@ export function ScheduleChatComposer({
             onKeyDown={(event) => {
               if (event.key !== "Enter" || event.shiftKey || event.nativeEvent.isComposing) return;
               event.preventDefault();
-              sendMessage();
+              void sendMessage();
             }}
             className="block min-h-12 max-h-36 w-full resize-none rounded-[26px] border border-accent-soft/80 bg-code-panel px-4 py-3 pr-[52px] text-[13px] leading-5 text-code-fg shadow-[inset_0_1px_3px_rgba(0,0,0,0.16),0_0_12px_rgba(77,170,252,0.45)] outline-none transition-shadow placeholder:text-code-faint focus:border-accent-soft focus:shadow-[inset_0_1px_3px_rgba(0,0,0,0.16),0_0_16px_rgba(77,170,252,0.65)]"
           />
           <button
             type="button"
             aria-label="메시지 전송"
-            disabled={!message.trim()}
-            onClick={sendMessage}
+            disabled={!message.trim() || isSending}
+            onClick={() => void sendMessage()}
             className="absolute bottom-2 right-2.5 inline-flex size-8 items-center justify-center rounded-full bg-accent text-white transition-colors hover:bg-accent-soft disabled:bg-code-hover disabled:text-code-faint"
           >
             <ArrowUp className="size-4" aria-hidden="true" />

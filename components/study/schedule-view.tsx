@@ -21,6 +21,7 @@ import {
   serializeSchedule,
   shiftWeek,
   sortWeeks,
+  weekEndOf,
   weekDays,
   type ProblemField,
   type ProblemRow,
@@ -197,10 +198,12 @@ function ProblemTable({
 }
 
 export function ScheduleView({
+  studyGroupId,
   value,
   onChange,
   studyGroupName,
 }: {
+  studyGroupId: number;
   value: string;
   onChange: (next: string) => void;
   studyGroupName: string;
@@ -378,7 +381,17 @@ export function ScheduleView({
         </div>
         </div>
       </div>
-      <ScheduleChatComposer studyGroupName={studyGroupName} />
+      <ScheduleChatComposer
+        studyGroupId={studyGroupId}
+        studyGroupName={studyGroupName}
+        currentWeek={{
+          start: currentStart,
+          end: weekEndOf(currentStart),
+          rows: (currentWeek?.rows ?? defaultWeekRows(currentStart)).filter(
+            (row) => row.date || row.algorithm || row.title || row.url,
+          ),
+        }}
+      />
     </div>
   );
 }

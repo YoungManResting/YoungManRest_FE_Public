@@ -136,54 +136,6 @@ if __name__ == "__main__":
     print(bfs(sample, 1))  # [1, 2, 3, 4]
 `;
 
-const RETRO = `# 2026년 7월 4주차 회고
-
-> 이번 주 목표는 이분 탐색과 배낭 문제를 손에 익히는 것이었다.
-
-## 잘한 점
-
-- 매일 21:00 스터디를 한 번도 빠지지 않았다.
-- 풀이를 올리기 전에 **시간복잡도**를 먼저 적는 습관이 생겼다.
-- 같은 문제를 Java와 Python 두 언어로 풀어봤다.
-
-## 아쉬운 점
-
-1. 배낭 문제에서 1차원 DP로 줄이는 과정을 아직 손으로 못 그린다.
-2. Python으로 풀 때 입력 처리 속도를 신경 쓰지 않아 시간 초과가 났다.
-
-## 기억할 코드
-
-\`\`\`java
-// 무게를 내림차순으로 순회해야 같은 물건을 두 번 담지 않는다
-for (int w = capacity; w >= weights[i]; w--) {
-    best[w] = Math.max(best[w], best[w - weights[i]] + values[i]);
-}
-\`\`\`
-
-\`\`\`python
-# 큰 입력에서는 input() 대신 sys.stdin.readline 을 쓴다
-import sys
-
-readline = sys.stdin.readline
-\`\`\`
-
-## 다음 주 계획
-
-- [x] 이분 탐색 파라메트릭 서치 3문제
-- [x] 배낭 문제 변형 2문제
-- [ ] BFS 최단 경로 복습
-- [ ] 모의 코딩테스트 2시간 세트
-
-| 언어 | 이번 주 | 누적 |
-| - | - | - |
-| Java | 5문제 | 32문제 |
-| Python | 4문제 | 21문제 |
-
----
-
-리뷰 고마워요 [지원](#), [현우](#).
-`;
-
 const README = `# 쉬었음 스터디
 
 > 매일 한 문제, 매주 한 번의 회고.
@@ -247,12 +199,12 @@ const SCHEDULE = `# 일정
 
 const STATIC_FILES: WorkspaceFile[] = [
   {
-    id: "retro",
+    id: "readme",
     name: "README.md",
     kind: "md",
     language: "markdown",
     breadcrumbs: ["쉬었음-스터디", "README.md"],
-    content: RETRO,
+    content: README,
   },
   {
     id: "schedule",
@@ -261,14 +213,6 @@ const STATIC_FILES: WorkspaceFile[] = [
     language: "markdown",
     breadcrumbs: ["쉬었음-스터디", "일정.md"],
     content: SCHEDULE,
-  },
-  {
-    id: "readme",
-    name: "README.md",
-    kind: "md",
-    language: "markdown",
-    breadcrumbs: ["쉬었음-스터디", "README.md"],
-    content: README,
   },
 ];
 
@@ -477,7 +421,7 @@ export function createStudyWorkspace(
     files,
     tree: [
       ...tree,
-      { type: "file", id: "retro" },
+      { type: "file", id: "readme" },
       { type: "file", id: "schedule" },
     ],
     initialActiveId: firstProblemFile?.id ?? "schedule",

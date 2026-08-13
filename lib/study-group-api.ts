@@ -23,6 +23,13 @@ export type StudyGroupMember = {
   role: "OWNER" | "ADMIN" | "MEMBER";
 };
 
+export type StudyGroupDocument = {
+  documentId: number;
+  key: "README" | "SCHEDULE";
+  name: string;
+  content: string;
+};
+
 type StudyGroupListResponse = {
   studyGroups: StudyGroupListItem[];
 };
@@ -33,6 +40,10 @@ type StudyGroupInvitationListResponse = {
 
 type StudyGroupMemberListResponse = {
   members: StudyGroupMember[];
+};
+
+type StudyGroupDocumentListResponse = {
+  documents: StudyGroupDocument[];
 };
 
 export async function getStudyGroups(): Promise<StudyGroupListItem[]> {
@@ -77,6 +88,29 @@ export async function getStudyGroupMembers(
 
     const { members } = (await response.json()) as StudyGroupMemberListResponse;
     return members;
+  } catch {
+    return [];
+  }
+}
+
+export async function getStudyGroupDocuments(
+  studyGroupId: number,
+): Promise<StudyGroupDocument[]> {
+  const cookie = (await cookies()).toString();
+
+  try {
+    const response = await fetch(
+      `${API_BASE_URL}/api/study-groups/${studyGroupId}/documents`,
+      {
+        headers: cookie ? { cookie } : undefined,
+        cache: "no-store",
+      },
+    );
+
+    if (!response.ok) return [];
+
+    const { documents } = (await response.json()) as StudyGroupDocumentListResponse;
+    return documents;
   } catch {
     return [];
   }

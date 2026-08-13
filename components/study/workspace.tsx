@@ -2,8 +2,7 @@
 
 import { useCallback, useMemo, useState } from "react";
 import dynamic from "next/dynamic";
-import { File, X } from "lucide-react";
-import Image from "next/image";
+import { File } from "lucide-react";
 
 import { CheckIcon, GithubIcon } from "@/components/icons";
 import { FileKindIcon } from "@/components/file-icon";
@@ -17,14 +16,17 @@ import { BottomPanel } from "./bottom-panel";
 import {
   createInitialStudyWorkspace,
   createStudyWorkspace,
-  initialGitContents,
   isProblemSource,
 } from "./data";
 import { GitSyncModal, type GitSyncMode } from "./git-sync-modal";
 import { Explorer } from "./sidebar";
-import { ScheduleView } from "./schedule-view";
+import { CollaborativeSchedule } from "./collaboration";
 import { StudyShell } from "./study-shell";
-import type { StudyGroupMember } from "@/lib/study-group-api";
+import type { CurrentUser } from "@/lib/api";
+import type {
+  StudyGroupDocument,
+  StudyGroupMember,
+} from "@/lib/study-group-api";
 
 function EditorLoading() {
   return <div className="min-h-0 min-w-0 flex-1 bg-code-bg" />;
@@ -43,12 +45,25 @@ const RichMarkdownEditor = dynamic(
   { ssr: false, loading: EditorLoading },
 );
 
+const CollaborativeMarkdownEditor = dynamic(
+  () =>
+    import("./rich-markdown-editor").then(
+      (module) => module.CollaborativeMarkdownEditor,
+    ),
+  { ssr: false, loading: EditorLoading },
+);
+
 type CodeLanguage = "java" | "python";
 
 function initialContents(
   files: ReturnType<typeof createStudyWorkspace>["files"],
+  documents: StudyGroupDocument[],
 ) {
-  return Object.fromEntries(files.map((file) => [file.id, file.content]));
+  const contents = Object.fromEntries(files.map((file) => [file.id, file.content]));
+  for (const document of documents) {
+    contents[document.key === "README" ? "readme" : "schedule"] = document.content;
+  }
+  return contents;
 }
 
 /** "완료 ☑" — 문제 폴더의 소스 파일에만 붙는 풀이 완료 체크. */
@@ -95,23 +110,27 @@ export function Workspace({
   studyGroupName,
   isOwner,
   studyGroupMembers,
+  documents,
+  currentUser,
 }: {
   studyGroupId: number;
   studyGroupName: string;
   isOwner: boolean;
   studyGroupMembers: StudyGroupMember[];
+  documents: StudyGroupDocument[];
+  currentUser: CurrentUser | null;
 }) {
   const initialWorkspace = useMemo(
     () => createInitialStudyWorkspace(studyGroupMembers),
     [studyGroupMembers],
   );
   const [drafts, setDrafts] = useState<Record<string, string>>(() =>
-    initialContents(initialWorkspace.files),
+    initialContents(initialWorkspace.files, documents),
   );
   /** Git 원격 스냅샷. */
   const [gitContents, setGitContents] =
     useState<Record<string, string>>(() =>
-      initialGitContents(initialWorkspace.files),
+      initialContents(initialWorkspace.files, documents),
     );
   const [tabIds, setTabIds] = useState<string[]>(
     initialWorkspace.initialTabIds,
@@ -123,7 +142,6 @@ export function Workspace({
     Record<string, CodeLanguage>
   >({});
   const [syncMode, setSyncMode] = useState<GitSyncMode | null>(null);
-  const [isAgentChatOpen, setIsAgentChatOpen] = useState(false);
   const [isResultPanelOpen, setIsResultPanelOpen] = useState(true);
   const [standardInput, setStandardInput] = useState("");
   const [executionResult, setExecutionResult] =
@@ -231,10 +249,25 @@ export function Workspace({
     [tabIds],
   );
 
-  const updateActive = (next: string) => {
+  const updateActive = useCallback((next: string) => {
     if (!activeId) return;
     setDrafts((prev) => ({ ...prev, [activeId]: next }));
-  };
+  }, [activeId]);
+
+  const documentByKey = useMemo(
+    () =>
+      Object.fromEntries(
+        documents.map((document) => [
+          document.key === "README" ? "readme" : "schedule",
+          document,
+        ]),
+      ) as Record<string, StudyGroupDocument>,
+    [documents],
+  );
+  const collaborationUser =
+    currentUser?.userId && currentUser.nickname
+      ? { userId: currentUser.userId, nickname: currentUser.nickname }
+      : null;
 
   const executeCode = async () => {
     if (!activeFile || !isProblemSource(activeFile) || !editorLanguage) return;
@@ -388,42 +421,28 @@ export function Workspace({
                       </select>
                     </label>
 
-                    {isProblemSource(activeFile) && (
-                      <SolvedCheckbox
-                        fileName={activeFile.name}
-                        checked={solvedIds.includes(activeFile.id)}
-                        onChange={() => toggleSolved(activeFile.id)}
-                      />
-                    )}
+                    <SolvedCheckbox
+                      fileName={activeFile.name}
+                      checked={solvedIds.includes(activeFile.id)}
+                      onChange={() => toggleSolved(activeFile.id)}
+                    />
 
-                    {isProblemSource(activeFile) && (
-                      <>
-                        <button
-                          type="button"
-                          onClick={() => setSyncMode("push")}
-                          className="flex h-5 shrink-0 items-center gap-1 rounded border border-code-border bg-code-raised px-2 text-[10.5px] font-semibold tracking-wide text-code-dim transition-colors hover:border-code-faint hover:text-code-fg focus:outline-none focus-visible:border-accent"
-                        >
-                          <GithubIcon className="size-3" />
-                          Git에 저장하기
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => setSyncMode("pull")}
-                          className="flex h-5 shrink-0 items-center gap-1 rounded border border-code-border bg-code-raised px-2 text-[10.5px] font-semibold tracking-wide text-code-dim transition-colors hover:border-code-faint hover:text-code-fg focus:outline-none focus-visible:border-accent"
-                        >
-                          <GithubIcon className="size-3" />
-                          Git에서 불러오기
-                        </button>
-                        <button
-                          type="button"
-                          aria-expanded={isAgentChatOpen}
-                          onClick={() => setIsAgentChatOpen((open) => !open)}
-                          className="flex h-5 shrink-0 items-center rounded border border-code-border bg-code-raised px-2 text-[10.5px] font-semibold tracking-wide text-code-dim transition-colors hover:border-code-faint hover:text-code-fg focus:outline-none focus-visible:border-accent"
-                        >
-                          댓글
-                        </button>
-                      </>
-                    )}
+                    <button
+                      type="button"
+                      onClick={() => setSyncMode("push")}
+                      className="flex h-5 shrink-0 items-center gap-1 rounded border border-code-border bg-code-raised px-2 text-[10.5px] font-semibold tracking-wide text-code-dim transition-colors hover:border-code-faint hover:text-code-fg focus:outline-none focus-visible:border-accent"
+                    >
+                      <GithubIcon className="size-3" />
+                      Git에 저장하기
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setSyncMode("pull")}
+                      className="flex h-5 shrink-0 items-center gap-1 rounded border border-code-border bg-code-raised px-2 text-[10.5px] font-semibold tracking-wide text-code-dim transition-colors hover:border-code-faint hover:text-code-fg focus:outline-none focus-visible:border-accent"
+                    >
+                      <GithubIcon className="size-3" />
+                      Git에서 불러오기
+                    </button>
                   </>
                 )}
                 </div>
@@ -440,64 +459,42 @@ export function Workspace({
                     </button>
                   </div>
                 )}
-
-                {isProblemSource(activeFile) && isAgentChatOpen && (
-                  <section
-                    aria-label="ㄹ 에이전트 채팅"
-                    className="absolute left-4 top-full z-20 mt-1 w-[min(420px,calc(100vw-2rem))] overflow-hidden rounded-2xl border border-code-border bg-code-panel shadow-[0_12px_32px_rgba(0,0,0,0.32)]"
-                  >
-                    <header className="flex h-10 items-center justify-between px-4">
-                      <h2 className="text-[13px] font-semibold text-code-fg">
-                        ㄹ agents
-                      </h2>
-                      <button
-                        type="button"
-                        aria-label="채팅 닫기"
-                        onClick={() => setIsAgentChatOpen(false)}
-                        className="flex size-6 items-center justify-center rounded text-code-faint transition-colors hover:bg-code-hover hover:text-code-fg"
-                      >
-                        <X className="size-3.5" aria-hidden="true" />
-                      </button>
-                    </header>
-                    <div className="thin-scroll flex h-[260px] flex-col gap-3 overflow-y-auto px-4 py-3">
-                      <div className="flex justify-end">
-                        <p className="max-w-[78%] whitespace-pre-wrap break-words rounded-2xl rounded-br-md bg-accent px-3 py-2 text-[12px] leading-5 text-white">
-                          ㅏㅏ
-                        </p>
-                      </div>
-                      <div className="flex items-start gap-2">
-                        <span className="flex size-6 shrink-0 items-center justify-center overflow-hidden rounded-full border border-code-border bg-code-bg">
-                          <Image
-                            src="/images/brand/rested-header-logo.svg"
-                            alt="쉬었음 에이전트"
-                            width={16}
-                            height={16}
-                            className="h-4 w-4"
-                          />
-                        </span>
-                        <p className="max-w-[78%] whitespace-pre-wrap break-words rounded-2xl rounded-bl-md bg-code-raised px-3 py-2 text-[12px] leading-5 text-code-fg">
-                          일정과 관련된 내용을 함께 확인해볼게요. 현재는 채팅 화면 목업입니다.
-                        </p>
-                      </div>
-                    </div>
-                  </section>
-                )}
               </div>
             )}
 
             {activeFile.kind === "schedule" ? (
-              <ScheduleView
-                value={contentOf(drafts, activeFile.id)}
-                onChange={updateActive}
-                studyGroupName={studyGroupName}
-              />
+              documentByKey.schedule && collaborationUser ? (
+                <CollaborativeSchedule
+                  studyGroupId={studyGroupId}
+                  documentId={documentByKey.schedule.documentId}
+                  initialValue={documentByKey.schedule.content}
+                  onChange={updateActive}
+                  studyGroupName={studyGroupName}
+                  user={collaborationUser}
+                />
+              ) : (
+                <div className="flex flex-1 items-center justify-center text-code-faint">
+                  일정을 불러오지 못했습니다.
+                </div>
+              )
             ) : activeFile.language === "markdown" ? (
-              <RichMarkdownEditor
-                key={activeFile.id}
-                value={contentOf(drafts, activeFile.id)}
-                fileName={activeFile.name}
-                onChange={updateActive}
-              />
+              activeFile.id === "readme" && documentByKey.readme && collaborationUser ? (
+                <CollaborativeMarkdownEditor
+                  key={activeFile.id}
+                  studyGroupId={studyGroupId}
+                  documentId={documentByKey.readme.documentId}
+                  fileName={activeFile.name}
+                  user={collaborationUser}
+                  onChange={updateActive}
+                />
+              ) : (
+                <RichMarkdownEditor
+                  key={activeFile.id}
+                  value={contentOf(drafts, activeFile.id)}
+                  fileName={activeFile.name}
+                  onChange={updateActive}
+                />
+              )
             ) : (
               <CodeEditor
                 value={contentOf(drafts, activeFile.id)}

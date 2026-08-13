@@ -8,7 +8,11 @@ import {
   SiteLoginButton,
 } from "@/components/layout/site-header";
 import { StudyHeader } from "@/components/study/study-header";
-import { getStudyGroup, getStudyGroupMembers } from "@/lib/study-group-api";
+import {
+  getStudyGroup,
+  getStudyGroupDocuments,
+  getStudyGroupMembers,
+} from "@/lib/study-group-api";
 import { getSessionUser } from "@/lib/session";
 
 async function findStudyGroup(studyGroup: string) {
@@ -46,10 +50,11 @@ export default async function StudyGroupPage({
 
   if (!Number.isSafeInteger(studyGroupId)) notFound();
 
-  const [studyGroup, user, studyGroupMembers] = await Promise.all([
+  const [studyGroup, user, studyGroupMembers, documents] = await Promise.all([
     getStudyGroup(studyGroupId),
     getSessionUser(),
     getStudyGroupMembers(studyGroupId),
+    getStudyGroupDocuments(studyGroupId),
   ]);
 
   if (!studyGroup) notFound();
@@ -68,6 +73,8 @@ export default async function StudyGroupPage({
         studyGroupName={studyGroup.studyGroupName}
         isOwner={studyGroup.isOwner}
         studyGroupMembers={studyGroupMembers}
+        documents={documents}
+        currentUser={user}
       />
     </>
   );
