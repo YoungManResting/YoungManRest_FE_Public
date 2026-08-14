@@ -4,9 +4,13 @@
 
 These instructions apply to every route and layout under `app/(webview)`.
 These pages are served by the frontend at `/webview/*` and displayed inside the
-React Native app's profile WebView stack.
+React Native app. Some open as full-screen profile stack pages, while routes
+such as `/webview/study` are embedded in a native screen.
 
-## Mobile layout contract
+## Full-screen profile layout contract
+
+This section applies to pages opened by the mobile profile `WebviewScreen`. It
+does not describe embedded WebViews such as the study tab.
 
 The mobile app owns the native top chrome:
 
@@ -21,21 +25,20 @@ The mobile app owns the native top chrome:
 - That initial inset scrolls away so page content can move behind the native
   chevron overlay.
 
-Treat the top edge of a `/webview/*` document as the beginning of the mobile
-content area. Do not reproduce the native header or its inset in the webpage.
+Do not reproduce the native header or its inset in a full-screen profile page.
 
 ## Required page behavior
 
 - Never render `SiteHeader`, a web navigation bar, a back button, or another
   sticky top header in a WebView route.
-- Do not add page-level top padding or safe-area padding. In particular, do not
-  use `env(safe-area-inset-top)` or add another `50px` offset.
+- Do not add native-header or safe-area compensation in the webpage. In
+  particular, do not use `env(safe-area-inset-top)` or add a `50px` offset.
 - Mark the outer content container with `webview-content`. The parent
   `webview-layout` rule normalizes its top padding to zero while preserving the
   component's regular-web spacing outside this route group.
-- Keep the document vertically scrollable from the actual top of the WebView.
-  Do not place the whole page inside a fixed-height or separately offset scroll
-  container that would prevent content from scrolling behind the native header.
+- Full-screen profile pages must remain vertically scrollable from the document
+  top. Embedded routes must size naturally for their native container and must
+  not assume that the WebView itself owns scrolling.
 - Horizontal padding, bottom padding, and spacing between content sections are
   page design concerns and may be set normally.
 - Use a white page background unless the product design explicitly requires a
@@ -61,9 +64,10 @@ content area. Do not reproduce the native header or its inset in the webpage.
 For every new or changed WebView page, verify:
 
 1. No web header is rendered.
-2. The first content starts immediately after the mobile-provided initial
-   inset, with no duplicate blank space.
-3. Scrolling moves content behind the native chevron overlay.
+2. A full-screen profile page starts after the mobile-provided initial inset,
+   with no duplicate blank space.
+3. Full-screen scrolling moves content behind the native chevron overlay;
+   embedded routes do not add that overlay or inset.
 4. Internal links remain under `/webview/*`.
 5. The corresponding regular web page, when shared, retains its existing
    layout.

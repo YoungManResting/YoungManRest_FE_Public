@@ -7,7 +7,7 @@ This version has breaking changes — APIs, conventions, and file structure may 
 ## Stack
 
 Next.js 16 App Router, React 19, TypeScript strict, Tailwind CSS v4, `output: "standalone"`.
-`/api/*` and `/oauth2/*` are rewritten to `BACKEND_ORIGIN` in `next.config.ts` — the Next server is a proxy, not the API owner.
+`next.config.ts` rewrites `/api/*` and `/oauth2/*` to `API_BASE_URL` for local and direct Next-server traffic. In production, CloudFront routes those paths to the backend before they reach Next.js.
 
 ## Domains
 
@@ -16,7 +16,7 @@ Next.js 16 App Router, React 19, TypeScript strict, Tailwind CSS v4, `output: "s
 | Production | `쉬었음.com` | `api.쉬었음.com` |
 | Local development | `127.0.0.1:3010` | `127.0.0.1:8080` |
 
-The browser never calls the backend origin directly: `/api/*` and `/oauth2/*` are proxied through the frontend origin so the `SESSION` cookie stays first-party. Server Components reach the API through `BACKEND_ORIGIN` and forward the request cookies (`lib/session.ts`).
+The browser uses `/api/*` and `/oauth2/*` on the frontend origin so the `SESSION` cookie stays first-party. Server Components reach the API through `API_BASE_URL` and forward the request cookies (`lib/session.ts`).
 
 ## Rendering: server-first, SSR by default
 
