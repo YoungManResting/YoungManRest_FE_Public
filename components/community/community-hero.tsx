@@ -2,7 +2,6 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { ArrowRight } from "lucide-react";
 import { useState } from "react";
 
 const HERO_POSTS = [
@@ -58,10 +57,9 @@ export function CommunityHero() {
                 <Link
                   href={post.href}
                   tabIndex={isActive ? undefined : -1}
-                  className="mt-8 inline-flex items-center gap-1.5 text-base font-semibold text-[#3182f6] no-underline transition-colors hover:text-[#1b64da]"
+                  className="mt-8 inline-flex items-center rounded-lg bg-[#3182f6] px-4 py-2.5 text-base font-semibold text-white no-underline transition-colors hover:bg-[#1b64da]"
                 >
                   더보기
-                  <ArrowRight className="size-4" aria-hidden />
                 </Link>
               </div>
 
