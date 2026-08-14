@@ -1,4 +1,5 @@
-/** 커뮤니티 카테고리 목록의 자리. */
+import { CommunityHero } from "@/components/community/community-hero";
+
 export default function CommunityCategoryPage() {
-  return <div className="min-h-[400px]" />;
+  return <CommunityHero />;
 }
