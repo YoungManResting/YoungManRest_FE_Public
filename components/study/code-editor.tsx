@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 
 import { indentWithTab } from "@codemirror/commands";
 import { java } from "@codemirror/lang-java";
@@ -12,6 +12,12 @@ import CodeMirror from "@uiw/react-codemirror";
 
 import type { Language } from "./data";
 import { studyEditorExtensions } from "./editor-theme";
+import {
+  ConnectionStatus,
+  type CollaborationUser,
+  replaceSharedText,
+  useCollaborationRoom,
+} from "./collaboration";
 
 /** 언어 확장은 문서가 바뀌어도 재생성되지 않도록 모듈 스코프에 둔다. */
 const LANGUAGE_EXTENSION = {
@@ -38,11 +44,13 @@ export function CodeEditor({
   language,
   onChange,
   label,
+  editable = true,
 }: {
   value: string;
   language: Language;
   onChange: (next: string) => void;
   label: string;
+  editable?: boolean;
 }) {
   const extensions = useMemo(
     () => [
@@ -66,8 +74,116 @@ export function CodeEditor({
         basicSetup={BASIC_SETUP}
         extensions={extensions}
         onChange={onChange}
+        editable={editable}
         indentWithTab={false}
         className="size-full"
+      />
+    </div>
+  );
+}
+
+export function CollaborativeCodeEditor({
+  studyGroupId,
+  sourceCodeId,
+  initialValue,
+  language,
+  label,
+  user,
+  editable,
+  replacement,
+  onReplacementApplied,
+  onChange,
+}: {
+  studyGroupId: number;
+  sourceCodeId: number;
+  initialValue: string;
+  language: Exclude<Language, "markdown">;
+  label: string;
+  user: CollaborationUser;
+  editable: boolean;
+  replacement?: { value: string; revision: number };
+  onReplacementApplied?: () => void;
+  onChange: (next: string) => void;
+}) {
+  const { room, status } = useCollaborationRoom({
+    studyGroupId,
+    sourceCodeId,
+    user,
+  });
+  const [value, setValue] = useState(initialValue);
+  const [synced, setSynced] = useState(false);
+  const onChangeRef = useRef(onChange);
+  const onReplacementAppliedRef = useRef(onReplacementApplied);
+  const sharedText = useMemo(() => room?.document.getText("content"), [room]);
+
+  useEffect(() => {
+    onChangeRef.current = onChange;
+  }, [onChange]);
+
+  useEffect(() => {
+    onReplacementAppliedRef.current = onReplacementApplied;
+  }, [onReplacementApplied]);
+
+  useEffect(() => {
+    if (!room) return;
+
+    let active = true;
+    const markSynced = () => {
+      if (active) setSynced(true);
+    };
+    if (room.provider.isSynced) queueMicrotask(markSynced);
+    room.provider.on("synced", markSynced);
+
+    return () => {
+      active = false;
+      room.provider.off("synced", markSynced);
+    };
+  }, [room]);
+
+  useEffect(() => {
+    if (!room || !sharedText) return;
+
+    const syncValue = () => {
+      const next = sharedText.toString();
+      setValue(next);
+      onChangeRef.current(next);
+    };
+    sharedText.observe(syncValue);
+    if (room.provider.isSynced) syncValue();
+    else room.provider.on("synced", syncValue);
+
+    return () => {
+      sharedText.unobserve(syncValue);
+      room.provider.off("synced", syncValue);
+    };
+  }, [room, sharedText]);
+
+  useEffect(() => {
+    if (!editable || !replacement || !room || !sharedText) return;
+
+    const replace = () => {
+      replaceSharedText(sharedText, replacement.value);
+      onReplacementAppliedRef.current?.();
+    };
+    if (room.provider.isSynced) replace();
+    else room.provider.on("synced", replace);
+
+    return () => {
+      room.provider.off("synced", replace);
+    };
+  }, [editable, replacement, room, sharedText]);
+
+  return (
+    <div className="relative flex min-h-0 min-w-0 flex-1">
+      <ConnectionStatus status={status} readOnly={!editable} />
+      <CodeEditor
+        value={value}
+        language={language}
+        label={label}
+        editable={editable && synced}
+        onChange={(next) => {
+          if (editable && synced && sharedText) replaceSharedText(sharedText, next);
+        }}
       />
     </div>
   );

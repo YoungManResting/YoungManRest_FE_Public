@@ -4,7 +4,10 @@ import { useEffect, useMemo, useState } from "react";
 import { HocuspocusProvider } from "@hocuspocus/provider";
 import * as Y from "yjs";
 
-import { createCollaborationTicket } from "@/lib/api";
+import {
+  createCollaborationTicket,
+  createSourceCodeCollaborationTicket,
+} from "@/lib/api";
 
 import { ScheduleView } from "./schedule-view";
 
@@ -18,15 +21,19 @@ export type CollaborationRoom = {
   provider: HocuspocusProvider;
 };
 
+type CollaborationTarget =
+  | { documentId: number; sourceCodeId?: never }
+  | { documentId?: never; sourceCodeId: number };
+
 export function useCollaborationRoom({
   studyGroupId,
   documentId,
+  sourceCodeId,
   user,
 }: {
   studyGroupId: number;
-  documentId: number;
   user: CollaborationUser;
-}) {
+} & CollaborationTarget) {
   const [room, setRoom] = useState<CollaborationRoom | null>(null);
   const [status, setStatus] = useState("연결 중");
 
@@ -35,7 +42,12 @@ export function useCollaborationRoom({
     let provider: HocuspocusProvider | undefined;
     let mounted = true;
 
-    void createCollaborationTicket(studyGroupId, documentId)
+    const createTicket = () =>
+      sourceCodeId !== undefined
+        ? createSourceCodeCollaborationTicket(studyGroupId, sourceCodeId)
+        : createCollaborationTicket(studyGroupId, documentId);
+
+    void createTicket()
       .then((ticket) => {
         if (!mounted) return;
 
@@ -43,10 +55,13 @@ export function useCollaborationRoom({
           url: ticket.webSocketUrl,
           name: ticket.documentName,
           document,
-          token: async () =>
-            (await createCollaborationTicket(studyGroupId, documentId)).token,
+          token: async () => (await createTicket()).token,
           onStatus: ({ status: nextStatus }) => {
-            if (mounted) setStatus(nextStatus === "connected" ? "연결됨" : "연결 중");
+            if (mounted) {
+              setStatus(
+                nextStatus === "connected" ? "연결됨 · 자동 저장" : "연결 중",
+              );
+            }
           },
           onAuthenticationFailed: () => {
             if (mounted) setStatus("연결 실패");
@@ -68,7 +83,7 @@ export function useCollaborationRoom({
       provider?.destroy();
       document.destroy();
     };
-  }, [documentId, studyGroupId, user.nickname, user.userId]);
+  }, [documentId, sourceCodeId, studyGroupId, user.nickname, user.userId]);
 
   return { room, status };
 }
@@ -128,15 +143,23 @@ export function CollaborativeSchedule({
   );
 }
 
-export function ConnectionStatus({ status }: { status: string }) {
+export function ConnectionStatus({
+  status,
+  readOnly = false,
+}: {
+  status: string;
+  readOnly?: boolean;
+}) {
   return (
     <span className="absolute right-4 top-3 z-10 rounded bg-code-raised px-2 py-1 text-[10px] text-code-faint">
-      {status}
+      {readOnly
+        ? `읽기 전용 · ${status.replace(" · 자동 저장", "")}`
+        : status}
     </span>
   );
 }
 
-function replaceSharedText(sharedText: Y.Text, next: string) {
+export function replaceSharedText(sharedText: Y.Text, next: string) {
   const current = sharedText.toString();
   if (current === next) return;
 

@@ -116,7 +116,7 @@ function SiteHeaderContent({
 }) {
   const loggedIn = user?.authenticated ?? false;
   const defaultMenus = user?.isAdmin
-    ? [...MENUS, { label: "관리자페이지", href: "/admin" }]
+    ? [...MENUS, { label: "관리자", href: "/admin" }]
     : MENUS;
   const menus = navigationItems ?? defaultMenus;
 

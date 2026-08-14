@@ -1,24 +1,21 @@
 "use client";
 
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import dynamic from "next/dynamic";
 import { File } from "lucide-react";
 
-import { CheckIcon, GithubIcon } from "@/components/icons";
+import { GithubIcon } from "@/components/icons";
 import { FileKindIcon } from "@/components/file-icon";
 import {
   ApiError,
   executeStudyCode,
+  syncStudySourceCodes,
   type CodeExecutionResult,
+  updateStudySourceCodeLanguage,
 } from "@/lib/api";
 
 import { BottomPanel } from "./bottom-panel";
-import {
-  JAVA_SOLUTION,
-  PYTHON_SOLUTION,
-  createStudyWorkspace,
-  isProblemSource,
-} from "./data";
+import { createStudyWorkspace, isProblemSource, sourceProblems } from "./data";
 import { GitSyncModal, type GitSyncMode } from "./git-sync-modal";
 import { Explorer } from "./sidebar";
 import { CollaborativeSchedule } from "./collaboration";
@@ -27,6 +24,7 @@ import type { CurrentUser } from "@/lib/api";
 import type {
   StudyGroupDocument,
   StudyGroupMember,
+  StudySourceCode,
 } from "@/lib/study-group-api";
 
 function EditorLoading() {
@@ -34,14 +32,9 @@ function EditorLoading() {
 }
 
 const CodeEditor = dynamic(
-  () => import("./code-editor").then((module) => module.CodeEditor),
-  { ssr: false, loading: EditorLoading },
-);
-
-const RichMarkdownEditor = dynamic(
   () =>
-    import("./rich-markdown-editor").then(
-      (module) => module.RichMarkdownEditor,
+    import("./code-editor").then(
+      (module) => module.CollaborativeCodeEditor,
     ),
   { ssr: false, loading: EditorLoading },
 );
@@ -54,57 +47,12 @@ const CollaborativeMarkdownEditor = dynamic(
   { ssr: false, loading: EditorLoading },
 );
 
-type CodeLanguage = "java" | "python";
+type GitPullRequest = {
+  fileId: string;
+  value: string;
+  revision: number;
+};
 
-function initialContents(
-  files: ReturnType<typeof createStudyWorkspace>["files"],
-  documents: StudyGroupDocument[],
-) {
-  const contents = Object.fromEntries(files.map((file) => [file.id, file.content]));
-  for (const document of documents) {
-    contents[document.key === "README" ? "readme" : "schedule"] = document.content;
-  }
-  return contents;
-}
-
-/** "완료 ☑" — 문제 폴더의 소스 파일에만 붙는 풀이 완료 체크. */
-function SolvedCheckbox({
-  fileName,
-  checked,
-  onChange,
-}: {
-  fileName: string;
-  checked: boolean;
-  onChange: () => void;
-}) {
-  return (
-    <label
-      className={`flex h-8 shrink-0 cursor-pointer items-center gap-2 rounded-lg border px-3 text-[16px] font-semibold transition-colors ${
-        checked
-          ? "border-[#73c991]/50 bg-[#73c991]/10 text-[#73c991]"
-          : "border-code-border bg-code-raised text-code-dim hover:border-code-faint hover:text-code-fg"
-      }`}
-    >
-      완료
-      <span className="relative flex size-4 items-center justify-center">
-        <input
-          type="checkbox"
-          aria-label={`${fileName} 풀이 완료`}
-          checked={checked}
-          onChange={onChange}
-          className={`size-4 appearance-none rounded-[3px] border transition-colors ${
-            checked
-              ? "border-[#73c991] bg-[#73c991]"
-              : "border-code-faint bg-transparent"
-          }`}
-        />
-        {checked && (
-          <CheckIcon className="pointer-events-none absolute size-3 text-code-bg" />
-        )}
-      </span>
-    </label>
-  );
-}
 
 export function Workspace({
   studyGroupId,
@@ -112,6 +60,7 @@ export function Workspace({
   isOwner,
   studyGroupMembers,
   documents,
+  initialSourceCodes,
   currentUser,
 }: {
   studyGroupId: number;
@@ -119,42 +68,52 @@ export function Workspace({
   isOwner: boolean;
   studyGroupMembers: StudyGroupMember[];
   documents: StudyGroupDocument[];
+  initialSourceCodes: StudySourceCode[];
   currentUser: CurrentUser | null;
 }) {
   const initialSchedule =
     documents.find((document) => document.key === "SCHEDULE")?.content ?? "";
+  const [scheduleSource, setScheduleSource] = useState(initialSchedule);
+  const [sourceCodes, setSourceCodes] =
+    useState<StudySourceCode[]>(initialSourceCodes);
+  const [sourceContents, setSourceContents] = useState<Record<string, string>>(
+    () =>
+      Object.fromEntries(
+        initialSourceCodes.map((sourceCode) => [
+          `source-${sourceCode.sourceCodeId}`,
+          sourceCode.content,
+        ]),
+      ),
+  );
+  const [gitContents, setGitContents] = useState<Record<string, string>>(() =>
+    Object.fromEntries(
+      initialSourceCodes.map((sourceCode) => [
+        `source-${sourceCode.sourceCodeId}`,
+        sourceCode.content,
+      ]),
+    ),
+  );
   const initialWorkspace = useMemo(
-    () => createStudyWorkspace(initialSchedule, studyGroupMembers),
-    [initialSchedule, studyGroupMembers],
+    () => createStudyWorkspace(initialSchedule, initialSourceCodes),
+    [initialSchedule, initialSourceCodes],
   );
-  const [drafts, setDrafts] = useState<Record<string, string>>(() =>
-    initialContents(initialWorkspace.files, documents),
-  );
-  /** Git 원격 스냅샷. */
-  const [gitContents, setGitContents] =
-    useState<Record<string, string>>(() =>
-      initialContents(initialWorkspace.files, documents),
-    );
   const [tabIds, setTabIds] = useState<string[]>(
     initialWorkspace.initialTabIds,
   );
   const [activeId, setActiveId] = useState<string>(
     initialWorkspace.initialActiveId,
   );
-  const [languageOverrides, setLanguageOverrides] = useState<
-    Record<string, CodeLanguage>
-  >({});
+  const [updatingLanguageId, setUpdatingLanguageId] = useState<number>();
   const [syncMode, setSyncMode] = useState<GitSyncMode | null>(null);
+  const [gitPullRequest, setGitPullRequest] = useState<GitPullRequest>();
   const [standardInput, setStandardInput] = useState("");
   const [executionResult, setExecutionResult] =
     useState<CodeExecutionResult | null>(null);
   const [executionError, setExecutionError] = useState<string | null>(null);
   const [isExecuting, setIsExecuting] = useState(false);
-  /** 풀이 완료로 체크한 파일 (목업). */
-  const [solvedIds, setSolvedIds] = useState<string[]>([]);
   const studyWorkspace = useMemo(
-    () => createStudyWorkspace(drafts.schedule ?? "", studyGroupMembers),
-    [drafts.schedule, studyGroupMembers],
+    () => createStudyWorkspace(scheduleSource, sourceCodes),
+    [scheduleSource, sourceCodes],
   );
   const fileMap = useMemo(
     () =>
@@ -162,69 +121,31 @@ export function Workspace({
     [studyWorkspace.files],
   );
 
-  const contentOf = useCallback(
-    (contents: Record<string, string>, id: string) =>
-      contents[id] ?? fileMap[id]?.content ?? "",
-    [fileMap],
+  const activeFile = activeId ? fileMap[activeId] : undefined;
+  const canEditActiveSource = Boolean(
+    activeFile?.ownerUserId && activeFile.ownerUserId === currentUser?.userId,
   );
-
-  const toggleSolved = useCallback((id: string) => {
-    setSolvedIds((prev) =>
-      prev.includes(id)
-        ? prev.filter((solved) => solved !== id)
-        : [...prev, id],
-    );
-  }, []);
-
-  const closeSync = useCallback(() => setSyncMode(null), []);
-
-  const confirmSync = useCallback(() => {
-    if (!activeId) return;
-
-    if (syncMode === "push") {
-      // 현재 파일의 로컬 내용을 Git에 올린다.
-      setGitContents((current) => ({
-        ...current,
-        [activeId]: contentOf(drafts, activeId),
-      }));
-    }
-
-    if (syncMode === "pull") {
-      // 현재 파일에 Git 내용을 적용한다.
-      setDrafts((current) => ({
-        ...current,
-        [activeId]: contentOf(gitContents, activeId),
-      }));
-    }
-
-    setSyncMode(null);
-  }, [activeId, contentOf, drafts, gitContents, syncMode]);
-
   const modalLocalContents = useMemo(
     () =>
       Object.fromEntries(
-        studyWorkspace.files.map((file) => [
-          file.id,
-          contentOf(drafts, file.id),
-        ]),
+        studyWorkspace.files
+          .filter(isProblemSource)
+          .map((file) => [
+            file.id,
+            sourceContents[file.id] ?? file.content,
+          ]),
       ),
-    [contentOf, drafts, studyWorkspace.files],
+    [sourceContents, studyWorkspace.files],
   );
   const modalGitContents = useMemo(
     () =>
       Object.fromEntries(
-        studyWorkspace.files.map((file) => [
-          file.id,
-          contentOf(gitContents, file.id),
-        ]),
+        studyWorkspace.files
+          .filter(isProblemSource)
+          .map((file) => [file.id, gitContents[file.id] ?? file.content]),
       ),
-    [contentOf, gitContents, studyWorkspace.files],
+    [gitContents, studyWorkspace.files],
   );
-
-  const activeFile = activeId ? fileMap[activeId] : undefined;
-  const editorLanguage = activeFile
-    ? (languageOverrides[activeFile.id] ?? activeFile.language)
-    : undefined;
 
   const openFile = useCallback((id: string) => {
     setTabIds((prev) => (prev.includes(id) ? prev : [...prev, id]));
@@ -251,10 +172,63 @@ export function Workspace({
     [tabIds],
   );
 
-  const updateActive = useCallback((next: string) => {
-    if (!activeId) return;
-    setDrafts((prev) => ({ ...prev, [activeId]: next }));
-  }, [activeId]);
+  const problems = useMemo(() => sourceProblems(scheduleSource), [scheduleSource]);
+
+  useEffect(() => {
+    let cancelled = false;
+    const timer = window.setTimeout(() => {
+      void syncStudySourceCodes(studyGroupId, problems)
+        .then(({ sourceCodes: syncedSourceCodes }) => {
+          if (cancelled) return;
+          setSourceCodes(syncedSourceCodes);
+          setSourceContents((current) => {
+            const next = { ...current };
+            for (const sourceCode of syncedSourceCodes) {
+              const id = `source-${sourceCode.sourceCodeId}`;
+              if (!(id in next)) next[id] = sourceCode.content;
+            }
+            return next;
+          });
+        })
+        .catch(() => undefined);
+    }, 500);
+
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timer);
+    };
+  }, [problems, studyGroupId]);
+
+  const updateSourceContent = useCallback((id: string, next: string) => {
+    setSourceContents((current) =>
+      current[id] === next ? current : { ...current, [id]: next },
+    );
+  }, []);
+
+  const confirmSync = useCallback(() => {
+    if (!activeFile || !isProblemSource(activeFile)) return;
+
+    if (syncMode === "push") {
+      setGitContents((current) => ({
+        ...current,
+        [activeFile.id]: sourceContents[activeFile.id] ?? activeFile.content,
+      }));
+    } else if (syncMode === "pull" && canEditActiveSource) {
+      setGitPullRequest((current) => ({
+        fileId: activeFile.id,
+        value: gitContents[activeFile.id] ?? activeFile.content,
+        revision: (current?.revision ?? 0) + 1,
+      }));
+    }
+
+    setSyncMode(null);
+  }, [
+    activeFile,
+    canEditActiveSource,
+    gitContents,
+    sourceContents,
+    syncMode,
+  ]);
 
   const documentByKey = useMemo(
     () =>
@@ -271,8 +245,35 @@ export function Workspace({
       ? { userId: currentUser.userId, nickname: currentUser.nickname }
       : null;
 
+  const changeLanguage = async (language: "java" | "python") => {
+    if (!activeFile?.sourceCodeId || !canEditActiveSource) return;
+
+    setUpdatingLanguageId(activeFile.sourceCodeId);
+    try {
+      await updateStudySourceCodeLanguage(
+        studyGroupId,
+        activeFile.sourceCodeId,
+        language === "java" ? "JAVA" : "PYTHON",
+      );
+      setSourceCodes((current) =>
+        current.map((sourceCode) =>
+          sourceCode.sourceCodeId === activeFile.sourceCodeId
+            ? {
+                ...sourceCode,
+                language: language === "java" ? "JAVA" : "PYTHON",
+              }
+            : sourceCode,
+        ),
+      );
+    } catch {
+      setExecutionError("언어를 변경하지 못했습니다. 잠시 후 다시 시도해주세요.");
+    } finally {
+      setUpdatingLanguageId(undefined);
+    }
+  };
+
   const executeCode = async () => {
-    if (!activeFile || !isProblemSource(activeFile) || !editorLanguage) return;
+    if (!activeFile || !isProblemSource(activeFile)) return;
 
     setIsExecuting(true);
     setExecutionResult(null);
@@ -280,8 +281,8 @@ export function Workspace({
 
     try {
       const result = await executeStudyCode(studyGroupId, {
-        language: editorLanguage === "java" ? "JAVA" : "PYTHON",
-        sourceCode: contentOf(drafts, activeFile.id),
+        language: activeFile.language === "java" ? "JAVA" : "PYTHON",
+        sourceCode: sourceContents[activeFile.id] ?? activeFile.content,
         standardInput,
       });
       setExecutionResult(result);
@@ -404,15 +405,11 @@ export function Workspace({
 
                 {isProblemSource(activeFile) && (
                   <div className="ml-auto flex shrink-0 items-center gap-1.5">
-                    <SolvedCheckbox
-                      fileName={activeFile.name}
-                      checked={solvedIds.includes(activeFile.id)}
-                      onChange={() => toggleSolved(activeFile.id)}
-                    />
                     <button
                       type="button"
                       onClick={() => setSyncMode("push")}
-                      className="flex h-8 shrink-0 items-center gap-1.5 rounded-lg border border-code-border bg-code-raised px-3 text-[16px] font-semibold text-code-dim transition-colors hover:border-code-faint hover:text-code-fg focus:outline-none focus-visible:border-accent"
+                      disabled={!canEditActiveSource}
+                      className="flex h-8 shrink-0 items-center gap-1.5 rounded-lg border border-code-border bg-code-raised px-3 text-[16px] font-semibold text-code-dim transition-colors hover:border-code-faint hover:text-code-fg focus:outline-none focus-visible:border-accent disabled:cursor-not-allowed disabled:opacity-40"
                     >
                       <GithubIcon className="size-4" />
                       Git에 저장하기
@@ -420,7 +417,8 @@ export function Workspace({
                     <button
                       type="button"
                       onClick={() => setSyncMode("pull")}
-                      className="flex h-8 shrink-0 items-center gap-1.5 rounded-lg border border-code-border bg-code-raised px-3 text-[16px] font-semibold text-code-dim transition-colors hover:border-code-faint hover:text-code-fg focus:outline-none focus-visible:border-accent"
+                      disabled={!canEditActiveSource}
+                      className="flex h-8 shrink-0 items-center gap-1.5 rounded-lg border border-code-border bg-code-raised px-3 text-[16px] font-semibold text-code-dim transition-colors hover:border-code-faint hover:text-code-fg focus:outline-none focus-visible:border-accent disabled:cursor-not-allowed disabled:opacity-40"
                     >
                       <GithubIcon className="size-4" />
                       Git에서 불러오기
@@ -434,24 +432,16 @@ export function Workspace({
                         <button
                           key={language}
                           type="button"
-                          aria-pressed={editorLanguage === language}
-                          onClick={() => {
-                            setLanguageOverrides((prev) => ({
-                              ...prev,
-                              [activeFile.id]: language,
-                            }));
-                            setDrafts((prev) => ({
-                              ...prev,
-                              [activeFile.id]:
-                                language === "java"
-                                  ? JAVA_SOLUTION
-                                  : PYTHON_SOLUTION,
-                            }));
-                          }}
-                          className={`inline-flex min-w-16 cursor-pointer items-center justify-center whitespace-nowrap rounded-md px-3 text-[16px] font-semibold leading-5 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[#3182f6] ${
-                            editorLanguage === language
+                          aria-pressed={activeFile.language === language}
+                          disabled={
+                            !canEditActiveSource ||
+                            updatingLanguageId === activeFile.sourceCodeId
+                          }
+                          onClick={() => void changeLanguage(language)}
+                          className={`inline-flex min-w-16 cursor-pointer items-center justify-center whitespace-nowrap rounded-md px-3 text-[16px] font-semibold leading-5 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[#3182f6] disabled:cursor-not-allowed ${
+                            activeFile.language === language
                               ? "bg-white text-[#3182f6] shadow-sm"
-                              : "text-white/75 hover:bg-white/15 hover:text-white"
+                              : "text-white/75 hover:bg-white/15 hover:text-white disabled:hover:bg-transparent disabled:hover:text-white/75"
                           }`}
                         >
                           {language.toUpperCase()}
@@ -477,7 +467,7 @@ export function Workspace({
                   studyGroupId={studyGroupId}
                   documentId={documentByKey.schedule.documentId}
                   initialValue={documentByKey.schedule.content}
-                  onChange={updateActive}
+                  onChange={setScheduleSource}
                   studyGroupName={studyGroupName}
                   user={collaborationUser}
                 />
@@ -494,23 +484,37 @@ export function Workspace({
                   documentId={documentByKey.readme.documentId}
                   fileName={activeFile.name}
                   user={collaborationUser}
-                  onChange={updateActive}
+                  onChange={() => undefined}
                 />
               ) : (
-                <RichMarkdownEditor
-                  key={activeFile.id}
-                  value={contentOf(drafts, activeFile.id)}
-                  fileName={activeFile.name}
-                  onChange={updateActive}
-                />
+                <div className="flex flex-1 items-center justify-center text-code-faint">
+                  README를 불러오지 못했습니다.
+                </div>
               )
             ) : (
-              <CodeEditor
-                value={contentOf(drafts, activeFile.id)}
-                language={editorLanguage ?? activeFile.language}
-                onChange={updateActive}
-                label={`${activeFile.name} 코드 편집기`}
-              />
+              collaborationUser && activeFile.sourceCodeId ? (
+                <CodeEditor
+                  key={activeFile.id}
+                  studyGroupId={studyGroupId}
+                  sourceCodeId={activeFile.sourceCodeId}
+                  initialValue={sourceContents[activeFile.id] ?? activeFile.content}
+                  language={activeFile.language}
+                  editable={canEditActiveSource}
+                  user={collaborationUser}
+                  replacement={
+                    gitPullRequest?.fileId === activeFile.id
+                      ? gitPullRequest
+                      : undefined
+                  }
+                  onReplacementApplied={() => setGitPullRequest(undefined)}
+                  onChange={(next) => updateSourceContent(activeFile.id, next)}
+                  label={`${activeFile.name} 코드 편집기`}
+                />
+              ) : (
+                <div className="flex flex-1 items-center justify-center text-code-faint">
+                  소스코드를 불러오지 못했습니다.
+                </div>
+              )
             )}
           </>
         ) : (
@@ -543,7 +547,7 @@ export function Workspace({
         local={modalLocalContents}
         remote={modalGitContents}
         onConfirm={confirmSync}
-        onClose={closeSync}
+        onClose={() => setSyncMode(null)}
       />
     </>
   );

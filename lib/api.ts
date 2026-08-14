@@ -192,17 +192,44 @@ export async function createCollaborationTicket(
   );
 }
 
-export async function saveStudyGroupDocument(
+export async function createSourceCodeCollaborationTicket(
   studyGroupId: number,
-  documentId: number,
-  content: string,
+  sourceCodeId: number,
+) {
+  return request<CollaborationTicket>(
+    `/api/study-groups/${studyGroupId}/source-codes/${sourceCodeId}/collaboration-ticket`,
+    {
+      method: "POST",
+      headers: await csrfHeader(),
+    },
+  );
+}
+
+export async function syncStudySourceCodes(
+  studyGroupId: number,
+  problems: { problemKey: string; problemTitle: string }[],
+) {
+  return request<{ sourceCodes: import("./study-group-api").StudySourceCode[] }>(
+    `/api/study-groups/${studyGroupId}/source-codes/sync`,
+    {
+      method: "POST",
+      headers: { ...(await csrfHeader()), "Content-Type": "application/json" },
+      body: JSON.stringify({ problems }),
+    },
+  );
+}
+
+export async function updateStudySourceCodeLanguage(
+  studyGroupId: number,
+  sourceCodeId: number,
+  language: CodeExecutionLanguage,
 ) {
   return request<void>(
-    `/api/study-groups/${studyGroupId}/documents/${documentId}`,
+    `/api/study-groups/${studyGroupId}/source-codes/${sourceCodeId}`,
     {
       method: "PATCH",
       headers: { ...(await csrfHeader()), "Content-Type": "application/json" },
-      body: JSON.stringify({ content }),
+      body: JSON.stringify({ language }),
     },
   );
 }

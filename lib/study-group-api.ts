@@ -30,6 +30,16 @@ export type StudyGroupDocument = {
   content: string;
 };
 
+export type StudySourceCode = {
+  sourceCodeId: number;
+  ownerUserId: number;
+  ownerNickname: string;
+  problemKey: string;
+  problemTitle: string;
+  language: "JAVA" | "PYTHON";
+  content: string;
+};
+
 type StudyGroupListResponse = {
   studyGroups: StudyGroupListItem[];
 };
@@ -44,6 +54,10 @@ type StudyGroupMemberListResponse = {
 
 type StudyGroupDocumentListResponse = {
   documents: StudyGroupDocument[];
+};
+
+type StudySourceCodeListResponse = {
+  sourceCodes: StudySourceCode[];
 };
 
 export async function getStudyGroups(): Promise<StudyGroupListItem[]> {
@@ -111,6 +125,29 @@ export async function getStudyGroupDocuments(
 
     const { documents } = (await response.json()) as StudyGroupDocumentListResponse;
     return documents;
+  } catch {
+    return [];
+  }
+}
+
+export async function getStudySourceCodes(
+  studyGroupId: number,
+): Promise<StudySourceCode[]> {
+  const cookie = (await cookies()).toString();
+
+  try {
+    const response = await fetch(
+      `${API_BASE_URL}/api/study-groups/${studyGroupId}/source-codes`,
+      {
+        headers: cookie ? { cookie } : undefined,
+        cache: "no-store",
+      },
+    );
+
+    if (!response.ok) return [];
+
+    const { sourceCodes } = (await response.json()) as StudySourceCodeListResponse;
+    return sourceCodes;
   } catch {
     return [];
   }

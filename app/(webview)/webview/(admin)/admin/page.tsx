@@ -1,3 +1,5 @@
+import { AdminDashboard } from "@/components/admin/admin-dashboard";
+
 export default function WebviewAdminPage() {
-  return <div className="flex-1 bg-white" />;
+  return <AdminDashboard />;
 }

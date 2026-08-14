@@ -12,6 +12,7 @@ import {
   getStudyGroup,
   getStudyGroupDocuments,
   getStudyGroupMembers,
+  getStudySourceCodes,
 } from "@/lib/study-group-api";
 import { getSessionUser } from "@/lib/session";
 
@@ -50,11 +51,12 @@ export default async function StudyGroupPage({
 
   if (!Number.isSafeInteger(studyGroupId)) notFound();
 
-  const [studyGroup, user, studyGroupMembers, documents] = await Promise.all([
+  const [studyGroup, user, studyGroupMembers, documents, sourceCodes] = await Promise.all([
     getStudyGroup(studyGroupId),
     getSessionUser(),
     getStudyGroupMembers(studyGroupId),
     getStudyGroupDocuments(studyGroupId),
+    getStudySourceCodes(studyGroupId),
   ]);
 
   if (!studyGroup) notFound();
@@ -74,6 +76,7 @@ export default async function StudyGroupPage({
         isOwner={studyGroup.isOwner}
         studyGroupMembers={studyGroupMembers}
         documents={documents}
+        initialSourceCodes={sourceCodes}
         currentUser={user}
       />
     </>
