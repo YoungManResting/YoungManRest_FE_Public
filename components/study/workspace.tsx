@@ -14,6 +14,8 @@ import {
 
 import { BottomPanel } from "./bottom-panel";
 import {
+  JAVA_SOLUTION,
+  PYTHON_SOLUTION,
   createStudyWorkspace,
   isProblemSource,
 } from "./data";
@@ -77,27 +79,27 @@ function SolvedCheckbox({
 }) {
   return (
     <label
-      className={`flex h-5 shrink-0 cursor-pointer items-center gap-1.5 rounded border pl-2 pr-1.5 text-[10.5px] font-semibold tracking-wide transition-colors ${
+      className={`flex h-8 shrink-0 cursor-pointer items-center gap-2 rounded-lg border px-3 text-[16px] font-semibold transition-colors ${
         checked
           ? "border-[#73c991]/50 bg-[#73c991]/10 text-[#73c991]"
           : "border-code-border bg-code-raised text-code-dim hover:border-code-faint hover:text-code-fg"
       }`}
     >
       완료
-      <span className="relative flex size-3.5 items-center justify-center">
+      <span className="relative flex size-4 items-center justify-center">
         <input
           type="checkbox"
           aria-label={`${fileName} 풀이 완료`}
           checked={checked}
           onChange={onChange}
-          className={`size-3.5 appearance-none rounded-[3px] border transition-colors ${
+          className={`size-4 appearance-none rounded-[3px] border transition-colors ${
             checked
               ? "border-[#73c991] bg-[#73c991]"
               : "border-code-faint bg-transparent"
           }`}
         />
         {checked && (
-          <CheckIcon className="pointer-events-none absolute size-2.5 text-code-bg" />
+          <CheckIcon className="pointer-events-none absolute size-3 text-code-bg" />
         )}
       </span>
     </label>
@@ -143,7 +145,6 @@ export function Workspace({
     Record<string, CodeLanguage>
   >({});
   const [syncMode, setSyncMode] = useState<GitSyncMode | null>(null);
-  const [isResultPanelOpen, setIsResultPanelOpen] = useState(true);
   const [standardInput, setStandardInput] = useState("");
   const [executionResult, setExecutionResult] =
     useState<CodeExecutionResult | null>(null);
@@ -273,7 +274,6 @@ export function Workspace({
   const executeCode = async () => {
     if (!activeFile || !isProblemSource(activeFile) || !editorLanguage) return;
 
-    setIsResultPanelOpen(true);
     setIsExecuting(true);
     setExecutionResult(null);
     setExecutionError(null);
@@ -380,7 +380,7 @@ export function Workspace({
         {activeFile ? (
           <>
             {activeFile.kind !== "schedule" && (
-              <div className="relative flex min-h-9 shrink-0 items-center gap-1.5 px-4 font-mono text-[11.5px] text-code-faint">
+              <div className="relative flex min-h-9 shrink-0 items-center gap-2 px-4 font-mono text-[16px] text-code-faint">
                 <div className="flex min-w-0 flex-1 items-center gap-1.5 overflow-hidden">
                 {activeFile.breadcrumbs.map((crumb, i) => (
                   <span
@@ -400,61 +400,69 @@ export function Workspace({
                   </span>
                 ))}
 
-                {isProblemSource(activeFile) && (
-                  <>
-                    <label className="shrink-0">
-                      <span className="sr-only">
-                        {activeFile.name} 편집 언어
-                      </span>
-                      <select
-                        aria-label={`${activeFile.name} 편집 언어`}
-                        value={editorLanguage}
-                        onChange={(event) =>
-                          setLanguageOverrides((prev) => ({
-                            ...prev,
-                            [activeFile.id]: event.target.value as CodeLanguage,
-                          }))
-                        }
-                        className="h-5 rounded border border-code-border bg-code-raised px-2 text-[10.5px] font-semibold tracking-wide text-code-dim outline-none transition-colors hover:border-code-faint hover:text-code-fg focus:border-accent"
-                      >
-                        <option value="java">JAVA</option>
-                        <option value="python">PYTHON</option>
-                      </select>
-                    </label>
+                </div>
 
+                {isProblemSource(activeFile) && (
+                  <div className="ml-auto flex shrink-0 items-center gap-1.5">
                     <SolvedCheckbox
                       fileName={activeFile.name}
                       checked={solvedIds.includes(activeFile.id)}
                       onChange={() => toggleSolved(activeFile.id)}
                     />
-
                     <button
                       type="button"
                       onClick={() => setSyncMode("push")}
-                      className="flex h-5 shrink-0 items-center gap-1 rounded border border-code-border bg-code-raised px-2 text-[10.5px] font-semibold tracking-wide text-code-dim transition-colors hover:border-code-faint hover:text-code-fg focus:outline-none focus-visible:border-accent"
+                      className="flex h-8 shrink-0 items-center gap-1.5 rounded-lg border border-code-border bg-code-raised px-3 text-[16px] font-semibold text-code-dim transition-colors hover:border-code-faint hover:text-code-fg focus:outline-none focus-visible:border-accent"
                     >
-                      <GithubIcon className="size-3" />
+                      <GithubIcon className="size-4" />
                       Git에 저장하기
                     </button>
                     <button
                       type="button"
                       onClick={() => setSyncMode("pull")}
-                      className="flex h-5 shrink-0 items-center gap-1 rounded border border-code-border bg-code-raised px-2 text-[10.5px] font-semibold tracking-wide text-code-dim transition-colors hover:border-code-faint hover:text-code-fg focus:outline-none focus-visible:border-accent"
+                      className="flex h-8 shrink-0 items-center gap-1.5 rounded-lg border border-code-border bg-code-raised px-3 text-[16px] font-semibold text-code-dim transition-colors hover:border-code-faint hover:text-code-fg focus:outline-none focus-visible:border-accent"
                     >
-                      <GithubIcon className="size-3" />
+                      <GithubIcon className="size-4" />
                       Git에서 불러오기
                     </button>
-                  </>
-                )}
-                </div>
-
-                {isProblemSource(activeFile) && (
-                  <div className="ml-auto shrink-0">
+                    <div
+                      role="group"
+                      aria-label={`${activeFile.name} 편집 언어`}
+                      className="flex h-8 overflow-hidden rounded-lg bg-[#3182f6] p-0.5"
+                    >
+                      {(["java", "python"] as const).map((language) => (
+                        <button
+                          key={language}
+                          type="button"
+                          aria-pressed={editorLanguage === language}
+                          onClick={() => {
+                            setLanguageOverrides((prev) => ({
+                              ...prev,
+                              [activeFile.id]: language,
+                            }));
+                            setDrafts((prev) => ({
+                              ...prev,
+                              [activeFile.id]:
+                                language === "java"
+                                  ? JAVA_SOLUTION
+                                  : PYTHON_SOLUTION,
+                            }));
+                          }}
+                          className={`inline-flex min-w-16 cursor-pointer items-center justify-center whitespace-nowrap rounded-md px-3 text-[16px] font-semibold leading-5 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[#3182f6] ${
+                            editorLanguage === language
+                              ? "bg-white text-[#3182f6] shadow-sm"
+                              : "text-white/75 hover:bg-white/15 hover:text-white"
+                          }`}
+                        >
+                          {language.toUpperCase()}
+                        </button>
+                      ))}
+                    </div>
                     <button
                       type="button"
                       onClick={executeCode}
                       disabled={isExecuting}
-                      className="relative inline-flex min-h-8 cursor-pointer items-center justify-center whitespace-nowrap rounded-lg border-0 bg-[#3182f6] px-3 py-1.5 text-sm font-semibold leading-4 text-white"
+                      className="relative inline-flex h-8 cursor-pointer items-center justify-center whitespace-nowrap rounded-lg border-0 bg-[#3182f6] px-3 text-[16px] font-semibold leading-5 text-white"
                     >
                       {isExecuting ? "실행 중..." : "코드실행"}
                     </button>
@@ -518,12 +526,10 @@ export function Workspace({
 
         {activeFile && isProblemSource(activeFile) && (
           <BottomPanel
-            open={isResultPanelOpen}
             standardInput={standardInput}
             result={executionResult}
             error={executionError}
             isRunning={isExecuting}
-            onOpenChange={setIsResultPanelOpen}
             onStandardInputChange={setStandardInput}
           />
         )}

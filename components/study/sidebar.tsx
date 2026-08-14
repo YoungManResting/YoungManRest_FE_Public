@@ -38,7 +38,7 @@ function FileRow({
       aria-current={active ? "true" : undefined}
       style={{
         paddingLeft:
-          file.id === "retro" || file.id === "schedule"
+          file.id === "retro" || file.id === "schedule" || file.id === "readme"
             ? "10px"
             : `${depth * 14 + 8}px`,
       }}

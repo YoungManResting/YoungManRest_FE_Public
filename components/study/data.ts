@@ -29,111 +29,14 @@ export type StudyWorkspace = {
   initialTabIds: string[];
 };
 
-const BINARY_SEARCH_JAVA = String.raw`import java.io.BufferedReader;
-import java.io.InputStreamReader;
-import java.util.Arrays;
-import java.util.StringTokenizer;
-
-/**
- * BOJ 1920 · 수 찾기
- * 정렬한 뒤 이분 탐색으로 존재 여부를 확인한다.
- * 시간복잡도: O((N + M) log N)
- */
-public class BinarySearch {
-
-    static boolean contains(int[] sorted, int target) {
-        int low = 0;
-        int high = sorted.length - 1;
-
-        while (low <= high) {
-            int mid = (low + high) >>> 1;
-
-            if (sorted[mid] == target) return true;
-            if (sorted[mid] < target) low = mid + 1;
-            else high = mid - 1;
-        }
-
-        return false;
-    }
-
-    public static void main(String[] args) throws Exception {
-        BufferedReader in = new BufferedReader(new InputStreamReader(System.in));
-
-        int n = Integer.parseInt(in.readLine().trim());
-        int[] numbers = new int[n];
-        StringTokenizer tokens = new StringTokenizer(in.readLine());
-        for (int i = 0; i < n; i++) {
-            numbers[i] = Integer.parseInt(tokens.nextToken());
-        }
-        Arrays.sort(numbers);
-
-        int m = Integer.parseInt(in.readLine().trim());
-        StringBuilder out = new StringBuilder();
-        tokens = new StringTokenizer(in.readLine());
-        for (int i = 0; i < m; i++) {
-            int target = Integer.parseInt(tokens.nextToken());
-            out.append(contains(numbers, target) ? 1 : 0).append('\n');
-        }
-
-        System.out.print(out);
+export const JAVA_SOLUTION = String.raw`public class Solution {
+    public static void main(String[] args) {
+        System.out.println("코드 실행 버튼을 클릭하세요");
     }
 }
 `;
 
-const KNAPSACK_JAVA = String.raw`/**
- * BOJ 12865 · 평범한 배낭 (0/1 Knapsack)
- * 무게를 내림차순으로 순회하며 1차원 DP 테이블을 갱신한다.
- * 시간복잡도: O(N * K)
- */
-public class Knapsack {
-
-    public static int solve(int[] weights, int[] values, int capacity) {
-        int[] best = new int[capacity + 1];
-
-        for (int i = 0; i < weights.length; i++) {
-            // 같은 물건을 두 번 담지 않으려면 뒤에서부터 채운다
-            for (int w = capacity; w >= weights[i]; w--) {
-                best[w] = Math.max(best[w], best[w - weights[i]] + values[i]);
-            }
-        }
-
-        return best[capacity];
-    }
-
-    // TODO: 어떤 물건 조합으로 최적해가 나왔는지 역추적하기
-}
-`;
-
-const BFS_PYTHON = String.raw`"""BOJ 1260 · DFS와 BFS
-
-인접 리스트를 오름차순으로 정렬해 방문 순서를 고정한다.
-시간복잡도: O(V + E)
-"""
-
-from collections import deque
-
-
-def bfs(graph: dict[int, list[int]], start: int) -> list[int]:
-    visited = {start}
-    order: list[int] = []
-    queue = deque([start])
-
-    while queue:
-        node = queue.popleft()
-        order.append(node)
-
-        for nxt in sorted(graph[node]):
-            if nxt in visited:
-                continue
-            visited.add(nxt)
-            queue.append(nxt)
-
-    return order
-
-
-if __name__ == "__main__":
-    sample = {1: [2, 3], 2: [1, 4], 3: [1, 4], 4: [2, 3]}
-    print(bfs(sample, 1))  # [1, 2, 3, 4]
+export const PYTHON_SOLUTION = String.raw`print("코드 실행 버튼을 클릭하세요")
 `;
 
 const README = `# 쉬었음 스터디
@@ -359,19 +262,19 @@ const SOLUTION_TEMPLATES = [
     extension: "java",
     kind: "java" as const,
     language: "java" as const,
-    content: BINARY_SEARCH_JAVA,
+    content: JAVA_SOLUTION,
   },
   {
     extension: "java",
     kind: "java" as const,
     language: "java" as const,
-    content: KNAPSACK_JAVA,
+    content: JAVA_SOLUTION,
   },
   {
     extension: "py",
     kind: "py" as const,
     language: "python" as const,
-    content: BFS_PYTHON,
+    content: PYTHON_SOLUTION,
   },
 ];
 
