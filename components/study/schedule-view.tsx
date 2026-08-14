@@ -19,6 +19,7 @@ import {
   formatWeekRange,
   parseSchedule,
   serializeSchedule,
+  sortRows,
   shiftWeek,
   sortWeeks,
   weekEndOf,
@@ -224,7 +225,10 @@ export function ScheduleView({
 
   const commit = useCallback(
     (next: ScheduleWeek[]) => {
-      const ordered = sortWeeks(next);
+      const ordered = sortWeeks(next).map((week) => ({
+        ...week,
+        rows: sortRows(week.rows),
+      }));
       setWeeks(ordered);
 
       const markdown = serializeSchedule(ordered);

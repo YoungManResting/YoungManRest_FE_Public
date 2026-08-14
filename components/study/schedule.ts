@@ -175,12 +175,24 @@ export function parseSchedule(source: string): ScheduleWeek[] {
     current.rows.push({ date, algorithm, title, url });
   }
 
-  return sortWeeks(weeks);
+  return sortWeeks(weeks).map((week) => ({
+    ...week,
+    rows: sortRows(week.rows),
+  }));
 }
 
 /** 최신 주가 앞으로. */
 export function sortWeeks(weeks: ScheduleWeek[]) {
   return [...weeks].sort((a, b) => b.start.localeCompare(a.start));
+}
+
+/** 날짜가 있는 문제를 오름차순으로, 날짜 미정 행은 마지막으로 둔다. */
+export function sortRows(rows: ProblemRow[]) {
+  return [...rows].sort((left, right) => {
+    if (!left.date) return right.date ? 1 : 0;
+    if (!right.date) return -1;
+    return left.date.localeCompare(right.date);
+  });
 }
 
 const escapeCell = (value: string) => value.replace(/\|/g, "\\|").trim();
@@ -193,7 +205,7 @@ export function serializeSchedule(weeks: ScheduleWeek[]) {
       "",
       `| ${COLUMNS.map((column) => column.label).join(" | ")} |`,
       `| ${COLUMNS.map(() => "---").join(" | ")} |`,
-      ...week.rows.map(
+      ...sortRows(week.rows).map(
         (row) =>
           `| ${[row.date, row.algorithm, row.title, row.url]
             .map(escapeCell)

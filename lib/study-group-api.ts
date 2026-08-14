@@ -60,22 +60,37 @@ type StudySourceCodeListResponse = {
   sourceCodes: StudySourceCode[];
 };
 
-export async function getStudyGroups(): Promise<StudyGroupListItem[]> {
-  const cookie = (await cookies()).toString();
-
-  try {
-    const response = await fetch(`${API_BASE_URL}/api/study-groups?size=100`, {
-      headers: cookie ? { cookie } : undefined,
-      cache: "no-store",
-    });
-
-    if (!response.ok) return [];
-
-    const { studyGroups } = (await response.json()) as StudyGroupListResponse;
-    return studyGroups;
-  } catch {
-    return [];
+export class StudyGroupApiError extends Error {
+  constructor(public readonly status: number) {
+    super(
+      status === 401
+        ? "로그인이 필요합니다."
+        : status === 403
+          ? "스터디에 접근할 권한이 없습니다."
+          : status === 404
+            ? "스터디를 찾을 수 없습니다."
+            : "스터디 정보를 불러오지 못했습니다.",
+    );
+    this.name = "StudyGroupApiError";
   }
+}
+
+async function get<T>(path: string): Promise<T> {
+  const cookie = (await cookies()).toString();
+  const response = await fetch(`${API_BASE_URL}${path}`, {
+    headers: cookie ? { cookie } : undefined,
+    cache: "no-store",
+  });
+
+  if (!response.ok) throw new StudyGroupApiError(response.status);
+  return response.json() as Promise<T>;
+}
+
+export async function getStudyGroups(): Promise<StudyGroupListItem[]> {
+  const { studyGroups } = await get<StudyGroupListResponse>(
+    "/api/study-groups?size=100",
+  );
+  return studyGroups;
 }
 
 export async function getStudyGroup(studyGroupId: number) {
@@ -87,89 +102,35 @@ export async function getStudyGroup(studyGroupId: number) {
 export async function getStudyGroupMembers(
   studyGroupId: number,
 ): Promise<StudyGroupMember[]> {
-  const cookie = (await cookies()).toString();
-
-  try {
-    const response = await fetch(
-      `${API_BASE_URL}/api/study-groups/${studyGroupId}/members`,
-      {
-        headers: cookie ? { cookie } : undefined,
-        cache: "no-store",
-      },
-    );
-
-    if (!response.ok) return [];
-
-    const { members } = (await response.json()) as StudyGroupMemberListResponse;
-    return members;
-  } catch {
-    return [];
-  }
+  const { members } = await get<StudyGroupMemberListResponse>(
+    `/api/study-groups/${studyGroupId}/members`,
+  );
+  return members;
 }
 
 export async function getStudyGroupDocuments(
   studyGroupId: number,
 ): Promise<StudyGroupDocument[]> {
-  const cookie = (await cookies()).toString();
-
-  try {
-    const response = await fetch(
-      `${API_BASE_URL}/api/study-groups/${studyGroupId}/documents`,
-      {
-        headers: cookie ? { cookie } : undefined,
-        cache: "no-store",
-      },
-    );
-
-    if (!response.ok) return [];
-
-    const { documents } = (await response.json()) as StudyGroupDocumentListResponse;
-    return documents;
-  } catch {
-    return [];
-  }
+  const { documents } = await get<StudyGroupDocumentListResponse>(
+    `/api/study-groups/${studyGroupId}/documents`,
+  );
+  return documents;
 }
 
 export async function getStudySourceCodes(
   studyGroupId: number,
 ): Promise<StudySourceCode[]> {
-  const cookie = (await cookies()).toString();
-
-  try {
-    const response = await fetch(
-      `${API_BASE_URL}/api/study-groups/${studyGroupId}/source-codes`,
-      {
-        headers: cookie ? { cookie } : undefined,
-        cache: "no-store",
-      },
-    );
-
-    if (!response.ok) return [];
-
-    const { sourceCodes } = (await response.json()) as StudySourceCodeListResponse;
-    return sourceCodes;
-  } catch {
-    return [];
-  }
+  const { sourceCodes } = await get<StudySourceCodeListResponse>(
+    `/api/study-groups/${studyGroupId}/source-codes`,
+  );
+  return sourceCodes;
 }
 
 export async function getReceivedStudyGroupInvitations(): Promise<
   StudyGroupInvitation[]
 > {
-  const cookie = (await cookies()).toString();
-
-  try {
-    const response = await fetch(`${API_BASE_URL}/api/study-group-invitations`, {
-      headers: cookie ? { cookie } : undefined,
-      cache: "no-store",
-    });
-
-    if (!response.ok) return [];
-
-    const { invitations } =
-      (await response.json()) as StudyGroupInvitationListResponse;
-    return invitations;
-  } catch {
-    return [];
-  }
+  const { invitations } = await get<StudyGroupInvitationListResponse>(
+    "/api/study-group-invitations",
+  );
+  return invitations;
 }

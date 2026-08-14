@@ -1,7 +1,8 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
+  defaultValueCtx,
   Editor,
   editorViewOptionsCtx,
   rootCtx,
@@ -98,34 +99,84 @@ function CollaborativeMilkdownEditor({
   );
 }
 
+function MarkdownSnapshot({
+  label,
+  value,
+}: {
+  label: string;
+  value: string;
+}) {
+  useEditor(
+    (root) =>
+      Editor.make()
+        .config((ctx) => {
+          ctx.set(rootCtx, root);
+          ctx.set(defaultValueCtx, value);
+          configureMarkdownFormat(ctx);
+          ctx.update(editorViewOptionsCtx, (prev) => ({
+            ...prev,
+            editable: () => false,
+            attributes: { class: "md-doc", "aria-label": label },
+          }));
+        })
+        .use(commonmark)
+        .use(gfm)
+        .use(clipboard)
+        .use(trailing),
+    [label, value],
+  );
+
+  return <Milkdown />;
+}
+
 export function CollaborativeMarkdownEditor({
   studyGroupId,
   documentId,
   fileName,
+  initialValue,
   user,
   onChange,
 }: {
   studyGroupId: number;
   documentId: number;
   fileName: string;
+  initialValue: string;
   user: CollaborationUser;
   onChange: (next: string) => void;
 }) {
   const { room, status } = useCollaborationRoom({ studyGroupId, documentId, user });
+  const [synced, setSynced] = useState(false);
+
+  useEffect(() => {
+    if (!room) return;
+
+    const markSynced = () => setSynced(true);
+    if (room.provider.isSynced) queueMicrotask(markSynced);
+    room.provider.on("synced", markSynced);
+
+    return () => {
+      room.provider.off("synced", markSynced);
+    };
+  }, [room]);
 
   return (
     <div className="thin-scroll relative min-h-0 min-w-0 flex-1 overflow-auto bg-code-bg">
       <ConnectionStatus status={status} />
       <div className="mx-auto w-full max-w-[880px] px-5 py-8 sm:px-12 sm:py-12">
-        {room ? (
-          <MilkdownProvider>
+        <MilkdownProvider>
+          {room && synced ? (
             <CollaborativeMilkdownEditor
               label={`${fileName} 편집기`}
               room={room}
               onChange={onChange}
             />
-          </MilkdownProvider>
-        ) : null}
+          ) : (
+            <MarkdownSnapshot
+              label={`${fileName} 읽기 전용 미리보기`}
+              value={initialValue}
+            />
+          )}
+        </MilkdownProvider>
       </div>
     </div>
   );

@@ -179,11 +179,13 @@ export function Workspace({
   );
 
   const problems = useMemo(() => sourceProblems(scheduleSource), [scheduleSource]);
+  const serializedProblems = JSON.stringify(problems);
 
   useEffect(() => {
     let cancelled = false;
+    const problemsToSync = JSON.parse(serializedProblems) as typeof problems;
     const timer = window.setTimeout(() => {
-      void syncStudySourceCodes(studyGroupId, problems)
+      void syncStudySourceCodes(studyGroupId, problemsToSync)
         .then(({ sourceCodes: syncedSourceCodes }) => {
           if (cancelled) return;
           setSourceCodes(syncedSourceCodes);
@@ -203,7 +205,7 @@ export function Workspace({
       cancelled = true;
       window.clearTimeout(timer);
     };
-  }, [problems, studyGroupId]);
+  }, [serializedProblems, studyGroupId]);
 
   const updateSourceContent = useCallback((id: string, next: string) => {
     setSourceContents((current) =>
@@ -497,6 +499,7 @@ export function Workspace({
                   studyGroupId={studyGroupId}
                   documentId={documentByKey.readme.documentId}
                   fileName={activeFile.name}
+                  initialValue={documentByKey.readme.content}
                   user={collaborationUser}
                   onChange={() => undefined}
                 />
