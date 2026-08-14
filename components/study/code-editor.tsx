@@ -101,7 +101,7 @@ export function CollaborativeCodeEditor({
   label: string;
   user: CollaborationUser;
   editable: boolean;
-  replacement?: { value: string; revision: number };
+  replacement?: { value: string };
   onReplacementApplied?: () => void;
   onChange: (next: string) => void;
 }) {

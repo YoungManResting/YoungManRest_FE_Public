@@ -15,7 +15,14 @@ import {
 } from "@/lib/api";
 
 import { BottomPanel } from "./bottom-panel";
-import { createStudyWorkspace, isProblemSource, sourceProblems } from "./data";
+import {
+  createStudyWorkspace,
+  isProblemSource,
+  isSourceTemplate,
+  sourceProblems,
+  sourceTemplate,
+  type CodeLanguage,
+} from "./data";
 import { GitSyncModal, type GitSyncMode } from "./git-sync-modal";
 import { Explorer } from "./sidebar";
 import { CollaborativeSchedule } from "./collaboration";
@@ -47,12 +54,10 @@ const CollaborativeMarkdownEditor = dynamic(
   { ssr: false, loading: EditorLoading },
 );
 
-type GitPullRequest = {
+type SourceReplacement = {
   fileId: string;
   value: string;
-  revision: number;
 };
-
 
 export function Workspace({
   studyGroupId,
@@ -105,7 +110,8 @@ export function Workspace({
   );
   const [updatingLanguageId, setUpdatingLanguageId] = useState<number>();
   const [syncMode, setSyncMode] = useState<GitSyncMode | null>(null);
-  const [gitPullRequest, setGitPullRequest] = useState<GitPullRequest>();
+  const [sourceReplacement, setSourceReplacement] =
+    useState<SourceReplacement>();
   const [standardInput, setStandardInput] = useState("");
   const [executionResult, setExecutionResult] =
     useState<CodeExecutionResult | null>(null);
@@ -214,11 +220,10 @@ export function Workspace({
         [activeFile.id]: sourceContents[activeFile.id] ?? activeFile.content,
       }));
     } else if (syncMode === "pull" && canEditActiveSource) {
-      setGitPullRequest((current) => ({
+      setSourceReplacement({
         fileId: activeFile.id,
         value: gitContents[activeFile.id] ?? activeFile.content,
-        revision: (current?.revision ?? 0) + 1,
-      }));
+      });
     }
 
     setSyncMode(null);
@@ -245,26 +250,35 @@ export function Workspace({
       ? { userId: currentUser.userId, nickname: currentUser.nickname }
       : null;
 
-  const changeLanguage = async (language: "java" | "python") => {
+  const changeLanguage = async (language: CodeLanguage) => {
     if (!activeFile?.sourceCodeId || !canEditActiveSource) return;
+    if (activeFile.language === language) return;
 
-    setUpdatingLanguageId(activeFile.sourceCodeId);
+    const sourceCodeId = activeFile.sourceCodeId;
+    const fileId = activeFile.id;
+    const currentContent = sourceContents[fileId] ?? activeFile.content;
+    const nextLanguage = language === "java" ? "JAVA" : "PYTHON";
+
+    setUpdatingLanguageId(sourceCodeId);
     try {
       await updateStudySourceCodeLanguage(
         studyGroupId,
-        activeFile.sourceCodeId,
-        language === "java" ? "JAVA" : "PYTHON",
+        sourceCodeId,
+        nextLanguage,
       );
       setSourceCodes((current) =>
         current.map((sourceCode) =>
-          sourceCode.sourceCodeId === activeFile.sourceCodeId
-            ? {
-                ...sourceCode,
-                language: language === "java" ? "JAVA" : "PYTHON",
-              }
+          sourceCode.sourceCodeId === sourceCodeId
+            ? { ...sourceCode, language: nextLanguage }
             : sourceCode,
         ),
       );
+      if (isSourceTemplate(currentContent)) {
+        setSourceReplacement({
+          fileId,
+          value: sourceTemplate(language),
+        });
+      }
     } catch {
       setExecutionError("언어를 변경하지 못했습니다. 잠시 후 다시 시도해주세요.");
     } finally {
@@ -502,11 +516,11 @@ export function Workspace({
                   editable={canEditActiveSource}
                   user={collaborationUser}
                   replacement={
-                    gitPullRequest?.fileId === activeFile.id
-                      ? gitPullRequest
+                    sourceReplacement?.fileId === activeFile.id
+                      ? sourceReplacement
                       : undefined
                   }
-                  onReplacementApplied={() => setGitPullRequest(undefined)}
+                  onReplacementApplied={() => setSourceReplacement(undefined)}
                   onChange={(next) => updateSourceContent(activeFile.id, next)}
                   label={`${activeFile.name} 코드 편집기`}
                 />

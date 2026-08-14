@@ -6,6 +6,20 @@ import { parseSchedule } from "./schedule";
 export type { FileKind };
 
 export type Language = "java" | "python" | "markdown";
+export type CodeLanguage = Exclude<Language, "markdown">;
+
+const SOURCE_TEMPLATES: Record<CodeLanguage, string> = {
+  java: "public class Solution {\n    public static void main(String[] args) {\n    }\n}\n",
+  python: 'print("코드 실행 버튼을 클릭하세요")\n',
+};
+
+export function sourceTemplate(language: CodeLanguage) {
+  return SOURCE_TEMPLATES[language];
+}
+
+export function isSourceTemplate(content: string) {
+  return Object.values(SOURCE_TEMPLATES).includes(content);
+}
 
 export type WorkspaceFile = {
   id: string;
