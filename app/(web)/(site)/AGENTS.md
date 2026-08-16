@@ -1,4 +1,3 @@
-## (site) 라우팅 그룹 
+# Site routes
 
-- 해당 그룹은 공통 헤더, 푸터 컴포넌트가 배치되는 그룹입니다. 
-  
+This group owns regular web pages that share `SiteHeader` and `SiteFooter`.
