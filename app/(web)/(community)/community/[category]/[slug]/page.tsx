@@ -1,6 +1,7 @@
 import { ChevronDown, ChevronRight } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
+import { AiSummary } from "@/components/community/ai-summary";
 
 const CATEGORY_LABELS: Record<string, string> = {
   "자유게시판": "자유게시판",
@@ -116,16 +117,16 @@ export default async function CommunityDetailPage({
           <h1 className="text-[32px] font-bold leading-tight tracking-[-0.04em] text-[#191f28] md:text-5xl">
             {title}
           </h1>
-          <div className="mt-5 flex flex-wrap items-center gap-x-2 gap-y-1 text-[15px] font-medium text-[#6b7684]">
-            <span>쉬었음 커뮤니티</span>
-            <span aria-hidden="true">·</span>
-            <span>2026. 8. 16.</span>
-            <span aria-hidden="true">·</span>
-            <span>조회 128</span>
-          </div>
           <div className="mt-5 flex flex-wrap gap-2 text-[13px] font-semibold">
-            <span className="rounded-lg bg-[#f2f4f6] px-2.5 py-1 text-[#6b7684]"># 개발 이야기</span>
-            <span className="rounded-lg bg-[#f2f4f6] px-2.5 py-1 text-[#6b7684]"># 커뮤니티</span>
+            <span className="rounded-lg bg-[#f2f4f6] px-2.5 py-1 text-[#6b7684]">닉네임</span>
+            <span className="rounded-lg bg-[#f2f4f6] px-2.5 py-1 text-[#6b7684]">2026년 8월 16일</span>
+            <span className="rounded-lg bg-[#f2f4f6] px-2.5 py-1 text-[#6b7684]">개발 이야기</span>
+            <span className="rounded-lg bg-[#f2f4f6] px-2.5 py-1 text-[#6b7684]">커뮤니티</span>
+          </div>
+          <div className="mt-5">
+            <AiSummary>
+              여러분은 요즘 어떤 방식으로 공부와 일을 꾸준히 이어가고 있나요?
+            </AiSummary>
           </div>
         </header>
 
@@ -139,10 +140,6 @@ export default async function CommunityDetailPage({
             오늘 할 수 있는 가장 작은 단위를 정하고, 꾸준히 돌아볼 수 있는 환경을 만드는 데
             집중하게 됐습니다.
           </p>
-          <div className="rounded-xl bg-[#f7f9fc] px-6 py-5 text-[#4e5968]">
-            <p className="font-semibold text-[#333d4b]">함께 이야기해 볼 질문</p>
-            <p className="mt-2">여러분은 요즘 어떤 방식으로 공부와 일을 꾸준히 이어가고 있나요?</p>
-          </div>
           <p>
             비슷한 경험이 있다면 부담 없이 댓글로 남겨 주세요. 누군가에게는 다음 한 걸음을
             시작하는 데 필요한 작은 힌트가 될 수 있습니다.
