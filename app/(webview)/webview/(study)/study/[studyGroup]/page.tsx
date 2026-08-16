@@ -5,7 +5,6 @@ import { WebviewWorkspace } from "@/components/study/webview-workspace";
 import {
   getStudyGroup,
   getStudyGroupDocuments,
-  getStudyGroupMembers,
   getStudySourceCodes,
 } from "@/lib/study-group-api";
 import { getSessionUser } from "@/lib/session";
@@ -45,14 +44,12 @@ export default async function WebviewStudyGroupPage({
 
   if (!Number.isSafeInteger(studyGroupId)) notFound();
 
-  const [studyGroup, user, studyGroupMembers, documents, sourceCodes] =
-    await Promise.all([
-      getStudyGroup(studyGroupId),
-      getSessionUser(),
-      getStudyGroupMembers(studyGroupId),
-      getStudyGroupDocuments(studyGroupId),
-      getStudySourceCodes(studyGroupId),
-    ]);
+  const [studyGroup, user, documents, sourceCodes] = await Promise.all([
+    getStudyGroup(studyGroupId),
+    getSessionUser(),
+    getStudyGroupDocuments(studyGroupId),
+    getStudySourceCodes(studyGroupId),
+  ]);
 
   if (!studyGroup) notFound();
 
@@ -61,7 +58,6 @@ export default async function WebviewStudyGroupPage({
       <WebviewWorkspace
         studyGroupId={studyGroup.studyGroupId}
         studyGroupName={studyGroup.studyGroupName}
-        studyGroupMembers={studyGroupMembers}
         documents={documents}
         initialSourceCodes={sourceCodes}
         currentUser={user}

@@ -1,10 +1,15 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useState,
+  type ReactNode,
+} from "react";
 import dynamic from "next/dynamic";
-import { Check, ChevronDown, ChevronUp, Play, X } from "lucide-react";
+import { ChevronDown, ChevronUp, Play } from "lucide-react";
 
-import { GithubIcon } from "@/components/icons";
 import {
   ApiError,
   executeStudyCode,
@@ -15,7 +20,6 @@ import {
 } from "@/lib/api";
 import type {
   StudyGroupDocument,
-  StudyGroupMember,
   StudySourceCode,
 } from "@/lib/study-group-api";
 
@@ -34,8 +38,53 @@ function EditorLoading() {
   return <div className="min-h-0 flex-1 bg-white" />;
 }
 
+/** 문제 · 멤버 선택에 공통으로 쓰는 필터 칩. */
+function FilterChip({
+  label,
+  selected,
+  onSelect,
+}: {
+  label: string;
+  selected: boolean;
+  onSelect: () => void;
+}) {
+  return (
+    <button
+      type="button"
+      aria-pressed={selected}
+      onClick={onSelect}
+      className={`h-8 shrink-0 rounded-full px-3 text-[13px] font-semibold tracking-[-0.01em] transition-colors ${
+        selected ? "bg-[#3182f6] text-white" : "bg-[#f2f4f6] text-[#6b7684]"
+      }`}
+    >
+      {label}
+    </button>
+  );
+}
+
+function FilterChipRow({
+  label,
+  className,
+  children,
+}: {
+  label: string;
+  className?: string;
+  children: ReactNode;
+}) {
+  return (
+    <div
+      role="group"
+      aria-label={label}
+      className={`thin-scroll flex shrink-0 gap-1.5 overflow-x-auto px-3 ${className ?? ""}`}
+    >
+      {children}
+    </div>
+  );
+}
+
 const CodeEditor = dynamic(
-  () => import("./code-editor").then((module) => module.CollaborativeCodeEditor),
+  () =>
+    import("./code-editor").then((module) => module.CollaborativeCodeEditor),
   { ssr: false, loading: EditorLoading },
 );
 
@@ -56,8 +105,8 @@ const TABS: { id: WebviewTab; label: string }[] = [
 ];
 
 const CARD = "rounded-2xl border border-[#e5e8eb] bg-white";
-const SECONDARY_BUTTON =
-  "flex h-11 flex-1 items-center justify-center gap-1.5 rounded-xl border border-[#e5e8eb] bg-white text-[14px] font-semibold tracking-[-0.01em] text-[#4e5968] disabled:border-[#f2f4f6] disabled:text-[#c4c9cf]";
+const TEXT_BUTTON =
+  "flex h-9 shrink-0 items-center rounded-full border border-[#e5e8eb] bg-white px-2.5 text-[12.5px] font-semibold tracking-[-0.01em] text-[#4e5968] disabled:border-[#f2f4f6] disabled:text-[#c4c9cf]";
 const FALLBACK =
   "flex min-h-0 flex-1 items-center justify-center px-8 text-center text-[14px] leading-6 text-[#8b95a1]";
 
@@ -73,14 +122,12 @@ function initialContents(sourceCodes: StudySourceCode[]) {
 export function WebviewWorkspace({
   studyGroupId,
   studyGroupName,
-  studyGroupMembers,
   documents,
   initialSourceCodes,
   currentUser,
 }: {
   studyGroupId: number;
   studyGroupName: string;
-  studyGroupMembers: StudyGroupMember[];
   documents: StudyGroupDocument[];
   initialSourceCodes: StudySourceCode[];
   currentUser: CurrentUser | null;
@@ -98,7 +145,6 @@ export function WebviewWorkspace({
   );
   const [tab, setTab] = useState<WebviewTab>("code");
   const [selectedSourceId, setSelectedSourceId] = useState("");
-  const [isPickerOpen, setIsPickerOpen] = useState(false);
   const [isConsoleOpen, setIsConsoleOpen] = useState(false);
   const [updatingLanguageId, setUpdatingLanguageId] = useState<number>();
   const [syncMode, setSyncMode] = useState<GitSyncMode | null>(null);
@@ -134,25 +180,41 @@ export function WebviewWorkspace({
   );
 
   /** 일정에서 문제가 늘거나 줄면 선택이 사라질 수 있어 첫 파일로 되돌린다. */
-  const activeSourceId = sourceFiles.some((file) => file.id === selectedSourceId)
+  const activeSourceId = sourceFiles.some(
+    (file) => file.id === selectedSourceId,
+  )
     ? selectedSourceId
     : (sourceFiles[0]?.id ?? "");
 
   const activeFile = activeSourceId ? fileMap[activeSourceId] : undefined;
+  const activeProblem = problemFolders.find((folder) =>
+    folder.children.some((child) => child.id === activeSourceId),
+  );
+  /** 선택한 문제를 푼 멤버들의 파일 — 편집기 헤더의 칩이 된다. */
+  const memberFiles = (activeProblem?.children ?? []).flatMap((child) => {
+    const file = fileMap[child.id];
+    return file ? [file] : [];
+  });
   const canEditActiveSource = Boolean(
     activeFile?.ownerUserId && activeFile.ownerUserId === currentUser?.userId,
   );
   const modalLocalContents = useMemo(
     () =>
       Object.fromEntries(
-        sourceFiles.map((file) => [file.id, sourceContents[file.id] ?? file.content]),
+        sourceFiles.map((file) => [
+          file.id,
+          sourceContents[file.id] ?? file.content,
+        ]),
       ),
     [sourceContents, sourceFiles],
   );
   const modalGitContents = useMemo(
     () =>
       Object.fromEntries(
-        sourceFiles.map((file) => [file.id, gitContents[file.id] ?? file.content]),
+        sourceFiles.map((file) => [
+          file.id,
+          gitContents[file.id] ?? file.content,
+        ]),
       ),
     [gitContents, sourceFiles],
   );
@@ -291,8 +353,22 @@ export function WebviewWorkspace({
   };
 
   const output = executionResult
-    ? [executionResult.stdout, executionResult.stderr].filter(Boolean).join("\n")
+    ? [executionResult.stdout, executionResult.stderr]
+        .filter(Boolean)
+        .join("\n")
     : "";
+
+  /** 문제를 고르면 내 코드를, 없으면 첫 멤버의 코드를 연다. */
+  const selectProblem = (problemId: string) => {
+    const folder = problemFolders.find((node) => node.id === problemId);
+    const files = (folder?.children ?? []).flatMap((child) => {
+      const file = fileMap[child.id];
+      return file ? [file] : [];
+    });
+    const mine = files.find((file) => file.ownerUserId === currentUser?.userId);
+
+    setSelectedSourceId((mine ?? files[0])?.id ?? "");
+  };
 
   return (
     <>
@@ -300,119 +376,124 @@ export function WebviewWorkspace({
         <h1 className="truncate text-[24px] font-bold tracking-[-0.03em] text-[#191f28]">
           {studyGroupName}
         </h1>
-        <p className="mt-1 text-[14px] font-medium tracking-[-0.01em] text-[#6b7684]">
-          멤버 {studyGroupMembers.length}명 · 문제 {problemFolders.length}개
-        </p>
       </header>
 
-      <div
-        role="tablist"
-        aria-label="스터디 작업 공간"
-        className="mx-5 mb-4 flex shrink-0 gap-1 rounded-2xl bg-[#f2f4f6] p-1"
-      >
-        {TABS.map(({ id, label }) => (
-          <button
-            key={id}
-            type="button"
-            role="tab"
-            aria-selected={tab === id}
-            onClick={() => setTab(id)}
-            className={`h-11 flex-1 rounded-xl text-[15px] font-semibold tracking-[-0.01em] transition-colors ${
-              tab === id
-                ? "bg-white text-[#191f28] shadow-[0_1px_3px_rgba(0,0,0,0.08)]"
-                : "text-[#8b95a1]"
-            }`}
-          >
-            {label}
-          </button>
-        ))}
+      <div className="shrink-0 px-3 pb-4">
+        <div
+          role="tablist"
+          aria-label="스터디 작업 공간"
+          className="flex gap-1 rounded-full bg-[#f2f4f6] p-1"
+        >
+          {TABS.map(({ id, label }) => (
+            <button
+              key={id}
+              type="button"
+              role="tab"
+              aria-selected={tab === id}
+              onClick={() => setTab(id)}
+              className={`h-11 flex-1 rounded-full text-[15px] font-semibold tracking-[-0.01em] transition-colors ${
+                tab === id
+                  ? "bg-white text-[#191f28] shadow-[0_1px_3px_rgba(0,0,0,0.08)]"
+                  : "text-[#8b95a1]"
+              }`}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
       </div>
 
       {tab === "code" &&
         (activeFile ? (
           <div className="flex min-h-0 flex-1 flex-col">
-            <div className="shrink-0 space-y-2 px-5 pb-3">
+            <FilterChipRow label="문제" className="pb-1.5">
+              {problemFolders.map((folder) => (
+                <FilterChip
+                  key={folder.id}
+                  label={folder.name}
+                  selected={folder.id === activeProblem?.id}
+                  onSelect={() => selectProblem(folder.id)}
+                />
+              ))}
+            </FilterChipRow>
+
+            <FilterChipRow label="멤버별 코드" className="pb-3">
+              {memberFiles.map((file) => {
+                const isMine =
+                  file.ownerUserId !== undefined &&
+                  file.ownerUserId === currentUser?.userId;
+
+                return (
+                  <FilterChip
+                    key={file.id}
+                    label={isMine ? `${file.name} (나)` : file.name}
+                    selected={file.id === activeSourceId}
+                    onSelect={() => setSelectedSourceId(file.id)}
+                  />
+                );
+              })}
+            </FilterChipRow>
+
+            <div className="thin-scroll flex shrink-0 items-center gap-1.5 overflow-x-auto border-t border-[#e5e8eb] px-3 py-2.5">
               <button
                 type="button"
-                onClick={() => setIsPickerOpen(true)}
-                className={`${CARD} flex w-full items-center gap-3 px-4 py-3 text-left`}
+                onClick={() => setSyncMode("push")}
+                disabled={!canEditActiveSource}
+                className={TEXT_BUTTON}
               >
-                <span className="min-w-0 flex-1">
-                  <span className="block truncate text-[13px] font-medium tracking-[-0.01em] text-[#8b95a1]">
-                    {activeFile.breadcrumbs[1]}
-                  </span>
-                  <span className="mt-0.5 block truncate text-[16px] font-bold tracking-[-0.02em] text-[#191f28]">
-                    {activeFile.name}
-                  </span>
-                </span>
-                <ChevronDown
-                  aria-hidden="true"
-                  className="size-5 shrink-0 text-[#8b95a1]"
-                />
-                <span className="sr-only">코드 파일 바꾸기</span>
+                git push
+              </button>
+              <button
+                type="button"
+                onClick={() => setSyncMode("pull")}
+                disabled={!canEditActiveSource}
+                className={TEXT_BUTTON}
+              >
+                git pull
               </button>
 
-              <div className="flex items-center gap-2">
-                <div
-                  role="group"
-                  aria-label={`${activeFile.name} 편집 언어`}
-                  className="flex h-11 flex-1 gap-1 rounded-xl bg-[#f2f4f6] p-1"
-                >
-                  {(["java", "python"] as const).map((language) => (
-                    <button
-                      key={language}
-                      type="button"
-                      aria-pressed={activeFile.language === language}
-                      disabled={
-                        !canEditActiveSource ||
-                        updatingLanguageId === activeFile.sourceCodeId
-                      }
-                      onClick={() => void changeLanguage(language)}
-                      className={`flex-1 rounded-lg text-[14px] font-semibold tracking-[-0.01em] transition-colors disabled:cursor-not-allowed ${
-                        activeFile.language === language
-                          ? "bg-white text-[#191f28] shadow-[0_1px_3px_rgba(0,0,0,0.08)]"
-                          : "text-[#8b95a1]"
-                      }`}
-                    >
-                      {language.toUpperCase()}
-                    </button>
-                  ))}
-                </div>
-
-                <button
-                  type="button"
-                  onClick={() => void executeCode()}
-                  disabled={isExecuting}
-                  className="flex h-11 shrink-0 items-center gap-1.5 rounded-xl bg-[#3182f6] px-5 text-[15px] font-semibold tracking-[-0.01em] text-white disabled:bg-[#b0c8ec]"
-                >
-                  <Play aria-hidden="true" className="size-4" fill="currentColor" />
-                  {isExecuting ? "실행 중" : "실행"}
-                </button>
+              <div
+                role="group"
+                aria-label={`${activeFile.name} 편집 언어`}
+                className="ml-auto flex h-9 shrink-0 gap-1 rounded-full bg-[#f2f4f6] p-0.5"
+              >
+                {(["java", "python"] as const).map((language) => (
+                  <button
+                    key={language}
+                    type="button"
+                    aria-pressed={activeFile.language === language}
+                    disabled={
+                      !canEditActiveSource ||
+                      updatingLanguageId === activeFile.sourceCodeId
+                    }
+                    onClick={() => void changeLanguage(language)}
+                    className={`rounded-full px-2.5 text-[12.5px] font-semibold tracking-[-0.01em] transition-colors disabled:cursor-not-allowed ${
+                      activeFile.language === language
+                        ? "bg-white text-[#191f28] shadow-[0_1px_3px_rgba(0,0,0,0.08)]"
+                        : "text-[#8b95a1]"
+                    }`}
+                  >
+                    {language}
+                  </button>
+                ))}
               </div>
 
-              <div className="flex gap-2">
-                <button
-                  type="button"
-                  onClick={() => setSyncMode("push")}
-                  disabled={!canEditActiveSource}
-                  className={SECONDARY_BUTTON}
-                >
-                  <GithubIcon className="size-4" />
-                  Git에 저장
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setSyncMode("pull")}
-                  disabled={!canEditActiveSource}
-                  className={SECONDARY_BUTTON}
-                >
-                  <GithubIcon className="size-4" />
-                  Git에서 불러오기
-                </button>
-              </div>
+              <button
+                type="button"
+                onClick={() => void executeCode()}
+                disabled={isExecuting}
+                className="flex h-9 shrink-0 items-center gap-1 rounded-full bg-[#3182f6] px-2.5 text-[12.5px] font-semibold tracking-[-0.01em] text-white disabled:bg-[#b0c8ec]"
+              >
+                <Play
+                  aria-hidden="true"
+                  className="size-3"
+                  fill="currentColor"
+                />
+                실행
+              </button>
             </div>
 
-            <div className="flex min-h-0 flex-1 flex-col border-y border-[#e5e8eb]">
+            <div className="flex min-h-0 flex-1 flex-col">
               {collaborationUser && activeFile.sourceCodeId ? (
                 <CodeEditor
                   key={activeFile.id}
@@ -573,92 +654,6 @@ export function WebviewWorkspace({
         ) : (
           <p className={FALLBACK}>README를 불러오지 못했습니다.</p>
         ))}
-
-      {isPickerOpen && (
-        <div className="fixed inset-0 z-50 flex items-end bg-black/40">
-          <button
-            type="button"
-            aria-label="코드 파일 목록 닫기"
-            onClick={() => setIsPickerOpen(false)}
-            className="absolute inset-0"
-          />
-          <div
-            role="dialog"
-            aria-modal="true"
-            aria-label="코드 파일 선택"
-            className="thin-scroll relative max-h-[72dvh] w-full overflow-y-auto rounded-t-3xl bg-white pb-8"
-          >
-            <div className="sticky top-0 flex items-center gap-2 bg-white px-5 pb-3 pt-5">
-              <h2 className="text-[18px] font-bold tracking-[-0.02em] text-[#191f28]">
-                코드 파일
-              </h2>
-              <button
-                type="button"
-                onClick={() => setIsPickerOpen(false)}
-                aria-label="닫기"
-                className="ml-auto flex size-9 items-center justify-center rounded-full bg-[#f2f4f6] text-[#6b7684]"
-              >
-                <X aria-hidden="true" className="size-4" />
-              </button>
-            </div>
-
-            {problemFolders.map((folder) => (
-              <section key={folder.id} className="px-5 pt-3">
-                <h3 className="truncate text-[13px] font-semibold tracking-[-0.01em] text-[#8b95a1]">
-                  {folder.name}
-                </h3>
-                <ul className={`${CARD} mt-2 overflow-hidden`}>
-                  {folder.children.map((child) => {
-                    const file =
-                      child.type === "file" ? fileMap[child.id] : undefined;
-                    if (!file) return null;
-
-                    const isSelected = file.id === activeSourceId;
-                    const isMine =
-                      file.ownerUserId !== undefined &&
-                      file.ownerUserId === currentUser?.userId;
-
-                    return (
-                      <li
-                        key={file.id}
-                        className="border-b border-[#f2f4f6] last:border-b-0"
-                      >
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setSelectedSourceId(file.id);
-                            setIsPickerOpen(false);
-                          }}
-                          aria-current={isSelected ? "true" : undefined}
-                          className="flex min-h-14 w-full items-center gap-2 px-4 py-3 text-left"
-                        >
-                          <span className="truncate text-[16px] font-semibold tracking-[-0.02em] text-[#191f28]">
-                            {file.name}
-                          </span>
-                          {isMine && (
-                            <span className="shrink-0 rounded-md bg-[#e8f3ff] px-1.5 py-0.5 text-[12px] font-semibold text-[#3182f6]">
-                              내 코드
-                            </span>
-                          )}
-                          <span className="ml-auto shrink-0 text-[13px] font-medium text-[#8b95a1]">
-                            {file.language.toUpperCase()}
-                          </span>
-                          {isSelected && (
-                            <Check
-                              aria-hidden="true"
-                              className="size-5 shrink-0 text-[#3182f6]"
-                            />
-                          )}
-                        </button>
-                      </li>
-                    );
-                  })}
-                </ul>
-              </section>
-            ))}
-          </div>
-        </div>
-      )}
 
       <GitSyncModal
         open={syncMode !== null}
