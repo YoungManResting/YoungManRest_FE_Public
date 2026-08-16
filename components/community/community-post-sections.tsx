@@ -71,10 +71,13 @@ export function CommunityPostSections({
   categoryLabel,
   categoryPath,
   communityPath = "/community",
+  edgeToEdge = false,
 }: {
   categoryLabel: string;
   categoryPath?: string;
   communityPath?: string;
+  /** 부모 컨테이너가 이미 좌우 여백을 제공하는 모바일 웹뷰에서 사용한다. */
+  edgeToEdge?: boolean;
 }) {
   const popularPosts = POPULAR_POSTS.map((post) => ({
     ...post,
@@ -109,9 +112,9 @@ export function CommunityPostSections({
       }));
 
   return (
-    <div className="w-full px-6 sm:px-10">
+    <div className={`w-full ${edgeToEdge ? "" : "px-6 sm:px-10"}`}>
       <div className="mx-auto w-full max-w-[900px] pb-28">
-        <section aria-labelledby="popular-posts-heading" className="pt-16">
+        <section aria-labelledby="popular-posts-heading" className={edgeToEdge ? "" : "pt-16"}>
           <h2
             id="popular-posts-heading"
             className="text-[32px] font-bold tracking-[-0.03em] text-[#191f28]"

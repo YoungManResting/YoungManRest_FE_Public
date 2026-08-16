@@ -14,7 +14,7 @@ export default function CommunityLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <div className="flex min-h-full flex-1 flex-col bg-white">
+    <div className="flex min-h-full flex-1 flex-col break-keep bg-white [overflow-wrap:anywhere]">
       <SiteHeader navigationItems={COMMUNITY_NAVIGATION} />
       <main className="flex-1 pt-10">{children}</main>
       <SiteFooter />

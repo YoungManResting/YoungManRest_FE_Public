@@ -19,10 +19,7 @@ export default async function CommunityCategoryPage({
   return (
     <>
       <CommunityHero />
-      <CommunityPostSections
-        categoryLabel={categoryLabel}
-        categoryPath={decodedCategory}
-      />
+      <CommunityPostSections categoryLabel={categoryLabel} categoryPath={decodedCategory} />
     </>
   );
 }

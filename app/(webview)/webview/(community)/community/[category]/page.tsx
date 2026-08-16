@@ -1,4 +1,5 @@
-import { WebviewCommunityPage } from "@/components/community/webview-community-page";
+import { CommunityPostSections } from "@/components/community/community-post-sections";
+import { WebviewCommunityShell } from "@/components/community/webview-community-shell";
 
 const CATEGORY_LABELS: Record<string, string> = {
   article: "IT이슈",
@@ -16,9 +17,13 @@ export default async function WebviewCommunityCategoryPage({
     CATEGORY_LABELS[categoryPath] ?? categoryPath.replaceAll("-", " ");
 
   return (
-    <WebviewCommunityPage
-      categoryLabel={categoryLabel}
-      categoryPath={categoryPath}
-    />
+    <WebviewCommunityShell>
+      <CommunityPostSections
+        categoryLabel={categoryLabel}
+        categoryPath={categoryPath}
+        communityPath="/webview/community"
+        edgeToEdge
+      />
+    </WebviewCommunityShell>
   );
 }
