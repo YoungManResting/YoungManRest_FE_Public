@@ -16,6 +16,7 @@ export async function WebviewStudyHome() {
             <MyPageSection
               key={studyGroup.studyGroupId}
               title={studyGroup.studyGroupName}
+              className="bg-[#F2F2F7]"
             >
               <p className="px-5 py-3 text-[13px] font-medium tracking-[-0.01em] text-[#6b7684]">
                 {studyGroup.memberCount}명 참여 중

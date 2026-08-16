@@ -4,12 +4,16 @@ import type { ReactNode } from "react";
 export function MyPageSection({
   title,
   children,
+  className,
 }: {
   title: string;
   children: ReactNode;
+  className?: string;
 }) {
   return (
-    <section className="overflow-hidden rounded-xl bg-[#f9fafb] pb-2">
+    <section
+      className={`overflow-hidden rounded-xl bg-[#f9fafb] pb-2 ${className ?? ""}`}
+    >
       <h2 className="px-5 pb-1 pt-4 text-[16px] font-bold tracking-[-0.02em] text-[#333d4b]">
         {title}
       </h2>
