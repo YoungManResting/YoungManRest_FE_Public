@@ -19,5 +19,11 @@ export default async function WebviewCommunityPostRoute({
     CATEGORY_LABELS[categoryPath] ?? categoryPath.replaceAll("-", " ");
   const title = decodeURIComponent(slug).replaceAll("-", " ");
 
-  return <WebviewCommunityPostPage categoryLabel={categoryLabel} title={title} />;
+  return (
+    <WebviewCommunityPostPage
+      categoryLabel={categoryLabel}
+      categoryPath={categoryPath}
+      title={title}
+    />
+  );
 }
