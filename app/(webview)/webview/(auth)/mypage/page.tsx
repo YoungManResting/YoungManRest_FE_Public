@@ -16,7 +16,7 @@ export default async function WebviewMyPage() {
         마이페이지
       </h1>
       <div className="mt-9">
-        <AccountPanel user={user} />
+        <AccountPanel user={user} redirectHref="/webview/login" />
       </div>
     </div>
   );

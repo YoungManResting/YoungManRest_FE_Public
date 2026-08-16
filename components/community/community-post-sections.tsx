@@ -76,6 +76,10 @@ export function CommunityPostSections({
   categoryPath?: string;
   communityPath?: string;
 }) {
+  const popularPosts = POPULAR_POSTS.map((post) => ({
+    ...post,
+    href: `${communityPath}${post.href.replace("/community", "")}`,
+  }));
   const categoryPosts: MockPost[] = categoryPath
     ? [
         {
@@ -114,7 +118,7 @@ export function CommunityPostSections({
           인기 게시글
         </h2>
         <ul className="mt-5 list-none p-0">
-          {POPULAR_POSTS.map((post) => (
+          {popularPosts.map((post) => (
             <PostItem key={post.href} post={post} />
           ))}
         </ul>

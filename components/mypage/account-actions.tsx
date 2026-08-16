@@ -10,7 +10,7 @@ import {
 import { Modal } from "@/components/ui/modal";
 import { logOut } from "@/lib/api";
 
-export function LogOutItem() {
+export function LogOutItem({ redirectHref = "/" }: { redirectHref?: string }) {
   const router = useRouter();
   const [loggingOut, setLoggingOut] = useState(false);
 
@@ -19,7 +19,7 @@ export function LogOutItem() {
 
     try {
       await logOut();
-      router.replace("/");
+      router.replace(redirectHref);
     } finally {
       setLoggingOut(false);
     }
@@ -34,7 +34,13 @@ export function LogOutItem() {
   );
 }
 
-export function WithdrawSection({ nickname }: { nickname: string | null }) {
+export function WithdrawSection({
+  nickname,
+  redirectHref = "/",
+}: {
+  nickname: string | null;
+  redirectHref?: string;
+}) {
   const router = useRouter();
   const [confirmOpen, setConfirmOpen] = useState(false);
 
@@ -42,7 +48,7 @@ export function WithdrawSection({ nickname }: { nickname: string | null }) {
   const withdraw = async () => {
     setConfirmOpen(false);
     await logOut();
-    router.push("/");
+    router.push(redirectHref);
   };
 
   return (

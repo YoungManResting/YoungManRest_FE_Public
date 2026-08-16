@@ -2,6 +2,7 @@ import Link from "next/link";
 
 import { CommunityHero } from "@/components/community/community-hero";
 import { CommunityPostSections } from "@/components/community/community-post-sections";
+import { WebviewCommunityPostNavigation } from "@/components/community/webview-community-post-navigation";
 
 const CATEGORIES = [
   { label: "전체", path: undefined },
@@ -50,12 +51,14 @@ export function WebviewCommunityPage({
         </div>
       </nav>
 
-      <CommunityHero communityPath="/webview/community" />
-      <CommunityPostSections
-        categoryLabel={categoryLabel}
-        categoryPath={categoryPath}
-        communityPath="/webview/community"
-      />
+      <WebviewCommunityPostNavigation>
+        <CommunityHero communityPath="/webview/community" />
+        <CommunityPostSections
+          categoryLabel={categoryLabel}
+          categoryPath={categoryPath}
+          communityPath="/webview/community"
+        />
+      </WebviewCommunityPostNavigation>
     </div>
   );
 }

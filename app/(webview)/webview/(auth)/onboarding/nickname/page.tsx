@@ -17,8 +17,8 @@ export default async function WebviewNicknamePage({
   const mobile = (await searchParams).mobile === "1";
   const user = await getSessionUser();
 
-  if (user?.authenticated) redirect("/");
-  if (!user?.registrationPending) redirect("/login");
+  if (user?.authenticated) redirect("/webview");
+  if (!user?.registrationPending) redirect("/webview/login");
 
   return (
     <div className="webview-content flex flex-1 justify-center px-5 py-10">
@@ -26,7 +26,7 @@ export default async function WebviewNicknamePage({
         <h1 className="text-[26px] font-normal leading-8">
           사용할 닉네임을 정해 주세요
         </h1>
-        <NicknameForm mobile={mobile} />
+        <NicknameForm mobile={mobile} completionHref="/webview" />
       </section>
     </div>
   );
