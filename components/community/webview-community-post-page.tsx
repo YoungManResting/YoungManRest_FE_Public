@@ -49,20 +49,13 @@ export function WebviewCommunityPostPage({
       <nav aria-label="브레드크럼" className="mb-8">
         <ol className="flex flex-wrap items-center gap-1.5 text-sm font-semibold text-[#6b7684]">
           <li>
-            <Link className="rounded-md transition-colors hover:text-[#3182f6]" href="/webview/community">
-              커뮤니티
-            </Link>
+            <span>커뮤니티</span>
           </li>
           <li aria-hidden="true" className="text-[#adb5bd]">
             <ChevronRight className="size-4 stroke-[2.2]" />
           </li>
           <li>
-            <Link
-              className="rounded-md transition-colors hover:text-[#3182f6]"
-              href={`/webview/community/${categoryPath}`}
-            >
-              {categoryLabel}
-            </Link>
+            <span>{categoryLabel}</span>
           </li>
           <li aria-hidden="true" className="text-[#adb5bd]">
             <ChevronRight className="size-4 stroke-[2.2]" />
