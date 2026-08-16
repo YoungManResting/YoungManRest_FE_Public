@@ -1,7 +1,7 @@
 /** 모바일 홈 탭에서 표시하는 웹뷰 전용 화면. */
 const DEBUG_CARD_COLORS = [
-  '#F2F2F7',
   '#E8F3FF',
+  '#F2F2F7',
   '#E9F8EF',
   '#FFF4E5',
   '#FCEEF4',
