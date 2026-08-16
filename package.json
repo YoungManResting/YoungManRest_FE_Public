@@ -5,7 +5,6 @@
   "scripts": {
     "dev": "next dev --port 3010",
     "build": "next build",
-    "deploy": "./deploy.sh",
     "start": "next start",
     "lint": "eslint"
   },
