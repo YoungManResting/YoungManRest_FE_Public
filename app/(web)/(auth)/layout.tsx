@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
-import { GoogleAnalytics } from "@next/third-parties/google";
 
 import { AuthShell } from "@/components/auth/auth-shell";
+import { SiteHeader } from "@/components/layout/site-header";
 
 export const metadata: Metadata = {
   robots: {
@@ -16,9 +16,12 @@ export default function AuthLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <>
-      <AuthShell>{children}</AuthShell>
-      <GoogleAnalytics gaId={process.env.NEXT_PUBLIC_GA_MEASUREMENT_ID!} />
-    </>
+    <AuthShell
+      header={<SiteHeader minimal brandHref="/" />}
+      termsHref="/terms"
+      privacyHref="/privacy"
+    >
+      {children}
+    </AuthShell>
   );
 }

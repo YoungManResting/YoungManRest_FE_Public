@@ -11,7 +11,13 @@ const OAUTH_PROVIDER_LABELS = {
   GITHUB: "GitHub",
 } as const;
 
-export function AccountPanel({ user }: { user: CurrentUser | null }) {
+export function AccountPanel({
+  user,
+  redirectHref,
+}: {
+  user: CurrentUser | null;
+  redirectHref?: string;
+}) {
   return (
     <div className="space-y-4">
       <MyPageSection title="계정">
@@ -20,10 +26,13 @@ export function AccountPanel({ user }: { user: CurrentUser | null }) {
           title="가입 경로"
           value={user?.oauthProvider ? OAUTH_PROVIDER_LABELS[user.oauthProvider] : "-"}
         />
-        <LogOutItem />
+        <LogOutItem redirectHref={redirectHref} />
       </MyPageSection>
 
-      <WithdrawSection nickname={user?.nickname ?? null} />
+      <WithdrawSection
+        nickname={user?.nickname ?? null}
+        redirectHref={redirectHref}
+      />
     </div>
   );
 }

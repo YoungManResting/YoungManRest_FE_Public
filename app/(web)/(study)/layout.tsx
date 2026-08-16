@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import localFont from "next/font/local";
-import { GoogleAnalytics } from "@next/third-parties/google";
 
 const hack = localFont({
   src: [
@@ -29,7 +28,6 @@ export default function StudyLayout({
       className={`${hack.variable} study-font relative isolate flex h-dvh min-h-[592px] w-full flex-col overflow-hidden`}
     >
       <div className="flex min-h-0 flex-1 flex-col">{children}</div>
-      <GoogleAnalytics gaId={process.env.NEXT_PUBLIC_GA_MEASUREMENT_ID!} />
     </div>
   );
 }

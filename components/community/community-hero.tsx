@@ -27,7 +27,11 @@ const HERO_POSTS = [
   },
 ];
 
-export function CommunityHero() {
+export function CommunityHero({
+  communityPath = "/community",
+}: {
+  communityPath?: string;
+}) {
   const [activeIndex, setActiveIndex] = useState(0);
 
   return (
@@ -55,7 +59,7 @@ export function CommunityHero() {
                   {post.title}
                 </h1>
                 <Link
-                  href={post.href}
+                  href={`${communityPath}${post.href.replace("/community", "")}`}
                   tabIndex={isActive ? undefined : -1}
                   className="mt-8 inline-flex items-center rounded-lg bg-[#3182f6] px-4 py-2.5 text-base font-semibold text-white no-underline transition-colors hover:bg-[#1b64da]"
                 >

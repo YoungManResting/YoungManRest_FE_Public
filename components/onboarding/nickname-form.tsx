@@ -11,7 +11,13 @@ const MAX_LENGTH = 16;
 /** 한글/영문/숫자와 _, - 만 허용. 목업이라 중복 검사는 하지 않는다. */
 const NICKNAME_PATTERN = /^[\w가-힣-]+$/;
 
-export function NicknameForm({ mobile = false }: { mobile?: boolean }) {
+export function NicknameForm({
+  mobile = false,
+  completionHref = "/",
+}: {
+  mobile?: boolean;
+  completionHref?: string;
+}) {
   const router = useRouter();
   const [nickname, setNickname] = useState("");
   const [error, setError] = useState("");
@@ -48,7 +54,7 @@ export function NicknameForm({ mobile = false }: { mobile?: boolean }) {
         window.location.assign(redirectUrl);
         return;
       }
-      router.push("/");
+      router.push(completionHref);
     } catch (caughtError) {
       setError(
         caughtError instanceof Error

@@ -1,8 +1,5 @@
-import { GoogleAnalytics } from "@next/third-parties/google";
-import { Suspense } from "react";
 import { SiteFooter } from "@/components/layout/site-footer";
 import { SiteHeader } from "@/components/layout/site-header";
-import { UserAdScript } from "@/components/layout/user-ad-script";
 
 const COMMUNITY_NAVIGATION = [
   { label: "전체", href: "/community" },
@@ -24,10 +21,6 @@ export default function CommunityLayout({
       <SiteHeader navigationItems={COMMUNITY_NAVIGATION} />
       <main className="flex-1">{children}</main>
       <SiteFooter />
-      <GoogleAnalytics gaId={process.env.NEXT_PUBLIC_GA_MEASUREMENT_ID!} />
-      <Suspense fallback={null}>
-        <UserAdScript />
-      </Suspense>
     </div>
   );
 }
