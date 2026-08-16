@@ -109,13 +109,6 @@
   }
 }
 
-@layer utilities {
-  /* WebView의 Safe Area + 50px는 모바일 네이티브 레이아웃이 소유한다. */
-  .webview-layout .webview-content {
-    padding-top: 0;
-  }
-}
-
 /* 스터디의 CodeMirror와 코드 미리보기만 Hack 고정폭 글꼴을 사용한다. */
 .study-font {
   --font-mono: var(--font-study-code), ui-monospace, monospace;

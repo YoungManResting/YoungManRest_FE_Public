@@ -1,5 +1,5 @@
-import { GoogleAnalytics } from "@next/third-parties/google";
 import { AdminLayout } from "@/components/admin/admin-layout";
+import { SiteHeader } from "@/components/layout/site-header";
 
 export default function AdminRouteLayout({
   children,
@@ -7,9 +7,12 @@ export default function AdminRouteLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <>
-      <AdminLayout>{children}</AdminLayout>
-      <GoogleAnalytics gaId={process.env.NEXT_PUBLIC_GA_MEASUREMENT_ID!} />
-    </>
+    <AdminLayout
+      header={<SiteHeader minimal />}
+      homeHref="/"
+      adminHref="/admin"
+    >
+      {children}
+    </AdminLayout>
   );
 }

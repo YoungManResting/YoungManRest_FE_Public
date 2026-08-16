@@ -5,5 +5,13 @@ export default function WebviewAdminLayout({
 }: Readonly<{
   children: React.ReactNode;
 }>) {
-  return <AdminLayout webview>{children}</AdminLayout>;
+  return (
+    <AdminLayout
+      header={null}
+      homeHref="/webview"
+      adminHref="/webview/admin"
+    >
+      {children}
+    </AdminLayout>
+  );
 }

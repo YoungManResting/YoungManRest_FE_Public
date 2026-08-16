@@ -5,5 +5,13 @@ export default function WebviewAuthLayout({
 }: Readonly<{
   children: React.ReactNode;
 }>) {
-  return <AuthShell webview>{children}</AuthShell>;
+  return (
+    <AuthShell
+      header={null}
+      termsHref="/webview/terms"
+      privacyHref="/webview/privacy"
+    >
+      {children}
+    </AuthShell>
+  );
 }

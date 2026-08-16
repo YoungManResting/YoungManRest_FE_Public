@@ -1,0 +1,6 @@
+@layer utilities {
+  /* WebView의 Safe Area + 50px는 모바일 네이티브 레이아웃이 소유한다. */
+  .webview-layout .webview-content {
+    padding-top: 0;
+  }
+}

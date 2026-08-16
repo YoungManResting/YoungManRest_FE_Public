@@ -1,6 +1,10 @@
 import type { Metadata } from "next";
+import { GoogleAnalytics } from "@next/third-parties/google";
+import { Suspense } from "react";
+
+import { UserAdScript } from "@/components/layout/user-ad-script";
 import { SITE_ORIGIN } from "@/lib/site";
-import "./globals.css";
+import "../globals.css";
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_ORIGIN),
@@ -23,14 +27,20 @@ export const metadata: Metadata = {
   },
 };
 
-export default function RootLayout({
+export default function WebLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
   return (
     <html lang="ko" className="h-full antialiased">
-      <body className="flex min-h-full flex-col bg-desk">{children}</body>
+      <body className="flex min-h-full flex-col bg-desk">
+        {children}
+        <GoogleAnalytics gaId={process.env.NEXT_PUBLIC_GA_MEASUREMENT_ID!} />
+        <Suspense fallback={null}>
+          <UserAdScript />
+        </Suspense>
+      </body>
     </html>
   );
 }
