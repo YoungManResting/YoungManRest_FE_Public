@@ -112,36 +112,37 @@ export function CommunityPostSections({
       }));
 
   return (
-    <div className={`w-full ${edgeToEdge ? "" : "px-6 sm:px-10"}`}>
-      <div className="mx-auto w-full max-w-[900px] pb-28">
-        <section aria-labelledby="popular-posts-heading" className={edgeToEdge ? "" : "pt-16"}>
-          <h2
-            id="popular-posts-heading"
-            className="text-[32px] font-bold tracking-[-0.03em] text-[#191f28]"
-          >
-            인기 게시글
-          </h2>
-          <ul className="mt-5 list-none p-0">
-            {popularPosts.map((post) => (
-              <PostItem key={post.href} post={post} />
-            ))}
-          </ul>
-        </section>
+    <div className="w-full pb-28">
+      <section
+        aria-labelledby="popular-posts-heading"
+        className={edgeToEdge ? "" : "pt-16"}
+      >
+        <h2
+          id="popular-posts-heading"
+          className="text-[32px] font-bold tracking-[-0.03em] text-[#191f28]"
+        >
+          인기 게시글
+        </h2>
+        <ul className="mt-5 list-none p-0">
+          {popularPosts.map((post) => (
+            <PostItem key={post.href} post={post} />
+          ))}
+        </ul>
+      </section>
 
-        <section aria-labelledby="category-posts-heading" className="pt-24">
-          <h2
-            id="category-posts-heading"
-            className="text-[32px] font-bold tracking-[-0.03em] text-[#191f28]"
-          >
-            {categoryLabel} 게시글
-          </h2>
-          <ul className="mt-5 list-none p-0">
-            {categoryPosts.map((post) => (
-              <PostItem key={post.href} post={post} />
-            ))}
-          </ul>
-        </section>
-      </div>
+      <section aria-labelledby="category-posts-heading" className="pt-24">
+        <h2
+          id="category-posts-heading"
+          className="text-[32px] font-bold tracking-[-0.03em] text-[#191f28]"
+        >
+          {categoryLabel} 게시글
+        </h2>
+        <ul className="mt-5 list-none p-0">
+          {categoryPosts.map((post) => (
+            <PostItem key={post.href} post={post} />
+          ))}
+        </ul>
+      </section>
     </div>
   );
 }

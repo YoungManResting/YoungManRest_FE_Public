@@ -40,15 +40,16 @@ export function CommunityHero({
   const router = useRouter();
   const [activeIndex, setActiveIndex] = useState(0);
 
-  const postHref = (href: string) => `${communityPath}${href.replace("/community", "")}`;
+  const postHref = (href: string) =>
+    `${communityPath}${href.replace("/community", "")}`;
 
   return (
     <section
       aria-roledescription="carousel"
       aria-label="커뮤니티 추천 게시글"
-      className={`relative w-full overflow-hidden ${edgeToEdge ? "pb-5" : "px-6 sm:px-10"}`}
+      className={`relative w-full overflow-hidden ${edgeToEdge ? "pb-5" : ""}`}
     >
-      <div className="relative mx-auto w-full max-w-[900px]">
+      <div className="relative w-full">
         {HERO_POSTS.map((post, index) => {
           const isActive = index === activeIndex;
 

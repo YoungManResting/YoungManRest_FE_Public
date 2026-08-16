@@ -7,7 +7,7 @@ const COMMUNITY_NAVIGATION = [
   { label: "팀 찾기", href: "/community/find" },
 ];
 
-/** 공통 헤더와 푸터를 배치하는 커뮤니티 그룹 레이아웃. */
+/** 공통 헤더·푸터와 커뮤니티 본문 컨테이너를 배치하는 그룹 레이아웃. */
 export default function CommunityLayout({
   children,
 }: Readonly<{
@@ -16,7 +16,9 @@ export default function CommunityLayout({
   return (
     <div className="flex min-h-full flex-1 flex-col break-keep bg-white [overflow-wrap:anywhere]">
       <SiteHeader navigationItems={COMMUNITY_NAVIGATION} />
-      <main className="flex-1 pt-10">{children}</main>
+      <main className="mx-auto w-full max-w-[740px] flex-1 px-5 pt-10">
+        {children}
+      </main>
       <SiteFooter />
     </div>
   );
