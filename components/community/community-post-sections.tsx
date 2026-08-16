@@ -70,34 +70,39 @@ function PostItem({ post }: { post: MockPost }) {
 export function CommunityPostSections({
   categoryLabel,
   categoryPath,
+  communityPath = "/community",
 }: {
   categoryLabel: string;
   categoryPath?: string;
+  communityPath?: string;
 }) {
   const categoryPosts: MockPost[] = categoryPath
     ? [
         {
           title: `${categoryLabel}에서 요즘 가장 많이 나누는 개발 이야기`,
-          href: `/community/${categoryPath}/요즘-가장-많이-나누는-이야기`,
+          href: `${communityPath}/${categoryPath}/요즘-가장-많이-나누는-이야기`,
         },
         {
           title: `${categoryLabel}에 처음 참여하는 사람을 위한 안내`,
-          href: `/community/${categoryPath}/처음-참여하는-사람을-위한-안내`,
+          href: `${communityPath}/${categoryPath}/처음-참여하는-사람을-위한-안내`,
         },
         {
           title: "함께 이야기해 보고 싶은 오늘의 고민",
-          href: `/community/${categoryPath}/오늘의-고민`,
+          href: `${communityPath}/${categoryPath}/오늘의-고민`,
         },
         {
           title: "직접 경험하고 나서야 알게 된 작은 팁들",
-          href: `/community/${categoryPath}/경험으로-배운-작은-팁들`,
+          href: `${communityPath}/${categoryPath}/경험으로-배운-작은-팁들`,
         },
         {
           title: "이번 주에 커뮤니티에서 주목받은 이야기",
-          href: `/community/${categoryPath}/이번-주-주목받은-이야기`,
+          href: `${communityPath}/${categoryPath}/이번-주-주목받은-이야기`,
         },
       ]
-    : ALL_POSTS;
+    : ALL_POSTS.map((post) => ({
+        ...post,
+        href: `${communityPath}${post.href.replace("/community", "")}`,
+      }));
 
   return (
     <div className="w-full px-6 pb-28 sm:px-[max(2.5rem,calc((100%-1000px)/2+2.5rem))]">
