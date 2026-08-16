@@ -7,23 +7,23 @@ import { useState } from "react";
 const HERO_POSTS = [
   {
     title: "좋은 개발자는\n어떻게 오래 성장할까?",
-    href: "/community/자유게시판",
+    href: "/community/article",
   },
   {
     title: "첫 이직을 준비하며\n알게 된 것들",
-    href: "/community/IT-취업",
+    href: "/community/article",
   },
   {
     title: "사이드 프로젝트를\n끝까지 완성하는 방법",
-    href: "/community/프로젝트",
+    href: "/community/find",
   },
   {
     title: "매일 한 문제로 만든\n꾸준한 알고리즘 습관",
-    href: "/community/알고리즘-스터디",
+    href: "/community/article",
   },
   {
     title: "이번 주에 놓치면 아쉬운\n개발 이야기 모음",
-    href: "/community/정보",
+    href: "/community/article",
   },
 ];
 

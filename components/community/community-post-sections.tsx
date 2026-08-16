@@ -9,38 +9,38 @@ type MockPost = {
 const POPULAR_POSTS: MockPost[] = [
   {
     title: "개발자가 번아웃 없이 오래 성장하기 위해 지키는 습관",
-    href: "/community/자유게시판/오래-성장하는-개발자의-습관",
+    href: "/community/article/오래-성장하는-개발자의-습관",
   },
   {
     title: "첫 개발자 이직에서 포트폴리오보다 중요했던 것",
-    href: "/community/IT-취업/첫-이직에서-배운-것",
+    href: "/community/article/첫-이직에서-배운-것",
   },
   {
     title: "사이드 프로젝트를 출시까지 이끈 작은 규칙들",
-    href: "/community/프로젝트/사이드-프로젝트를-완성하는-규칙",
+    href: "/community/find/사이드-프로젝트를-완성하는-규칙",
   },
 ];
 
 const ALL_POSTS: MockPost[] = [
   {
     title: "요즘 개발 공부를 꾸준히 이어가는 나만의 방법",
-    href: "/community/자유게시판/꾸준히-공부하는-방법",
+    href: "/community/article/꾸준히-공부하는-방법",
   },
   {
     title: "주니어 개발자 면접에서 자주 받았던 질문을 정리했습니다",
-    href: "/community/IT-취업/주니어-개발자-면접-질문",
+    href: "/community/article/주니어-개발자-면접-질문",
   },
   {
     title: "함께 만들 사람을 찾을 때 먼저 정해야 하는 것들",
-    href: "/community/프로젝트/팀원을-찾기-전에-정할-것",
+    href: "/community/find/팀원을-찾기-전에-정할-것",
   },
   {
     title: "알고리즘 스터디를 석 달 동안 운영하며 배운 점",
-    href: "/community/알고리즘-스터디/석-달간-운영한-후기",
+    href: "/community/article/석-달간-운영한-후기",
   },
   {
     title: "이번 주에 읽어볼 만한 개발 아티클 다섯 편",
-    href: "/community/정보/이번-주-개발-아티클",
+    href: "/community/article/이번-주-개발-아티클",
   },
 ];
 

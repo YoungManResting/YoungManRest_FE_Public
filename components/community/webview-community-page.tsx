@@ -6,11 +6,8 @@ import { WebviewCommunityPostNavigation } from "@/components/community/webview-c
 
 const CATEGORIES = [
   { label: "전체", path: undefined },
-  { label: "자유게시판", path: "자유게시판" },
-  { label: "IT 취업", path: "IT-취업" },
-  { label: "프로젝트", path: "프로젝트" },
-  { label: "알고리즘 스터디", path: "알고리즘-스터디" },
-  { label: "정보", path: "정보" },
+  { label: "IT이슈", path: "article" },
+  { label: "팀 찾기", path: "find" },
 ];
 
 export function WebviewCommunityPage({
