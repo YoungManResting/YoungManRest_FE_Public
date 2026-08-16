@@ -1,35 +1,11 @@
 # 쉬었음
 
-> 쉬었음 (쉬었음.com) is a Korean-language study space for developers preparing for coding tests and technical interviews. Members create a study group, invite each other by nickname, and solve algorithm problems in a browser workspace that syncs to a connected GitHub repository. The name 쉬었음 means "was resting" — the phrase Korean job seekers write for an employment gap — and the product exists to turn that gap into a recorded study history.
+> 쉬었음은 코딩 테스트와 기술 면접을 준비하는 개발자를 위한 한국어 스터디 서비스입니다. 스터디 그룹에서 알고리즘 문제를 풀고, 브라우저 워크스페이스의 작업을 연결한 GitHub 저장소와 동기화합니다.
 
-Key facts about this site:
-
-- All user-facing content is written in Korean (`lang="ko"`, locale `ko_KR`). This file is in English for agent consumption; the pages it links to are Korean.
-- Canonical origin: `https://쉬었음.com` (punycode `https://xn--os4bm5dj7a.com`). `www.` redirects to the apex domain.
-- There is no public API. `api.쉬었음.com` serves only the site's own first-party session (`SESSION` cookie) and is not documented for third parties.
-- Sign-in uses GitHub, Google, or Apple OAuth. After sign-in there are two onboarding steps: pick a nickname, then install the 쉬었음 GitHub App and connect exactly one repository.
-- Everything behind sign-in (`/login`, `/onboarding/*`, `/mypage`, `/study/*`, `/webview/*`) is marked `noindex`. An unauthenticated agent fetching those URLs sees an empty or redirected page, not the product.
-- `/webview/*` duplicates the auth and legal pages for the mobile app's embedded browser. Ignore it unless you are working on the mobile app.
-
-Vocabulary used throughout the product:
-
-- **스터디 그룹 (study group)** — the core unit. Each member holds the role `OWNER`, `ADMIN`, or `MEMBER`; the owner is labelled 그룹장 and ownership can be transferred.
-- **초대 (invitation)** — sent to a nickname, not an email address or a shareable link. The recipient accepts or rejects it from their study list.
-- **스터디룸 / 워크스페이스 (workspace)** — the per-group editor at `/study/{studyGroupId}`: a file tree, a code editor for Java and Python, a markdown editor, a shared schedule, and a solved checkbox per problem.
-- **Git 동기화 (Git sync)** — push the workspace draft to, or pull it from, the connected GitHub repository. This is how study work is persisted.
-- **회고 (retrospective)** — a periodic written reflection kept in the workspace as markdown.
-- **닉네임 (nickname)** — the single public identity, used both for display and as the invitation handle.
-- Problems are referenced by their Korean judge, mainly 백준 (Baekjoon Online Judge, "BOJ") and 프로그래머스 (Programmers).
+The site is written in Korean. Its canonical origin is `https://쉬었음.com` (punycode: `https://xn--os4bm5dj7a.com`).
 
 ## Pages
 
-- [Home](https://쉬었음.com/): Landing page. States the product premise and links to the study area.
-- [스터디 (My studies)](https://쉬었음.com/study): Signed-in list of the user's study groups, pending invitations, and the entry point for creating a group. Renders empty without a session.
-- [Terms of Service (서비스 이용약관)](https://쉬었음.com/terms): Account rules, permitted use, and the description of what the service provides.
-- [Privacy Policy (개인정보처리방침)](https://쉬었음.com/privacy): What personal data is collected, why, how long it is kept, and the OAuth provider data received at sign-up.
-
-## Optional
-
-- [로그인 (Sign in)](https://쉬었음.com/login): OAuth buttons only — GitHub, Google, Apple. No email or password sign-in exists.
-- [커뮤니티 (Community)](https://쉬었음.com/community): Announced in the navigation but not built yet; the page is intentionally empty.
-- [포트폴리오 (Portfolio)](https://쉬었음.com/portfolio): Announced in the navigation but not built yet; the page is intentionally empty. The intent is to turn accumulated study records into evidence of the gap period.
+- [Home](https://쉬었음.com/): Service introduction and entry point.
+- [Terms of Service](https://쉬었음.com/terms): Terms governing use of the service.
+- [Privacy Policy](https://쉬었음.com/privacy): Personal-data collection, use, and retention policy.
