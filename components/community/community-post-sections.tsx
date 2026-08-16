@@ -49,18 +49,18 @@ function PostItem({ post }: { post: MockPost }) {
     <li>
       <Link
         href={post.href}
-        className="group grid min-h-40 grid-cols-[minmax(0,1fr)_112px] items-center gap-6 border-b border-[#e5e8eb] py-7 no-underline sm:grid-cols-[minmax(0,1fr)_148px] sm:gap-10"
+        className="group grid min-h-40 grid-cols-[minmax(0,1fr)_130px] items-center gap-6 py-7 no-underline sm:gap-10"
       >
-        <h3 className="text-[clamp(1.2rem,2.4vw,1.65rem)] font-semibold leading-[1.4] tracking-[-0.025em] text-[#191f28] transition-colors group-hover:text-[#3182f6]">
+        <h3 className="text-[20px] font-semibold leading-[1.4] tracking-[-0.025em] text-[#191f28] transition-colors group-hover:text-[#3182f6]">
           {post.title}
         </h3>
         <Image
-          src="/images/brand/rested-header-logo.svg"
+          src="/images/brand/rested-social-card.png"
           alt=""
           aria-hidden="true"
-          width={148}
-          height={112}
-          className="ml-auto size-28 object-contain sm:h-28 sm:w-[148px]"
+          width={130}
+          height={90}
+          className="h-[90px] w-[130px] shrink-0 rounded-xl bg-[#f2f4f6] object-contain p-5"
         />
       </Link>
     </li>
@@ -109,34 +109,36 @@ export function CommunityPostSections({
       }));
 
   return (
-    <div className="w-full px-6 pb-28 sm:px-[max(2.5rem,calc((100%-1000px)/2+2.5rem))]">
-      <section aria-labelledby="popular-posts-heading" className="pt-16">
-        <h2
-          id="popular-posts-heading"
-          className="text-[clamp(1.75rem,3.2vw,2.25rem)] font-bold tracking-[-0.03em] text-[#191f28]"
-        >
-          인기 게시글
-        </h2>
-        <ul className="mt-5 list-none p-0">
-          {popularPosts.map((post) => (
-            <PostItem key={post.href} post={post} />
-          ))}
-        </ul>
-      </section>
+    <div className="w-full px-6 sm:px-10">
+      <div className="mx-auto w-full max-w-[900px] pb-28">
+        <section aria-labelledby="popular-posts-heading" className="pt-16">
+          <h2
+            id="popular-posts-heading"
+            className="text-[32px] font-bold tracking-[-0.03em] text-[#191f28]"
+          >
+            인기 게시글
+          </h2>
+          <ul className="mt-5 list-none p-0">
+            {popularPosts.map((post) => (
+              <PostItem key={post.href} post={post} />
+            ))}
+          </ul>
+        </section>
 
-      <section aria-labelledby="category-posts-heading" className="pt-24">
-        <h2
-          id="category-posts-heading"
-          className="text-[clamp(1.75rem,3.2vw,2.25rem)] font-bold tracking-[-0.03em] text-[#191f28]"
-        >
-          {categoryLabel} 게시글
-        </h2>
-        <ul className="mt-5 list-none p-0">
-          {categoryPosts.map((post) => (
-            <PostItem key={post.href} post={post} />
-          ))}
-        </ul>
-      </section>
+        <section aria-labelledby="category-posts-heading" className="pt-24">
+          <h2
+            id="category-posts-heading"
+            className="text-[32px] font-bold tracking-[-0.03em] text-[#191f28]"
+          >
+            {categoryLabel} 게시글
+          </h2>
+          <ul className="mt-5 list-none p-0">
+            {categoryPosts.map((post) => (
+              <PostItem key={post.href} post={post} />
+            ))}
+          </ul>
+        </section>
+      </div>
     </div>
   );
 }

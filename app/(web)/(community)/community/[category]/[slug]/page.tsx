@@ -72,7 +72,7 @@ export default async function CommunityDetailPage({
 
   return (
     <article className="min-h-screen overflow-x-hidden bg-white text-[#333d4b]">
-      <div className="mx-auto w-full max-w-[740px] px-5 pb-24 pt-16 sm:pt-24">
+      <div className="mx-auto w-full max-w-[740px] px-5 pb-24 pt-5">
         <nav aria-label="브레드크럼" className="mb-8">
           <ol className="flex flex-wrap items-center gap-1.5 text-sm font-semibold text-[#6b7684]">
             <li>
@@ -109,7 +109,7 @@ export default async function CommunityDetailPage({
               alt="쉬었음.com"
               className="h-auto w-[min(240px,55%)]"
               height={96}
-              src="/images/brand/rested-header-logo.svg"
+              src="/images/brand/rested-social-card.png"
               width={240}
             />
           </div>
@@ -176,9 +176,9 @@ export default async function CommunityDetailPage({
                   <Image
                     alt=""
                     aria-hidden="true"
-                    className="h-[90px] w-[130px] shrink-0 rounded-lg bg-[#f2f4f6] object-contain p-5"
+                    className="h-[90px] w-[130px] shrink-0 rounded-xl bg-[#f2f4f6] object-contain p-5"
                     height={90}
-                    src="/images/brand/rested-header-logo.svg"
+                    src="/images/brand/rested-social-card.png"
                     width={130}
                   />
                 </Link>

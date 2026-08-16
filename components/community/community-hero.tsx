@@ -38,9 +38,9 @@ export function CommunityHero({
     <section
       aria-roledescription="carousel"
       aria-label="커뮤니티 추천 게시글"
-      className="relative h-[500px] w-full overflow-hidden"
+      className="relative h-[300px] w-full overflow-hidden px-6 sm:px-10"
     >
-      <div className="relative mx-auto h-full w-full max-w-[1000px] px-6 pb-16 sm:px-10">
+      <div className="relative mx-auto h-full w-full max-w-[900px] pb-16">
         {HERO_POSTS.map((post, index) => {
           const isActive = index === activeIndex;
 
@@ -48,14 +48,14 @@ export function CommunityHero({
             <article
               key={post.title}
               aria-hidden={!isActive}
-              className={`absolute inset-0 grid grid-cols-[minmax(0,1fr)_minmax(180px,0.72fr)] items-center gap-8 transition-all duration-500 ease-out max-sm:grid-cols-[minmax(0,1fr)_140px] max-sm:gap-3 ${
+              className={`absolute inset-0 grid grid-cols-[minmax(0,1fr)_minmax(180px,0.72fr)] items-start gap-8 transition-all duration-500 ease-out max-sm:grid-cols-[minmax(0,1fr)_140px] max-sm:gap-3 ${
                 isActive
                   ? "pointer-events-auto translate-y-0 opacity-100"
                   : "pointer-events-none translate-y-2 opacity-0"
               }`}
             >
               <div className="min-w-0">
-                <h1 className="whitespace-pre-line text-[clamp(2rem,4.8vw,3.5rem)] font-bold leading-[1.2] tracking-[-0.035em] text-[#191f28]">
+                <h1 className="whitespace-pre-line text-[36px] font-bold leading-[1.2] tracking-[-0.035em] text-[#191f28]">
                   {post.title}
                 </h1>
                 <Link
@@ -67,14 +67,14 @@ export function CommunityHero({
                 </Link>
               </div>
 
-              <div className="flex items-center justify-center">
+              <div className="flex items-center justify-end">
                 <Image
-                  src="/images/brand/rested-header-logo.svg"
+                  src="/images/brand/rested-social-card.png"
                   alt="쉬었음.com"
                   width={280}
                   height={280}
                   priority={index === 0}
-                  className="h-auto w-full max-w-[280px]"
+                  className="h-auto w-full max-w-[280px] overflow-hidden rounded-xl"
                 />
               </div>
             </article>

@@ -19,7 +19,7 @@ export default function CommunityLayout({
   return (
     <div className="flex min-h-full flex-1 flex-col bg-white">
       <SiteHeader navigationItems={COMMUNITY_NAVIGATION} />
-      <main className="flex-1">{children}</main>
+      <main className="flex-1 pt-10">{children}</main>
       <SiteFooter />
     </div>
   );
