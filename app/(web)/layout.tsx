@@ -24,6 +24,21 @@ export const metadata: Metadata = {
       "쉬었음이라 적고, 준비 중이라 읽는다. 개발자 취준생을 위한 알고리즘 스터디 스페이스.",
     type: "website",
     locale: "ko_KR",
+    images: [
+      {
+        url: "/images/brand/rested-social-card.png",
+        width: 1200,
+        height: 630,
+        alt: "쉬었음.com",
+      },
+    ],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "쉬었음.com",
+    description:
+      "쉬었음이라 적고, 준비 중이라 읽는다. 개발자 취준생을 위한 알고리즘 스터디 스페이스.",
+    images: ["/images/brand/rested-social-card.png"],
   },
 };
 
