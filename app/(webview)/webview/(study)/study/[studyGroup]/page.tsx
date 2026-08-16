@@ -1,8 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 
-import { WebviewStudyGroupHeader } from "@/components/study/webview-study-group-header";
-import { Workspace } from "@/components/study/workspace";
+import { WebviewWorkspace } from "@/components/study/webview-workspace";
 import {
   getStudyGroup,
   getStudyGroupDocuments,
@@ -58,19 +57,15 @@ export default async function WebviewStudyGroupPage({
   if (!studyGroup) notFound();
 
   return (
-    <div className="webview-content flex h-dvh w-full flex-col overflow-hidden bg-white">
-      <WebviewStudyGroupHeader studyGroupName={studyGroup.studyGroupName} />
-      <main className="flex min-h-0 flex-1 flex-col overflow-y-auto">
-        <Workspace
-          studyGroupId={studyGroup.studyGroupId}
-          studyGroupName={studyGroup.studyGroupName}
-          isOwner={studyGroup.isOwner}
-          studyGroupMembers={studyGroupMembers}
-          documents={documents}
-          initialSourceCodes={sourceCodes}
-          currentUser={user}
-        />
-      </main>
+    <div className="webview-content webview-study flex h-dvh w-full flex-col overflow-hidden bg-white">
+      <WebviewWorkspace
+        studyGroupId={studyGroup.studyGroupId}
+        studyGroupName={studyGroup.studyGroupName}
+        studyGroupMembers={studyGroupMembers}
+        documents={documents}
+        initialSourceCodes={sourceCodes}
+        currentUser={user}
+      />
     </div>
   );
 }

@@ -45,12 +45,15 @@ export function CodeEditor({
   onChange,
   label,
   editable = true,
+  wrapLines = false,
 }: {
   value: string;
   language: Language;
   onChange: (next: string) => void;
   label: string;
   editable?: boolean;
+  /** 가로 스크롤 대신 줄을 접는다 — 좁은 화면(웹뷰)에서 쓴다. */
+  wrapLines?: boolean;
 }) {
   const extensions = useMemo(
     () => [
@@ -60,9 +63,11 @@ export function CodeEditor({
       keymap.of([indentWithTab]),
       EditorView.contentAttributes.of({ "aria-label": label }),
       // 산문은 줄바꿈, 코드는 가로 스크롤 — IDE 기본 동작과 같다
-      ...(language === "markdown" ? [EditorView.lineWrapping] : []),
+      ...(language === "markdown" || wrapLines
+        ? [EditorView.lineWrapping]
+        : []),
     ],
-    [language, label],
+    [language, label, wrapLines],
   );
 
   return (
@@ -93,6 +98,7 @@ export function CollaborativeCodeEditor({
   replacement,
   onReplacementApplied,
   onChange,
+  wrapLines = false,
 }: {
   studyGroupId: number;
   sourceCodeId: number;
@@ -104,6 +110,7 @@ export function CollaborativeCodeEditor({
   replacement?: { value: string };
   onReplacementApplied?: () => void;
   onChange: (next: string) => void;
+  wrapLines?: boolean;
 }) {
   const { room, status } = useCollaborationRoom({
     studyGroupId,
@@ -181,6 +188,7 @@ export function CollaborativeCodeEditor({
         language={language}
         label={label}
         editable={editable && synced}
+        wrapLines={wrapLines}
         onChange={(next) => {
           if (editable && synced && sharedText) replaceSharedText(sharedText, next);
         }}
