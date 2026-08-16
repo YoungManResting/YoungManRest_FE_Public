@@ -6,7 +6,7 @@ export async function WebviewStudyHome() {
 
   return (
     <div className="webview-content w-full flex-1">
-      <div className="mt-5 space-y-4">
+      <div className="space-y-4">
         {studyGroups.length === 0 ? (
           <p className="px-5 py-5 text-[14px] font-medium tracking-[-0.01em] text-[#6b7684]">
             아직 가입한 스터디가 없어요.
