@@ -1,13 +1,31 @@
 "use client";
 
-import { CalendarDays, Check, Trash2, X } from "lucide-react";
+import {
+  closestCenter,
+  DndContext,
+  KeyboardSensor,
+  PointerSensor,
+  type DragEndEvent,
+  type UniqueIdentifier,
+  useSensor,
+  useSensors,
+} from "@dnd-kit/core";
+import {
+  SortableContext,
+  sortableKeyboardCoordinates,
+  useSortable,
+  verticalListSortingStrategy,
+} from "@dnd-kit/sortable";
+import { CalendarDays, Check, GripVertical, X } from "lucide-react";
 import Link from "next/link";
-import { useEffect, useMemo, useState } from "react";
+import { type CSSProperties, useEffect, useMemo, useState } from "react";
 
 type TodoItem = {
   id: string;
   title: string;
+  description: string;
   date: string;
+  dueDate: string;
   completed: boolean;
 };
 
@@ -24,6 +42,20 @@ const INITIAL_TODOS = [
   ["주말 일정 정리", false, 7],
 ] as const;
 
+const DND_ACCESSIBILITY = {
+  announcements: {
+    onDragCancel: () => "순서 변경을 취소했습니다.",
+    onDragEnd: ({ over }: { over: unknown }) =>
+      over ? "새 위치에 항목을 놓았습니다." : "항목을 놓았습니다.",
+    onDragOver: () => undefined,
+    onDragStart: () => "순서 변경을 시작했습니다.",
+  },
+  screenReaderInstructions: {
+    draggable:
+      "스페이스 또는 엔터 키로 순서 변경을 시작하세요. 화살표 키로 이동하고 스페이스 또는 엔터 키로 놓습니다.",
+  },
+};
+
 function addDays(dateKey: string, offset: number) {
   const [year, month, day] = dateKey.split("-").map(Number);
   const date = new Date(Date.UTC(year, month - 1, day + offset, 12));
@@ -38,7 +70,9 @@ function createInitialItems(date: string): TodoItem[] {
   return INITIAL_TODOS.map(([title, completed, dayOffset], index) => ({
     id: `initial-${index + 1}`,
     title,
+    description: "",
     date: addDays(date, dayOffset),
+    dueDate: "",
     completed,
   }));
 }
@@ -51,6 +85,45 @@ function formatDate(dateKey: string) {
   }).format(new Date(Date.UTC(year, month - 1, day, 12)));
 
   return `${year}년 ${month}월 ${day}일 · ${weekday}`;
+}
+
+function moveTodoItem(
+  items: TodoItem[],
+  activeId: UniqueIdentifier,
+  overId: UniqueIdentifier,
+) {
+  const activeItem = items.find((item) => item.id === activeId);
+  const overItem = items.find((item) => item.id === overId);
+
+  if (!activeItem || !overItem) return items;
+
+  const itemsByDate = new Map<string, TodoItem[]>();
+  for (const item of items) {
+    itemsByDate.set(item.date, [...(itemsByDate.get(item.date) ?? []), item]);
+  }
+
+  const sourceItems = itemsByDate.get(activeItem.date);
+  const targetItems = itemsByDate.get(overItem.date);
+  if (!sourceItems || !targetItems) return items;
+
+  const sourceIndex = sourceItems.findIndex((item) => item.id === activeId);
+  const overIndex = targetItems.findIndex((item) => item.id === overId);
+  if (sourceIndex < 0 || overIndex < 0) return items;
+
+  sourceItems.splice(sourceIndex, 1);
+  const movedItem =
+    activeItem.date === overItem.date
+      ? activeItem
+      : { ...activeItem, date: overItem.date };
+  const targetIndex = targetItems.findIndex((item) => item.id === overId);
+  const insertIndex =
+    activeItem.date === overItem.date && sourceIndex < overIndex
+      ? targetIndex + 1
+      : targetIndex;
+
+  targetItems.splice(insertIndex, 0, movedItem);
+
+  return [...itemsByDate.values()].flat();
 }
 
 function ProgressRing({ completed, total }: { completed: number; total: number }) {
@@ -90,8 +163,30 @@ function TodoRow({
   onEdit: (item: TodoItem) => void;
   onToggle: (id: string) => void;
 }) {
+  const {
+    attributes,
+    isDragging,
+    listeners,
+    setActivatorNodeRef,
+    setNodeRef,
+    transform,
+    transition,
+  } = useSortable({ id: item.id });
+  const style: CSSProperties = {
+    transform: transform
+      ? `translate3d(${transform.x}px, ${transform.y}px, 0)`
+      : undefined,
+    transition,
+  };
+
   return (
-    <li className="flex min-h-14 items-center gap-3 border-b border-[#e5e5ea] last:border-b-0">
+    <li
+      ref={setNodeRef}
+      style={style}
+      className={`flex min-h-14 items-center gap-3 border-b border-[#e5e5ea] last:border-b-0 ${
+        isDragging ? "z-10 opacity-40" : ""
+      }`}
+    >
       <button
         type="button"
         aria-label={`${item.title} ${item.completed ? "완료됨" : "미완료"}`}
@@ -108,11 +203,30 @@ function TodoRow({
       <button
         type="button"
         onClick={() => onEdit(item)}
-        className={`min-w-0 flex-1 cursor-pointer bg-transparent py-3 text-left text-[17px] leading-6 ${
-          item.completed ? "text-[#8e8e93] line-through" : "text-[#171719]"
-        }`}
+        className="min-w-0 flex-1 cursor-pointer bg-transparent py-3 text-left"
       >
-        <span className="line-clamp-2">{item.title}</span>
+        <span
+          className={`line-clamp-2 text-[17px] leading-6 ${
+            item.completed ? "text-[#8e8e93] line-through" : "text-[#171719]"
+          }`}
+        >
+          {item.title}
+        </span>
+        {item.description ? (
+          <span className="mt-0.5 line-clamp-1 text-sm leading-5 text-[#8e8e93]">
+            {item.description}
+          </span>
+        ) : null}
+      </button>
+      <button
+        ref={setActivatorNodeRef}
+        type="button"
+        aria-label={`${item.title} 순서 변경`}
+        className="inline-flex size-10 shrink-0 touch-none cursor-grab items-center justify-center rounded-lg text-[#c7c7cc] outline-none hover:bg-[#f2f2f7] hover:text-[#8e8e93] focus-visible:ring-2 focus-visible:ring-[#0a84ff] active:cursor-grabbing"
+        {...attributes}
+        {...listeners}
+      >
+        <GripVertical aria-hidden className="size-5" strokeWidth={2.5} />
       </button>
     </li>
   );
@@ -141,7 +255,9 @@ type ComposerProps = {
   item: TodoItem | null;
   onClose: () => void;
   onDelete: (id: string) => void;
-  onSave: (draft: Pick<TodoItem, "title" | "date">) => void;
+  onSave: (
+    draft: Pick<TodoItem, "title" | "description" | "date" | "dueDate">,
+  ) => void;
 };
 
 function TodoComposer({
@@ -152,90 +268,140 @@ function TodoComposer({
   onSave,
 }: ComposerProps) {
   const [title, setTitle] = useState(item?.title ?? "");
+  const [description, setDescription] = useState(item?.description ?? "");
   const [date, setDate] = useState(item?.date ?? initialDate);
+  const [dueDate, setDueDate] = useState(item?.dueDate ?? "");
 
   useEffect(() => {
+    const previousOverflow = document.body.style.overflow;
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === "Escape") onClose();
     };
+
+    document.body.style.overflow = "hidden";
     window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
+    return () => {
+      document.body.style.overflow = previousOverflow;
+      window.removeEventListener("keydown", onKeyDown);
+    };
   }, [onClose]);
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-end justify-center bg-black/30 p-5 backdrop-blur-[2px] sm:items-center"
+      className="fixed inset-0 z-50 flex items-end justify-center bg-black/40 backdrop-blur-[3px] sm:items-center sm:p-6"
       onMouseDown={(event) => {
         if (event.currentTarget === event.target) onClose();
       }}
     >
       <section
-        aria-labelledby="todo-composer-title"
+        aria-label={item ? "플랜 편집" : "새 플랜"}
         aria-modal="true"
         role="dialog"
-        className="w-full max-w-[700px] rounded-[24px] bg-white p-5 shadow-2xl sm:p-6"
+        className="flex min-h-[72dvh] w-full max-w-[700px] flex-col overflow-hidden rounded-t-[32px] bg-[#f9f9fc] shadow-[0_-20px_60px_rgba(0,0,0,0.16)] sm:min-h-[560px] sm:max-h-[86dvh] sm:rounded-[28px] sm:shadow-2xl"
       >
-        <header className="mb-6 flex items-center justify-between gap-4">
-          <h2 id="todo-composer-title" className="text-xl font-bold text-[#171719]">
-            {item ? "할 일 수정" : "새로운 할 일"}
-          </h2>
+        <div
+          aria-hidden
+          className="mx-auto mt-3 h-1 w-10 rounded-full bg-[#d1d1d6] sm:hidden"
+        />
+        <header className="flex justify-end px-5 pb-3 pt-4 sm:px-7 sm:pt-6">
           <button
             type="button"
             aria-label="닫기"
             onClick={onClose}
-            className="inline-flex size-10 cursor-pointer items-center justify-center rounded-full bg-[#f2f2f7] text-[#3a3a3c] hover:bg-[#e5e5ea]"
+            className="inline-flex size-10 cursor-pointer items-center justify-center rounded-full bg-[#ececf1] text-[#3a3a3c] transition-colors hover:bg-[#dfdfe5] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0a84ff]"
           >
             <X aria-hidden className="size-5" />
           </button>
         </header>
 
         <form
-          className="space-y-5"
+          className="flex min-h-0 flex-1 flex-col"
           onSubmit={(event) => {
             event.preventDefault();
             const normalizedTitle = title.trim();
             if (!normalizedTitle) return;
-            onSave({ title: normalizedTitle, date });
+            onSave({
+              title: normalizedTitle,
+              description: description.trim(),
+              date,
+              dueDate,
+            });
           }}
         >
-          <label className="block">
-            <span className="mb-2 block text-sm font-semibold text-[#636366]">할 일</span>
-            <input
-              autoFocus
-              maxLength={120}
-              onChange={(event) => setTitle(event.target.value)}
-              placeholder="무엇을 할까요?"
-              value={title}
-              className="h-12 w-full rounded-xl border border-[#d1d1d6] bg-white px-4 text-base text-[#171719] placeholder:text-[#aeaeb2]"
-            />
-          </label>
-          <label className="block">
-            <span className="mb-2 block text-sm font-semibold text-[#636366]">날짜</span>
-            <input
-              type="date"
-              onChange={(event) => setDate(event.target.value)}
-              value={date}
-              className="h-12 w-full rounded-xl border border-[#d1d1d6] bg-white px-4 text-base text-[#171719]"
-            />
-          </label>
-          <div className="flex items-center gap-3 pt-2">
-            {item ? (
+          <div className="flex min-h-0 flex-1 flex-col overflow-y-auto px-5 pb-5 pt-3 sm:px-8 sm:pt-5">
+            <label className="block">
+              <span className="sr-only">플랜 제목</span>
+              <input
+                autoFocus
+                maxLength={120}
+                onChange={(event) => setTitle(event.target.value)}
+                placeholder="플랜 제목"
+                value={title}
+                className="w-full border-0 bg-transparent py-2 text-[30px] font-bold leading-tight tracking-[-0.03em] text-[#171719] outline-none placeholder:font-semibold placeholder:text-[#aeaeb2] sm:text-[34px]"
+              />
+            </label>
+            <label className="mt-3 flex min-h-[180px] flex-1 flex-col sm:min-h-[220px]">
+              <span className="sr-only">상세 내용</span>
+              <textarea
+                maxLength={1000}
+                onChange={(event) => setDescription(event.target.value)}
+                placeholder="상세 내용 입력(선택)"
+                value={description}
+                className="min-h-[180px] w-full flex-1 resize-none border-0 bg-transparent py-2 text-[17px] leading-7 text-[#3a3a3c] outline-none placeholder:text-[#aeaeb2] sm:min-h-[220px] sm:text-lg"
+              />
+            </label>
+          </div>
+
+          <div className="border-t border-[#dedee3] bg-[#f9f9fc] px-5 pb-[max(1.5rem,env(safe-area-inset-bottom))] pt-4 sm:px-7 sm:pb-6 sm:pt-5">
+            <div className="mb-4 grid grid-cols-2 gap-3">
+              <label className="flex min-h-16 min-w-0 cursor-pointer items-center gap-3 rounded-2xl bg-[#ececf1] px-4 text-[#171719] transition-colors hover:bg-[#dfdfe5]">
+                <CalendarDays aria-hidden className="size-5 shrink-0" />
+                <span className="min-w-0 flex-1">
+                  <span className="block text-xs font-semibold text-[#8e8e93]">시작일</span>
+                  <input
+                    type="date"
+                    onChange={(event) => {
+                      const nextDate = event.target.value;
+                      setDate(nextDate);
+                      if (dueDate && dueDate < nextDate) setDueDate("");
+                    }}
+                    value={date}
+                    className="mt-0.5 w-full min-w-0 cursor-pointer appearance-none border-0 bg-transparent text-sm font-semibold outline-none [color-scheme:light] [&::-webkit-calendar-picker-indicator]:hidden"
+                  />
+                </span>
+              </label>
+              <label className="flex min-h-16 min-w-0 cursor-pointer items-center gap-3 rounded-2xl bg-[#ececf1] px-4 text-[#171719] transition-colors hover:bg-[#dfdfe5]">
+                <CalendarDays aria-hidden className="size-5 shrink-0" />
+                <span className="min-w-0 flex-1">
+                  <span className="block text-xs font-semibold text-[#8e8e93]">마감일</span>
+                  <input
+                    type="date"
+                    min={date}
+                    onChange={(event) => setDueDate(event.target.value)}
+                    value={dueDate}
+                    className="mt-0.5 w-full min-w-0 cursor-pointer appearance-none border-0 bg-transparent text-sm font-semibold outline-none [color-scheme:light] [&::-webkit-calendar-picker-indicator]:hidden"
+                  />
+                </span>
+              </label>
+            </div>
+            <div className="flex items-center gap-3 border-t border-[#e5e5ea] pt-4">
+              {item ? (
+                <button
+                  type="button"
+                  onClick={() => onDelete(item.id)}
+                  className="h-12 min-w-24 cursor-pointer rounded-full bg-[#ff3b30] px-6 font-bold text-white transition-colors hover:bg-[#e5322a] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#ff3b30]"
+                >
+                  삭제
+                </button>
+              ) : null}
               <button
-                type="button"
-                onClick={() => onDelete(item.id)}
-                className="inline-flex h-12 cursor-pointer items-center justify-center gap-2 rounded-xl px-4 font-semibold text-[#ff3b30] hover:bg-[#ff3b30]/10"
+                type="submit"
+                disabled={!title.trim() || !date}
+                className="ml-auto h-12 min-w-24 cursor-pointer rounded-full bg-[#0a84ff] px-6 font-bold text-white transition-colors hover:bg-[#0077e6] disabled:cursor-not-allowed disabled:bg-[#dedee3] disabled:text-[#aeaeb2]"
               >
-                <Trash2 aria-hidden className="size-5" />
-                삭제
+                저장
               </button>
-            ) : null}
-            <button
-              type="submit"
-              disabled={!title.trim() || !date}
-              className="ml-auto h-12 min-w-24 cursor-pointer rounded-xl bg-[#0a84ff] px-5 font-bold text-white disabled:cursor-not-allowed disabled:opacity-40"
-            >
-              저장
-            </button>
+            </div>
           </div>
         </form>
       </section>
@@ -254,6 +420,10 @@ export function TodoListPage({
   const [composerOpen, setComposerOpen] = useState(false);
   const [editingItem, setEditingItem] = useState<TodoItem | null>(null);
   const showAllDates = view === "history";
+  const sensors = useSensors(
+    useSensor(PointerSensor, { activationConstraint: { distance: 6 } }),
+    useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
+  );
 
   const todayItems = useMemo(
     () => items.filter((item) => item.date === initialDate),
@@ -290,7 +460,9 @@ export function TodoListPage({
     );
   };
 
-  const saveTodo = (draft: Pick<TodoItem, "title" | "date">) => {
+  const saveTodo = (
+    draft: Pick<TodoItem, "title" | "description" | "date" | "dueDate">,
+  ) => {
     if (editingItem) {
       setItems((current) =>
         current.map((item) => (item.id === editingItem.id ? { ...item, ...draft } : item)),
@@ -313,6 +485,11 @@ export function TodoListPage({
     closeComposer();
   };
 
+  const handleDragEnd = ({ active, over }: DragEndEvent) => {
+    if (!over || active.id === over.id) return;
+    setItems((current) => moveTodoItem(current, active.id, over.id));
+  };
+
   return (
     <div className="relative mx-auto min-h-[calc(100dvh-52px)] w-full max-w-[740px] px-5 pb-32 pt-10 sm:pt-14">
       <header className="mb-10 flex items-center justify-between gap-4">
@@ -333,17 +510,66 @@ export function TodoListPage({
       </header>
 
       {showAllDates ? (
-        <div className="space-y-6">
-          {dateSections.map(([date, sectionItems]) => {
-            const sectionCompleted = sectionItems.filter((item) => item.completed).length;
-            return (
-              <section key={date}>
-                <div className="flex items-center justify-between gap-4 py-2">
-                  <h2 className="text-[18px] font-bold text-[#636366]">{formatDate(date)}</h2>
-                  <ProgressRing completed={sectionCompleted} total={sectionItems.length} />
-                </div>
-                <ul>
-                  {sectionItems.map((item) => (
+        <DndContext
+          accessibility={DND_ACCESSIBILITY}
+          collisionDetection={closestCenter}
+          id="todo-list-history-dnd"
+          onDragEnd={handleDragEnd}
+          sensors={sensors}
+        >
+          <div className="space-y-6">
+            {dateSections.map(([date, sectionItems]) => {
+              const sectionCompleted = sectionItems.filter((item) => item.completed).length;
+              return (
+                <section key={date}>
+                  <div className="flex items-center justify-between gap-4 py-2">
+                    <h2 className="text-[18px] font-bold text-[#636366]">{formatDate(date)}</h2>
+                    <ProgressRing completed={sectionCompleted} total={sectionItems.length} />
+                  </div>
+                  <SortableContext
+                    id={`date-${date}`}
+                    items={sectionItems.map((item) => item.id)}
+                    strategy={verticalListSortingStrategy}
+                  >
+                    <ul>
+                      {sectionItems.map((item) => (
+                        <TodoRow
+                          item={item}
+                          key={item.id}
+                          onEdit={openEditComposer}
+                          onToggle={toggleTodo}
+                        />
+                      ))}
+                    </ul>
+                  </SortableContext>
+                </section>
+              );
+            })}
+          </div>
+        </DndContext>
+      ) : (
+        <DndContext
+          accessibility={DND_ACCESSIBILITY}
+          collisionDetection={closestCenter}
+          id="todo-list-today-dnd"
+          onDragEnd={handleDragEnd}
+          sensors={sensors}
+        >
+          <section>
+            <div className="flex items-center justify-between gap-4 py-2">
+              <h2 className="text-[22px] font-bold tracking-[-0.02em] text-[#8e8e93]">
+                {formatDate(initialDate)}
+              </h2>
+              <ProgressRing completed={completedCount} total={todayItems.length} />
+            </div>
+            {todayItems.length ? (
+              <SortableContext
+                id={`date-${initialDate}`}
+                items={todayItems.map((item) => item.id)}
+                strategy={verticalListSortingStrategy}
+              >
+                <ul className="mt-3">
+                  {todayItems.map((item) => (
                     <TodoRow
                       item={item}
                       key={item.id}
@@ -351,40 +577,19 @@ export function TodoListPage({
                       onToggle={toggleTodo}
                     />
                   ))}
+                  <TodoAddRow onClick={openNewComposer} />
                 </ul>
-              </section>
-            );
-          })}
-        </div>
-      ) : (
-        <section>
-          <div className="flex items-center justify-between gap-4 py-2">
-            <h2 className="text-[22px] font-bold tracking-[-0.02em] text-[#8e8e93]">
-              {formatDate(initialDate)}
-            </h2>
-            <ProgressRing completed={completedCount} total={todayItems.length} />
-          </div>
-          {todayItems.length ? (
-            <ul className="mt-3">
-              {todayItems.map((item) => (
-                <TodoRow
-                  item={item}
-                  key={item.id}
-                  onEdit={openEditComposer}
-                  onToggle={toggleTodo}
-                />
-              ))}
-              <TodoAddRow onClick={openNewComposer} />
-            </ul>
-          ) : (
-            <div className="mt-3">
-              <p className="py-10 text-center text-[#8e8e93]">오늘 등록된 할 일이 없습니다.</p>
-              <ul>
-                <TodoAddRow onClick={openNewComposer} />
-              </ul>
-            </div>
-          )}
-        </section>
+              </SortableContext>
+            ) : (
+              <div className="mt-3">
+                <p className="py-10 text-center text-[#8e8e93]">오늘 등록된 할 일이 없습니다.</p>
+                <ul>
+                  <TodoAddRow onClick={openNewComposer} />
+                </ul>
+              </div>
+            )}
+          </section>
+        </DndContext>
       )}
 
       {composerOpen ? (
