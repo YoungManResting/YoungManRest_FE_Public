@@ -16,6 +16,8 @@
  *   | 2026-07-27 | 이분 탐색 | 수 찾기 | https://www.acmicpc.net/problem/1920 |
  */
 
+import { getBusinessTodayKey } from "@/lib/business-time";
+
 /** 코딩 테스트 표의 한 행. */
 export type ProblemRow = {
   /** "YYYY-MM-DD" 또는 빈 문자열. */
@@ -88,9 +90,7 @@ export function weekDays(start: string) {
 
 /** 오늘이 속한 주의 월요일. */
 export function currentWeekStart(now = new Date()) {
-  return weekStartOf(
-    `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`,
-  );
+  return weekStartOf(getBusinessTodayKey(now));
 }
 
 /** "7월 27일 (월)" */

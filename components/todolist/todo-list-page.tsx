@@ -20,27 +20,14 @@ import { CalendarDays, Check, GripVertical, X } from "lucide-react";
 import Link from "next/link";
 import { type CSSProperties, useEffect, useMemo, useRef, useState } from "react";
 
-type TodoItem = {
-  id: string;
-  title: string;
-  description: string;
-  date: string;
-  dueDate: string;
-  completed: boolean;
-};
-
-const INITIAL_TODOS = [
-  ["지난달 서류 정리", true, -14],
-  ["가족에게 안부 전화", true, -1],
-  ["아침 산책 20분", true, 0],
-  ["책상 위 물건 비우기", true, 0],
-  ["장보기 목록 정리", false, 0],
-  ["카드 명세서 확인", false, 0],
-  ["저녁 약속 장소 예약", false, 0],
-  ["책 30쪽 읽기", false, 0],
-  ["내일 회의 자료 준비", false, 1],
-  ["주말 일정 정리", false, 7],
-] as const;
+import {
+  createTodo,
+  deleteTodo,
+  updateTodo,
+  updateTodoCompletion,
+  updateTodoOrder,
+} from "@/lib/api";
+import type { TodoDraft, TodoItem } from "@/lib/todo-types";
 
 const DND_ACCESSIBILITY = {
   announcements: {
@@ -55,27 +42,6 @@ const DND_ACCESSIBILITY = {
       "스페이스 또는 엔터 키로 순서 변경을 시작하세요. 화살표 키로 이동하고 스페이스 또는 엔터 키로 놓습니다.",
   },
 };
-
-function addDays(dateKey: string, offset: number) {
-  const [year, month, day] = dateKey.split("-").map(Number);
-  const date = new Date(Date.UTC(year, month - 1, day + offset, 12));
-  return [
-    date.getUTCFullYear(),
-    String(date.getUTCMonth() + 1).padStart(2, "0"),
-    String(date.getUTCDate()).padStart(2, "0"),
-  ].join("-");
-}
-
-function createInitialItems(date: string): TodoItem[] {
-  return INITIAL_TODOS.map(([title, completed, dayOffset], index) => ({
-    id: `initial-${index + 1}`,
-    title,
-    description: "",
-    date: addDays(date, dayOffset),
-    dueDate: "",
-    completed,
-  }));
-}
 
 function formatDate(dateKey: string) {
   const [year, month, day] = dateKey.split("-").map(Number);
@@ -262,8 +228,8 @@ function moveTodoItem(
   activeId: UniqueIdentifier,
   overId: UniqueIdentifier,
 ) {
-  const activeItem = items.find((item) => item.id === activeId);
-  const overItem = items.find((item) => item.id === overId);
+  const activeItem = items.find((item) => item.todoId === activeId);
+  const overItem = items.find((item) => item.todoId === overId);
 
   if (!activeItem || !overItem) return items;
 
@@ -276,16 +242,23 @@ function moveTodoItem(
   const targetItems = itemsByDate.get(overItem.date);
   if (!sourceItems || !targetItems) return items;
 
-  const sourceIndex = sourceItems.findIndex((item) => item.id === activeId);
-  const overIndex = targetItems.findIndex((item) => item.id === overId);
+  const sourceIndex = sourceItems.findIndex((item) => item.todoId === activeId);
+  const overIndex = targetItems.findIndex((item) => item.todoId === overId);
   if (sourceIndex < 0 || overIndex < 0) return items;
 
   sourceItems.splice(sourceIndex, 1);
   const movedItem =
     activeItem.date === overItem.date
       ? activeItem
-      : { ...activeItem, date: overItem.date };
-  const targetIndex = targetItems.findIndex((item) => item.id === overId);
+      : {
+          ...activeItem,
+          date: overItem.date,
+          dueDate:
+            activeItem.dueDate && activeItem.dueDate < overItem.date
+              ? null
+              : activeItem.dueDate,
+        };
+  const targetIndex = targetItems.findIndex((item) => item.todoId === overId);
   const insertIndex =
     activeItem.date === overItem.date && sourceIndex < overIndex
       ? targetIndex + 1
@@ -293,7 +266,9 @@ function moveTodoItem(
 
   targetItems.splice(insertIndex, 0, movedItem);
 
-  return [...itemsByDate.values()].flat();
+  return [...itemsByDate.values()].flatMap((dateItems) =>
+    dateItems.map((item, position) => ({ ...item, position })),
+  );
 }
 
 function ProgressRing({ completed, total }: { completed: number; total: number }) {
@@ -331,7 +306,7 @@ function TodoRow({
 }: {
   item: TodoItem;
   onEdit: (item: TodoItem) => void;
-  onToggle: (id: string) => void;
+  onToggle: (todoId: number) => void;
 }) {
   const {
     attributes,
@@ -341,7 +316,7 @@ function TodoRow({
     setNodeRef,
     transform,
     transition,
-  } = useSortable({ id: item.id });
+  } = useSortable({ id: item.todoId });
   const style: CSSProperties = {
     transform: transform
       ? `translate3d(${transform.x}px, ${transform.y}px, 0)`
@@ -361,7 +336,7 @@ function TodoRow({
         type="button"
         aria-label={`${item.title} ${item.completed ? "완료됨" : "미완료"}`}
         aria-pressed={item.completed}
-        onClick={() => onToggle(item.id)}
+        onClick={() => onToggle(item.todoId)}
         className={`inline-flex size-6 shrink-0 cursor-pointer items-center justify-center rounded-full border-2 transition-colors ${
           item.completed
             ? "border-[#0a84ff] bg-[#0a84ff] text-white"
@@ -424,10 +399,8 @@ type ComposerProps = {
   initialDate: string;
   item: TodoItem | null;
   onClose: () => void;
-  onDelete: (id: string) => void;
-  onSave: (
-    draft: Pick<TodoItem, "title" | "description" | "date" | "dueDate">,
-  ) => void;
+  onDelete: (todoId: number) => void;
+  onSave: (draft: TodoDraft) => void;
 };
 
 function TodoComposer({
@@ -502,7 +475,7 @@ function TodoComposer({
               title: normalizedTitle,
               description: description.trim(),
               date,
-              dueDate,
+              dueDate: dueDate || null,
             });
           }}
         >
@@ -565,7 +538,7 @@ function TodoComposer({
               {item ? (
                 <button
                   type="button"
-                  onClick={() => onDelete(item.id)}
+                  onClick={() => onDelete(item.todoId)}
                   className="h-12 min-w-24 cursor-pointer rounded-full bg-[#ff3b30] px-6 font-bold text-white transition-colors hover:bg-[#e5322a] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#ff3b30]"
                 >
                   삭제
@@ -588,12 +561,14 @@ function TodoComposer({
 
 export function TodoListPage({
   initialDate,
+  initialItems,
   view,
 }: {
   initialDate: string;
+  initialItems: TodoItem[];
   view: "today" | "history";
 }) {
-  const [items, setItems] = useState(() => createInitialItems(initialDate));
+  const [items, setItems] = useState(initialItems);
   const [composerOpen, setComposerOpen] = useState(false);
   const [editingItem, setEditingItem] = useState<TodoItem | null>(null);
   const showAllDates = view === "history";
@@ -629,42 +604,37 @@ export function TodoListPage({
     setEditingItem(null);
   };
 
-  const toggleTodo = (id: string) => {
-    setItems((current) =>
-      current.map((item) =>
-        item.id === id ? { ...item, completed: !item.completed } : item,
-      ),
-    );
+  const toggleTodo = async (todoId: number) => {
+    const currentItem = items.find((item) => item.todoId === todoId);
+    if (!currentItem) return;
+    const updated = await updateTodoCompletion(todoId, !currentItem.completed);
+    setItems((current) => current.map((item) => (item.todoId === todoId ? updated : item)));
   };
 
-  const saveTodo = (
-    draft: Pick<TodoItem, "title" | "description" | "date" | "dueDate">,
-  ) => {
+  const saveTodo = async (draft: TodoDraft) => {
     if (editingItem) {
+      const updated = await updateTodo(editingItem.todoId, draft);
       setItems((current) =>
-        current.map((item) => (item.id === editingItem.id ? { ...item, ...draft } : item)),
+        current.map((item) => (item.todoId === editingItem.todoId ? updated : item)),
       );
     } else {
-      setItems((current) => [
-        ...current,
-        {
-          ...draft,
-          completed: false,
-          id: `todo-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
-        },
-      ]);
+      const created = await createTodo(draft);
+      setItems((current) => [...current, created]);
     }
     closeComposer();
   };
 
-  const deleteTodo = (id: string) => {
-    setItems((current) => current.filter((item) => item.id !== id));
+  const removeTodo = async (todoId: number) => {
+    await deleteTodo(todoId);
+    setItems((current) => current.filter((item) => item.todoId !== todoId));
     closeComposer();
   };
 
   const handleDragEnd = ({ active, over }: DragEndEvent) => {
     if (!over || active.id === over.id) return;
-    setItems((current) => moveTodoItem(current, active.id, over.id));
+    const nextItems = moveTodoItem(items, active.id, over.id);
+    setItems(nextItems);
+    void updateTodoOrder(nextItems).catch(() => setItems(items));
   };
 
   return (
@@ -705,14 +675,14 @@ export function TodoListPage({
                   </div>
                   <SortableContext
                     id={`date-${date}`}
-                    items={sectionItems.map((item) => item.id)}
+                    items={sectionItems.map((item) => item.todoId)}
                     strategy={verticalListSortingStrategy}
                   >
                     <ul>
                       {sectionItems.map((item) => (
                         <TodoRow
                           item={item}
-                          key={item.id}
+                          key={item.todoId}
                           onEdit={openEditComposer}
                           onToggle={toggleTodo}
                         />
@@ -742,14 +712,14 @@ export function TodoListPage({
             {todayItems.length ? (
               <SortableContext
                 id={`date-${initialDate}`}
-                items={todayItems.map((item) => item.id)}
+                items={todayItems.map((item) => item.todoId)}
                 strategy={verticalListSortingStrategy}
               >
                 <ul className="mt-3">
                   {todayItems.map((item) => (
                     <TodoRow
                       item={item}
-                      key={item.id}
+                      key={item.todoId}
                       onEdit={openEditComposer}
                       onToggle={toggleTodo}
                     />
@@ -759,7 +729,6 @@ export function TodoListPage({
               </SortableContext>
             ) : (
               <div className="mt-3">
-                <p className="py-10 text-center text-[#8e8e93]">오늘 등록된 할 일이 없습니다.</p>
                 <ul>
                   <TodoAddRow onClick={openNewComposer} />
                 </ul>
@@ -774,7 +743,7 @@ export function TodoListPage({
           initialDate={initialDate}
           item={editingItem}
           onClose={closeComposer}
-          onDelete={deleteTodo}
+          onDelete={removeTodo}
           onSave={saveTodo}
         />
       ) : null}

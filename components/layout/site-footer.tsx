@@ -1,5 +1,7 @@
 import Link from "next/link";
 
+import { getBusinessTodayKey } from "@/lib/business-time";
+
 type FooterLink = {
   label: string;
   href: string;
@@ -115,7 +117,7 @@ export function SiteFooter() {
               </Link>
             </div>
             <p className="m-0 text-xs text-[rgba(3,24,50,0.36)]">
-              © {new Date().getFullYear()} 쉬었음.com. All rights reserved.
+              © {getBusinessTodayKey().slice(0, 4)} 쉬었음.com. All rights reserved.
             </p>
           </div>
         </div>

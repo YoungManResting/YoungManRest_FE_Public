@@ -1,7 +1,9 @@
 import { TodoListPage } from "@/components/todolist/todo-list-page";
+import { getBusinessTodayKey } from "@/lib/business-time";
+import { getSessionTodos } from "@/lib/session";
 
-import { getKoreanTodayKey } from "./_lib/date";
-
-export default function TodoListRoute() {
-  return <TodoListPage initialDate={getKoreanTodayKey()} view="today" />;
+export default async function TodoListRoute() {
+  const initialDate = getBusinessTodayKey();
+  const { todos } = await getSessionTodos(initialDate);
+  return <TodoListPage initialDate={initialDate} initialItems={todos} view="today" />;
 }
