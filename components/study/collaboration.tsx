@@ -7,7 +7,7 @@ import * as Y from "yjs";
 import {
   createCollaborationTicket,
   createSourceCodeCollaborationTicket,
-} from "@/lib/api";
+} from "@/lib/study/api";
 
 import { ScheduleView } from "./schedule-view";
 

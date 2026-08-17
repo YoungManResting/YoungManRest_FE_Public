@@ -4,15 +4,14 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import dynamic from "next/dynamic";
 import { File } from "lucide-react";
 
-import { GithubIcon } from "@/components/icons";
-import { FileKindIcon } from "@/components/file-icon";
+import { GithubIcon } from "@/components/ui/icons";
+import { FileKindIcon } from "@/components/ui/file-icon";
+import { ApiError } from "@/lib/api-client";
 import {
-  ApiError,
   executeStudyCode,
   syncStudySourceCodes,
-  type CodeExecutionResult,
   updateStudySourceCodeLanguage,
-} from "@/lib/api";
+} from "@/lib/study/api";
 
 import { BottomPanel } from "./bottom-panel";
 import {
@@ -22,17 +21,18 @@ import {
   sourceProblems,
   sourceTemplate,
   type CodeLanguage,
-} from "./data";
+} from "@/lib/study/workspace";
 import { GitSyncModal, type GitSyncMode } from "./git-sync-modal";
 import { Explorer } from "./sidebar";
 import { CollaborativeSchedule } from "./collaboration";
 import { StudyShell } from "./study-shell";
-import type { CurrentUser } from "@/lib/api";
+import type { CurrentUser } from "@/lib/auth/api";
 import type {
+  CodeExecutionResult,
   StudyGroupDocument,
   StudyGroupMember,
   StudySourceCode,
-} from "@/lib/study-group-api";
+} from "@/lib/study/types";
 
 function EditorLoading() {
   return <div className="min-h-0 min-w-0 flex-1 bg-code-bg" />;

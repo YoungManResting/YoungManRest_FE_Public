@@ -10,8 +10,8 @@ import { indentUnit } from "@codemirror/language";
 import { EditorView, keymap } from "@codemirror/view";
 import CodeMirror from "@uiw/react-codemirror";
 
-import type { Language } from "./data";
-import { studyEditorExtensions } from "./editor-theme";
+import type { Language } from "@/lib/study/workspace";
+import { studyEditorExtensions } from "@/lib/study/editor-theme";
 import {
   ConnectionStatus,
   type CollaborationUser,

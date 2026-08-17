@@ -2,7 +2,7 @@
 
 import type { ReactNode } from "react";
 
-import type { CodeExecutionResult } from "@/lib/api";
+import type { CodeExecutionResult } from "@/lib/study/types";
 
 function PanelSection({
   heading,

@@ -3,9 +3,9 @@ import Link from "next/link";
 import {
   getReceivedStudyGroupInvitations,
   getStudyGroups,
-} from "@/lib/study-group-api";
+} from "@/lib/study/server-api";
 
-import { studyGroupHref } from "./data";
+import { studyGroupHref } from "@/lib/study/workspace";
 import { CreateStudyGroupTrigger } from "./create-study-group-trigger";
 import { ReceivedStudyInvitations } from "./received-study-invitations";
 import { StudyProgressIcon } from "./progress-ring";

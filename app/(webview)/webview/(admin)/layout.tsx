@@ -1,4 +1,9 @@
 import { AdminLayout } from "@/components/admin/admin-layout";
+import type { AdminNavItem } from "@/components/admin/admin-nav";
+
+const WEBVIEW_ADMIN_NAVIGATION: AdminNavItem[] = [
+  { label: "수익", href: "/webview/admin" },
+];
 
 export default function WebviewAdminLayout({
   children,
@@ -9,7 +14,7 @@ export default function WebviewAdminLayout({
     <AdminLayout
       header={null}
       homeHref="/webview"
-      adminHref="/webview/admin"
+      navigationItems={WEBVIEW_ADMIN_NAVIGATION}
     >
       {children}
     </AdminLayout>

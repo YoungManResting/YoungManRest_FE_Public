@@ -1,4 +1,4 @@
-import { WebviewCommunityPostPage } from "@/components/community/webview-community-post-page";
+import { CommunityPost } from "@/components/community/webview/community-post";
 
 const CATEGORY_LABELS: Record<string, string> = {
   article: "IT이슈",
@@ -17,7 +17,7 @@ export default async function WebviewCommunityPostRoute({
   const title = decodeURIComponent(slug).replaceAll("-", " ");
 
   return (
-    <WebviewCommunityPostPage
+    <CommunityPost
       categoryLabel={categoryLabel}
       categoryPath={categoryPath}
       title={title}

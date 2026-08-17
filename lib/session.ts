@@ -1,7 +1,7 @@
 import { cookies } from "next/headers";
 
-import type { CurrentUser } from "@/lib/api";
-import type { TodoListResponse } from "@/lib/todo-types";
+import type { CurrentUser } from "@/lib/auth/api";
+import type { TodoListResponse } from "@/lib/todo-list/types";
 
 const API_BASE_URL = process.env.API_BASE_URL ?? "http://127.0.0.1:8080";
 

@@ -5,6 +5,7 @@ import { getBusinessTodayKey } from "@/lib/business-time";
 type FooterLink = {
   label: string;
   href: string;
+  external?: boolean;
 };
 
 type FooterSection = {
@@ -41,7 +42,11 @@ const SECTIONS: FooterSection[] = [
   {
     title: "정보",
     links: [
-      { label: "App Store", href: "/" },
+      {
+        label: "App Store",
+        href: "https://apps.apple.com/kr/app/id6799632631",
+        external: true,
+      },
       { label: "Google Play", href: "/" },
       { label: "사이트맵", href: "/sitemap.xml" },
     ],
@@ -73,6 +78,8 @@ export function SiteFooter() {
                   <li key={link.label}>
                     <Link
                       href={link.href}
+                      target={link.external ? "_blank" : undefined}
+                      rel={link.external ? "noopener noreferrer" : undefined}
                       className="text-[13px] text-[rgba(3,24,50,0.46)] no-underline transition-colors hover:text-[rgba(0,12,30,0.7)] max-[480px]:flex max-[480px]:min-h-8 max-[480px]:items-center"
                     >
                       {link.label}

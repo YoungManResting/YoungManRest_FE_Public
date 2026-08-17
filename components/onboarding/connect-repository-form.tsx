@@ -2,7 +2,7 @@
 
 import { useState, type FormEvent } from "react";
 
-import { startOnboarding } from "@/lib/api";
+import { startOnboarding } from "@/lib/auth/api";
 
 type ConnectRepositoryFormProps = {
   errorMessage?: string;

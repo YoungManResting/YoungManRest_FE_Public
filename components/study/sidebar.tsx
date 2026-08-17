@@ -4,18 +4,18 @@ import { useState, type FormEvent } from "react";
 import { Check, File, Pencil, Settings, X } from "lucide-react";
 import { useRouter } from "next/navigation";
 
-import { ChevronIcon } from "@/components/icons";
-import { FileKindIcon } from "@/components/file-icon";
+import { ChevronIcon } from "@/components/ui/icons";
+import { FileKindIcon } from "@/components/ui/file-icon";
 import { Modal } from "@/components/ui/modal";
 import {
   deleteStudyGroup,
   leaveStudyGroup,
   transferStudyGroupOwnership,
   updateStudyGroupName,
-} from "@/lib/api";
-import type { StudyGroupMember } from "@/lib/study-group-api";
+} from "@/lib/study/api";
+import type { StudyGroupMember } from "@/lib/study/types";
 
-import { isProblemSource, type TreeNode, type WorkspaceFile } from "./data";
+import { isProblemSource, type TreeNode, type WorkspaceFile } from "@/lib/study/workspace";
 import { InviteMembersModal } from "./invite-members-modal";
 import { StudyProgressIcon } from "./progress-ring";
 import { StudySidebar } from "./study-shell";
