@@ -2,12 +2,11 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 
 import { FormRunner } from "@/components/form/form-runner";
+import {
+  FORM_SUBTITLE_CLASS_NAME,
+  FORM_TITLE_CLASS_NAME,
+} from "@/lib/form/field-styles";
 import { getMockForm } from "@/lib/form/mock-forms";
-
-const TITLE_CLASS_NAME =
-  "m-0 text-[34px] font-semibold leading-[1.22] tracking-[-0.015em] text-[#0d0d0d] max-[480px]:text-[27px]";
-const SUBTITLE_CLASS_NAME =
-  "mt-5 text-[15px] leading-[1.65] text-[rgba(13,13,13,0.62)]";
 
 type FormPageProps = {
   params: Promise<{ slug: string }>;
@@ -40,13 +39,10 @@ export default async function FormPage({ params }: FormPageProps) {
   return (
     <article>
       <header>
-        <h1 className={TITLE_CLASS_NAME}>{definition.title}</h1>
-        <p className={SUBTITLE_CLASS_NAME}>{definition.subtitle}</p>
+        <h1 className={FORM_TITLE_CLASS_NAME}>{definition.title}</h1>
+        <p className={FORM_SUBTITLE_CLASS_NAME}>{definition.subtitle}</p>
       </header>
-      <FormRunner
-        fields={definition.fields}
-        submitLabel={definition.submitLabel}
-      />
+      <FormRunner fields={definition.fields} />
     </article>
   );
 }

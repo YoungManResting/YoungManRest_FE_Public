@@ -7,7 +7,6 @@ const MOCK_FORMS: FormDefinition[] = [
     title: "쉬었음 프리미엄을 가장 먼저 사용해 보세요",
     subtitle:
       "프리미엄 좌석이 곧 쉬었음.com에 열립니다. 2026년 9월 30일 이전에 신청한 스터디 그룹은 정식 출시 후 30일 동안 프리미엄 기능을 무료로 사용할 수 있습니다. 아래 간단한 양식을 작성해 주시면 준비가 되는 대로 알려드리겠습니다. 기존 스터디 그룹과 새로 만들 그룹 모두 신청할 수 있습니다.",
-    submitLabel: "확인",
     fields: [
       {
         key: "name",
@@ -51,9 +50,4 @@ const MOCK_FORMS: FormDefinition[] = [
 /** 슬러그로 폼 정의를 찾는다. 없으면 `null`. */
 export function getMockForm(slug: string): FormDefinition | null {
   return MOCK_FORMS.find((form) => form.slug === slug) ?? null;
-}
-
-/** 관리자 화면에서 목록으로 보여줄 폼 전체. */
-export function listMockForms(): FormDefinition[] {
-  return MOCK_FORMS;
 }

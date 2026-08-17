@@ -17,7 +17,8 @@ export type FormTextField = {
 
 /**
  * 폼 한 개의 정의.
- * `title`·`subtitle`·`submitLabel`은 각각의 컬럼, `fields`는 JSON 컬럼에 대응한다.
+ * `title`·`subtitle`은 각각의 컬럼, `fields`는 JSON 컬럼에 대응한다.
+ * 확인 버튼은 모든 폼에서 동일하므로 정의에 담지 않는다.
  */
 export type FormDefinition = {
   /** `/form/{slug}` 경로에 사용되는 식별자. */
@@ -26,7 +27,5 @@ export type FormDefinition = {
   title: string;
   /** 부제목 (고정 영역). */
   subtitle: string;
-  /** 확인 버튼에 표시할 텍스트. */
-  submitLabel: string;
   fields: FormTextField[];
 };
