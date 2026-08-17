@@ -5,7 +5,7 @@ import {
   CalendarIcon,
   CheckIcon,
   UsersIcon,
-} from "@/components/icons";
+} from "@/components/ui/icons";
 
 const STUDY_FEATURES = ["스터디 만들기", "멤버 초대", "일정과 문제 관리"];
 

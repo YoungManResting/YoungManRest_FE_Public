@@ -3,8 +3,8 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 
-import { respondToStudyGroupInvitation } from "@/lib/api";
-import type { StudyGroupInvitation } from "@/lib/study-group-api";
+import { respondToStudyGroupInvitation } from "@/lib/study/api";
+import type { StudyGroupInvitation } from "@/lib/study/types";
 
 export function ReceivedStudyInvitations({
   invitations,

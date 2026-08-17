@@ -27,7 +27,7 @@ import {
   type ProblemField,
   type ProblemRow,
   type ScheduleWeek,
-} from "./schedule";
+} from "@/lib/study/schedule";
 
 const CELL =
   "w-full bg-transparent px-2.5 py-[7px] text-[13px] leading-5 text-code-fg outline-none focus:outline-none focus-visible:outline-none placeholder:text-code-line";

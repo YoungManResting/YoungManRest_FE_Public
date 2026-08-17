@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import { ArrowRight } from "lucide-react";
 
-import { completeMobileLogin, completeRegistration } from "@/lib/api";
+import { completeMobileLogin, completeRegistration } from "@/lib/auth/api";
 
 const MAX_LENGTH = 16;
 

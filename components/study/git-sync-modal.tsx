@@ -5,7 +5,7 @@ import { ArrowRight, Check } from "lucide-react";
 
 import { Modal } from "@/components/ui/modal";
 
-import { diffLines, type DiffRow } from "./line-diff";
+import { diffLines, type DiffRow } from "@/lib/study/line-diff";
 
 export type GitSyncMode = "push" | "pull";
 

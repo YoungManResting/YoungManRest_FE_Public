@@ -1,4 +1,4 @@
-import { TodoListPage } from "@/components/todolist/todo-list-page";
+import { TodoListPage } from "@/components/todo-list/todo-list-page";
 import { getBusinessTodayKey } from "@/lib/business-time";
 import { getSessionTodos } from "@/lib/session";
 

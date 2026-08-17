@@ -1,4 +1,4 @@
-import { GithubIcon } from "@/components/icons";
+import { GithubIcon } from "@/components/ui/icons";
 
 function GoogleIcon() {
   return (

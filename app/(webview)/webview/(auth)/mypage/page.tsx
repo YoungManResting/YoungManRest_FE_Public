@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 
-import { AccountPanel } from "@/components/mypage/account-panel";
+import { AccountPanel } from "@/components/my-page/account-panel";
 import { getSessionUser } from "@/lib/session";
 
 export const metadata: Metadata = {

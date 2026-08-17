@@ -4,7 +4,7 @@ import { useId, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 
 import { Modal } from "@/components/ui/modal";
-import { createStudyGroup } from "@/lib/api";
+import { createStudyGroup } from "@/lib/study/api";
 
 export function CreateStudyGroupTrigger({
   className,

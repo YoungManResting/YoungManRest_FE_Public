@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import {
   defaultValueCtx,
   Editor,
+  EditorStatus,
   editorViewOptionsCtx,
   rootCtx,
 } from "@milkdown/kit/core";
@@ -12,10 +13,10 @@ import { listener, listenerCtx } from "@milkdown/kit/plugin/listener";
 import { trailing } from "@milkdown/kit/plugin/trailing";
 import { commonmark } from "@milkdown/kit/preset/commonmark";
 import { gfm } from "@milkdown/kit/preset/gfm";
-import { Milkdown, MilkdownProvider, useEditor, useInstance } from "@milkdown/react";
+import { Milkdown, MilkdownProvider, useEditor } from "@milkdown/react";
 import { collab, collabServiceCtx } from "@milkdown/plugin-collab";
 
-import { configureMarkdownFormat } from "./markdown-format";
+import { configureMarkdownFormat } from "@/lib/study/markdown-format";
 import {
   ConnectionStatus,
   type CollaborationRoom,
@@ -27,31 +28,6 @@ import "@milkdown/kit/prose/view/style/prosemirror.css";
 import "@milkdown/kit/prose/tables/style/tables.css";
 import "@milkdown/kit/prose/gapcursor/style/gapcursor.css";
 import "./milkdown.css";
-
-function CollaborationBinding({
-  room,
-}: {
-  room: CollaborationRoom;
-}) {
-  const [loading, getEditor] = useInstance();
-
-  useEffect(() => {
-    if (loading) return;
-    const editor = getEditor();
-    editor.action((ctx) => {
-      ctx.get(collabServiceCtx)
-        .bindDoc(room.document)
-        .setAwareness(room.provider.awareness!)
-        .connect();
-    });
-
-    return () => {
-      editor.action((ctx) => ctx.get(collabServiceCtx).disconnect());
-    };
-  }, [getEditor, loading, room]);
-
-  return null;
-}
 
 function CollaborativeMilkdownEditor({
   label,
@@ -69,8 +45,8 @@ function CollaborativeMilkdownEditor({
   }, [onChange]);
 
   useEditor(
-    (root) =>
-      Editor.make()
+    (root) => {
+      const editor = Editor.make()
         .config((ctx) => {
           ctx.set(rootCtx, root);
           configureMarkdownFormat(ctx);
@@ -87,16 +63,27 @@ function CollaborativeMilkdownEditor({
         .use(clipboard)
         .use(trailing)
         .use(listener)
-        .use(collab),
+        .use(collab);
+
+      // collabServiceCtx 는 이 에디터가 Created 상태가 된 뒤에만 존재한다.
+      // 형제 컴포넌트에서 provider 가 공유하는 인스턴스를 꺼내 쓰면 아직 collab 을
+      // 쓰지 않는 이전 에디터를 잡을 수 있으므로, 바인딩을 이 인스턴스에 직접 붙인다.
+      editor.onStatusChange((status) => {
+        if (status !== EditorStatus.Created) return;
+        const awareness = room.provider.awareness;
+        editor.action((ctx) => {
+          const service = ctx.get(collabServiceCtx).bindDoc(room.document);
+          if (awareness) service.setAwareness(awareness);
+          service.connect();
+        });
+      });
+
+      return editor;
+    },
     [label, room],
   );
 
-  return (
-    <>
-      <CollaborationBinding room={room} />
-      <Milkdown />
-    </>
-  );
+  return <Milkdown />;
 }
 
 function MarkdownSnapshot({
@@ -163,20 +150,22 @@ export function CollaborativeMarkdownEditor({
     <div className="thin-scroll relative min-h-0 min-w-0 flex-1 overflow-auto bg-code-bg">
       <ConnectionStatus status={status} />
       <div className="mx-auto w-full max-w-[880px] px-5 py-8 sm:px-12 sm:py-12">
-        <MilkdownProvider>
-          {room && synced ? (
+        {room && synced ? (
+          <MilkdownProvider key="collab">
             <CollaborativeMilkdownEditor
               label={`${fileName} 편집기`}
               room={room}
               onChange={onChange}
             />
-          ) : (
+          </MilkdownProvider>
+        ) : (
+          <MilkdownProvider key="snapshot">
             <MarkdownSnapshot
               label={`${fileName} 읽기 전용 미리보기`}
               value={initialValue}
             />
-          )}
-        </MilkdownProvider>
+          </MilkdownProvider>
+        )}
       </div>
     </div>
   );

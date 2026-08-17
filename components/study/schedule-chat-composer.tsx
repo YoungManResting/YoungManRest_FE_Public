@@ -4,10 +4,8 @@ import { useLayoutEffect, useRef, useState } from "react";
 import { ArrowUp, X } from "lucide-react";
 import Image from "next/image";
 
-import {
-  sendScheduleAgentMessage,
-  type ScheduleAgentWeek,
-} from "@/lib/api";
+import { sendScheduleAgentMessage } from "@/lib/study/api";
+import type { ScheduleAgentWeek } from "@/lib/study/types";
 
 const MIN_HEIGHT = 48;
 const MAX_HEIGHT = 144;

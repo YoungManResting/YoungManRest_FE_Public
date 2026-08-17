@@ -7,8 +7,8 @@ import { Modal } from "@/components/ui/modal";
 import {
   getSentStudyGroupInvitations,
   inviteToStudyGroup,
-  type StudyGroupInvitation,
-} from "@/lib/api";
+} from "@/lib/study/api";
+import type { StudyGroupInvitation } from "@/lib/study/types";
 
 function formatSentAt(createdAt: string) {
   return new Intl.DateTimeFormat("ko-KR", {

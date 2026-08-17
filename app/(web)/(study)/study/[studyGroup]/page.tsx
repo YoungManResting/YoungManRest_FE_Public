@@ -13,7 +13,7 @@ import {
   getStudyGroupDocuments,
   getStudyGroupMembers,
   getStudySourceCodes,
-} from "@/lib/study-group-api";
+} from "@/lib/study/server-api";
 import { getSessionUser } from "@/lib/session";
 
 async function findStudyGroup(studyGroup: string) {
