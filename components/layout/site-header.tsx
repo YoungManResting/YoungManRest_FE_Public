@@ -10,6 +10,7 @@ type MenuItem = {
 };
 
 const MENUS: MenuItem[] = [
+  { label: "투두리스트", href: "/todolist" },
   { label: "스터디", href: "/study" },
   { label: "커뮤니티", href: "/community" },
   { label: "포트폴리오", href: "/portfolio" },

@@ -1,5 +1,10 @@
-import { WebviewCommunityPage } from "@/components/community/webview-community-page";
+import { CommunityPostSections } from "@/components/community/community-post-sections";
+import { WebviewCommunityShell } from "@/components/community/webview-community-shell";
 
 export default function WebviewCommunityPageRoute() {
-  return <WebviewCommunityPage categoryLabel="전체" />;
+  return (
+    <WebviewCommunityShell>
+      <CommunityPostSections categoryLabel="전체" communityPath="/webview/community" edgeToEdge />
+    </WebviewCommunityShell>
+  );
 }

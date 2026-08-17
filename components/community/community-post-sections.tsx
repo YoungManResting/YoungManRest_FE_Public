@@ -9,38 +9,38 @@ type MockPost = {
 const POPULAR_POSTS: MockPost[] = [
   {
     title: "개발자가 번아웃 없이 오래 성장하기 위해 지키는 습관",
-    href: "/community/자유게시판/오래-성장하는-개발자의-습관",
+    href: "/community/article/오래-성장하는-개발자의-습관",
   },
   {
     title: "첫 개발자 이직에서 포트폴리오보다 중요했던 것",
-    href: "/community/IT-취업/첫-이직에서-배운-것",
+    href: "/community/article/첫-이직에서-배운-것",
   },
   {
     title: "사이드 프로젝트를 출시까지 이끈 작은 규칙들",
-    href: "/community/프로젝트/사이드-프로젝트를-완성하는-규칙",
+    href: "/community/find/사이드-프로젝트를-완성하는-규칙",
   },
 ];
 
 const ALL_POSTS: MockPost[] = [
   {
     title: "요즘 개발 공부를 꾸준히 이어가는 나만의 방법",
-    href: "/community/자유게시판/꾸준히-공부하는-방법",
+    href: "/community/article/꾸준히-공부하는-방법",
   },
   {
     title: "주니어 개발자 면접에서 자주 받았던 질문을 정리했습니다",
-    href: "/community/IT-취업/주니어-개발자-면접-질문",
+    href: "/community/article/주니어-개발자-면접-질문",
   },
   {
     title: "함께 만들 사람을 찾을 때 먼저 정해야 하는 것들",
-    href: "/community/프로젝트/팀원을-찾기-전에-정할-것",
+    href: "/community/find/팀원을-찾기-전에-정할-것",
   },
   {
     title: "알고리즘 스터디를 석 달 동안 운영하며 배운 점",
-    href: "/community/알고리즘-스터디/석-달간-운영한-후기",
+    href: "/community/article/석-달간-운영한-후기",
   },
   {
     title: "이번 주에 읽어볼 만한 개발 아티클 다섯 편",
-    href: "/community/정보/이번-주-개발-아티클",
+    href: "/community/article/이번-주-개발-아티클",
   },
 ];
 
@@ -49,18 +49,18 @@ function PostItem({ post }: { post: MockPost }) {
     <li>
       <Link
         href={post.href}
-        className="group grid min-h-40 grid-cols-[minmax(0,1fr)_112px] items-center gap-6 border-b border-[#e5e8eb] py-7 no-underline sm:grid-cols-[minmax(0,1fr)_148px] sm:gap-10"
+        className="group grid min-h-40 grid-cols-[minmax(0,1fr)_130px] items-center gap-6 py-7 no-underline sm:gap-10"
       >
-        <h3 className="text-[clamp(1.2rem,2.4vw,1.65rem)] font-semibold leading-[1.4] tracking-[-0.025em] text-[#191f28] transition-colors group-hover:text-[#3182f6]">
+        <h3 className="text-[20px] font-semibold leading-[1.4] tracking-[-0.025em] text-[#191f28] transition-colors group-hover:text-[#3182f6]">
           {post.title}
         </h3>
         <Image
-          src="/images/brand/rested-header-logo.svg"
+          src="/images/brand/rested-social-card.png"
           alt=""
           aria-hidden="true"
-          width={148}
-          height={112}
-          className="ml-auto size-28 object-contain sm:h-28 sm:w-[148px]"
+          width={130}
+          height={90}
+          className="h-[90px] w-[130px] shrink-0 rounded-xl bg-[#f2f4f6] object-contain p-5"
         />
       </Link>
     </li>
@@ -71,10 +71,13 @@ export function CommunityPostSections({
   categoryLabel,
   categoryPath,
   communityPath = "/community",
+  edgeToEdge = false,
 }: {
   categoryLabel: string;
   categoryPath?: string;
   communityPath?: string;
+  /** 부모 컨테이너가 이미 좌우 여백을 제공하는 모바일 웹뷰에서 사용한다. */
+  edgeToEdge?: boolean;
 }) {
   const popularPosts = POPULAR_POSTS.map((post) => ({
     ...post,
@@ -109,11 +112,14 @@ export function CommunityPostSections({
       }));
 
   return (
-    <div className="w-full px-6 pb-28 sm:px-[max(2.5rem,calc((100%-1000px)/2+2.5rem))]">
-      <section aria-labelledby="popular-posts-heading" className="pt-16">
+    <div className="w-full pb-28">
+      <section
+        aria-labelledby="popular-posts-heading"
+        className={edgeToEdge ? "" : "pt-16"}
+      >
         <h2
           id="popular-posts-heading"
-          className="text-[clamp(1.75rem,3.2vw,2.25rem)] font-bold tracking-[-0.03em] text-[#191f28]"
+          className="text-[32px] font-bold tracking-[-0.03em] text-[#191f28]"
         >
           인기 게시글
         </h2>
@@ -127,7 +133,7 @@ export function CommunityPostSections({
       <section aria-labelledby="category-posts-heading" className="pt-24">
         <h2
           id="category-posts-heading"
-          className="text-[clamp(1.75rem,3.2vw,2.25rem)] font-bold tracking-[-0.03em] text-[#191f28]"
+          className="text-[32px] font-bold tracking-[-0.03em] text-[#191f28]"
         >
           {categoryLabel} 게시글
         </h2>

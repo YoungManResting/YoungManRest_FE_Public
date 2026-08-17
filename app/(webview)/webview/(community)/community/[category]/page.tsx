@@ -1,11 +1,9 @@
-import { WebviewCommunityPage } from "@/components/community/webview-community-page";
+import { CommunityPostSections } from "@/components/community/community-post-sections";
+import { WebviewCommunityShell } from "@/components/community/webview-community-shell";
 
 const CATEGORY_LABELS: Record<string, string> = {
-  "자유게시판": "자유게시판",
-  "IT-취업": "IT 취업",
-  "프로젝트": "프로젝트",
-  "알고리즘-스터디": "알고리즘 스터디",
-  "정보": "정보",
+  article: "IT이슈",
+  find: "팀 찾기",
 };
 
 export default async function WebviewCommunityCategoryPage({
@@ -19,9 +17,13 @@ export default async function WebviewCommunityCategoryPage({
     CATEGORY_LABELS[categoryPath] ?? categoryPath.replaceAll("-", " ");
 
   return (
-    <WebviewCommunityPage
-      categoryLabel={categoryLabel}
-      categoryPath={categoryPath}
-    />
+    <WebviewCommunityShell>
+      <CommunityPostSections
+        categoryLabel={categoryLabel}
+        categoryPath={categoryPath}
+        communityPath="/webview/community"
+        edgeToEdge
+      />
+    </WebviewCommunityShell>
   );
 }

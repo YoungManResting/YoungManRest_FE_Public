@@ -1,6 +1,7 @@
 import { cookies } from "next/headers";
 
 import type { CurrentUser } from "@/lib/api";
+import type { TodoListResponse } from "@/lib/todo-types";
 
 const API_BASE_URL = process.env.API_BASE_URL ?? "http://127.0.0.1:8080";
 
@@ -18,5 +19,20 @@ export async function getSessionUser(): Promise<CurrentUser | null> {
     return (await response.json()) as CurrentUser;
   } catch {
     return null;
+  }
+}
+
+export async function getSessionTodos(date?: string): Promise<TodoListResponse> {
+  const cookie = (await cookies()).toString();
+  const query = date ? `?date=${encodeURIComponent(date)}` : "";
+
+  try {
+    const response = await fetch(`${API_BASE_URL}/api/todos${query}`, {
+      headers: cookie ? { cookie } : undefined,
+    });
+    if (!response.ok) return { todos: [] };
+    return (await response.json()) as TodoListResponse;
+  } catch {
+    return { todos: [] };
   }
 }

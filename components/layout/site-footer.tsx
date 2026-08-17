@@ -1,5 +1,7 @@
 import Link from "next/link";
 
+import { getBusinessTodayKey } from "@/lib/business-time";
+
 type FooterLink = {
   label: string;
   href: string;
@@ -15,6 +17,7 @@ const SECTIONS: FooterSection[] = [
     title: "서비스",
     links: [
       { label: "스터디", href: "/study" },
+      { label: "투두리스트", href: "/todolist" },
       { label: "커뮤니티", href: "/community" },
       { label: "포트폴리오", href: "/portfolio" },
     ],
@@ -52,7 +55,7 @@ export function SiteFooter() {
       aria-label="사이트 푸터"
       className="shrink-0 overflow-x-hidden bg-white px-6 pb-8 pt-10 text-[13px] leading-[1.7] text-[rgba(0,12,30,0.8)] [overflow-x:clip] max-[480px]:px-5 max-[480px]:pb-6 max-[480px]:pt-8"
     >
-      <div className="mx-auto flex w-full max-w-[900px] min-w-0 flex-col gap-7">
+      <div className="mx-auto flex w-full max-w-[900px] min-w-0 flex-col gap-7 text-left">
         <nav
           aria-label="사이트 주요 정보"
           className="grid grid-cols-4 gap-6 max-[800px]:grid-cols-2 max-[800px]:gap-x-6 max-[800px]:gap-y-7 max-[480px]:gap-x-4 max-[480px]:gap-y-6"
@@ -60,9 +63,9 @@ export function SiteFooter() {
           {SECTIONS.map((section) => (
             <section
               key={section.title}
-              className="flex flex-col gap-3"
+              className="flex flex-col items-start gap-3"
             >
-              <h2 className="m-0 text-[13px] font-bold leading-none text-[rgba(0,12,30,0.8)]">
+              <h2 className="m-0 text-[15px] font-bold leading-none text-[rgba(0,12,30,0.8)]">
                 {section.title}
               </h2>
               <ul className="m-0 flex list-none flex-col gap-2 p-0">
@@ -81,41 +84,42 @@ export function SiteFooter() {
           ))}
         </nav>
 
-        <div className="flex flex-col gap-1 pt-5">
-          <p className="m-0 text-[13px] font-bold text-[rgba(0,12,30,0.6)]">
-            쉬었음.com
-          </p>
-          <p className="m-0 text-xs leading-[1.6] text-[rgba(3,24,50,0.36)]">
-            개발자 취준생을 위한 알고리즘·코딩테스트 스터디 스페이스
-          </p>
-          <p className="m-0 text-xs leading-[1.6] text-[rgba(3,24,50,0.36)]">
-            호스팅 서비스 제공자:
-          </p>
-          <ul className="m-0 list-disc pl-4 text-xs leading-[1.6] text-[rgba(3,24,50,0.36)]">
-            <li>Amazon Web Services</li>
-            <li>Oracle Cloud Infrastructure</li>
-            <li>Cloudflare</li>
-          </ul>
-        </div>
-
-        <div className="flex flex-wrap items-center justify-between gap-4 max-[480px]:flex-col max-[480px]:items-start max-[480px]:gap-2">
-          <div className="flex items-center gap-4">
-            <Link
-              href="/terms"
-              className="text-xs text-[rgba(3,24,50,0.46)] no-underline transition-colors hover:text-[rgba(0,12,30,0.7)]"
-            >
-              서비스 이용약관
-            </Link>
-            <Link
-              href="/privacy"
-              className="text-xs text-[rgba(0,12,30,0.8)] no-underline transition-colors hover:text-[rgba(0,12,30,0.7)]"
-            >
-              <strong>개인정보처리방침</strong>
-            </Link>
+        <div className="flex items-end justify-between gap-8 pt-6 text-left max-[640px]:flex-col max-[640px]:items-start">
+          <div className="flex flex-col items-start gap-1">
+            <p className="m-0 text-[13px] font-bold text-[rgba(0,12,30,0.6)]">
+              쉬었음.com
+            </p>
+            <p className="m-0 text-xs leading-[1.6] text-[rgba(3,24,50,0.36)]">
+              개발자 취준생을 위한 알고리즘·코딩테스트 스터디 스페이스
+            </p>
+            <p className="m-0 text-xs leading-[1.6] text-[rgba(3,24,50,0.36)]">
+              호스팅 서비스 제공자:
+            </p>
+            <ul className="m-0 list-disc pl-4 text-xs leading-[1.6] text-[rgba(3,24,50,0.36)]">
+              <li>Amazon Web Services</li>
+              <li>Oracle Cloud Infrastructure</li>
+              <li>Cloudflare</li>
+            </ul>
           </div>
-          <p className="m-0 text-xs text-[rgba(3,24,50,0.36)]">
-            © {new Date().getFullYear()} 쉬었음.com. All rights reserved.
-          </p>
+          <div className="flex flex-col items-start gap-3">
+            <div className="flex items-center gap-4">
+              <Link
+                href="/terms"
+                className="text-xs text-[rgba(3,24,50,0.46)] no-underline transition-colors hover:text-[rgba(0,12,30,0.7)]"
+              >
+                서비스 이용약관
+              </Link>
+              <Link
+                href="/privacy"
+                className="text-xs text-[rgba(0,12,30,0.8)] no-underline transition-colors hover:text-[rgba(0,12,30,0.7)]"
+              >
+                <strong>개인정보처리방침</strong>
+              </Link>
+            </div>
+            <p className="m-0 text-xs text-[rgba(3,24,50,0.36)]">
+              © {getBusinessTodayKey().slice(0, 4)} 쉬었음.com. All rights reserved.
+            </p>
+          </div>
         </div>
       </div>
     </footer>

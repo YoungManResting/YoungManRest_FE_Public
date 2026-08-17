@@ -1,46 +1,55 @@
 "use client";
 
 import Image from "next/image";
-import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useState } from "react";
+
+import { CommunityHeroCarouselControl } from "@/components/community/community-hero-carousel-control";
 
 const HERO_POSTS = [
   {
-    title: "좋은 개발자는\n어떻게 오래 성장할까?",
-    href: "/community/자유게시판",
+    title: "좋은 개발자는 어떻게 오래 성장할까?",
+    href: "/community/article",
   },
   {
-    title: "첫 이직을 준비하며\n알게 된 것들",
-    href: "/community/IT-취업",
+    title: "첫 이직을 준비하며 알게 된 것들",
+    href: "/community/article",
   },
   {
-    title: "사이드 프로젝트를\n끝까지 완성하는 방법",
-    href: "/community/프로젝트",
+    title: "사이드 프로젝트를 끝까지 완성하는 방법",
+    href: "/community/find",
   },
   {
-    title: "매일 한 문제로 만든\n꾸준한 알고리즘 습관",
-    href: "/community/알고리즘-스터디",
+    title: "매일 한 문제로 만든 꾸준한 알고리즘 습관",
+    href: "/community/article",
   },
   {
-    title: "이번 주에 놓치면 아쉬운\n개발 이야기 모음",
-    href: "/community/정보",
+    title: "이번 주에 놓치면 아쉬운 개발 이야기 모음",
+    href: "/community/article",
   },
 ];
 
 export function CommunityHero({
   communityPath = "/community",
+  edgeToEdge = false,
 }: {
   communityPath?: string;
+  /** 부모 컨테이너가 이미 좌우 여백을 제공하는 모바일 웹뷰에서 사용한다. */
+  edgeToEdge?: boolean;
 }) {
+  const router = useRouter();
   const [activeIndex, setActiveIndex] = useState(0);
+
+  const postHref = (href: string) =>
+    `${communityPath}${href.replace("/community", "")}`;
 
   return (
     <section
       aria-roledescription="carousel"
       aria-label="커뮤니티 추천 게시글"
-      className="relative h-[500px] w-full overflow-hidden"
+      className={`relative w-full overflow-hidden ${edgeToEdge ? "pb-5" : ""}`}
     >
-      <div className="relative mx-auto h-full w-full max-w-[1000px] px-6 pb-16 sm:px-10">
+      <div className="relative w-full">
         {HERO_POSTS.map((post, index) => {
           const isActive = index === activeIndex;
 
@@ -48,62 +57,60 @@ export function CommunityHero({
             <article
               key={post.title}
               aria-hidden={!isActive}
-              className={`absolute inset-0 grid grid-cols-[minmax(0,1fr)_minmax(180px,0.72fr)] items-center gap-8 transition-all duration-500 ease-out max-sm:grid-cols-[minmax(0,1fr)_140px] max-sm:gap-3 ${
-                isActive
-                  ? "pointer-events-auto translate-y-0 opacity-100"
-                  : "pointer-events-none translate-y-2 opacity-0"
+              role="link"
+              tabIndex={isActive ? 0 : -1}
+              onClick={() => router.push(postHref(post.href))}
+              onKeyDown={(event) => {
+                if (event.key === "Enter" || event.key === " ") {
+                  event.preventDefault();
+                  router.push(postHref(post.href));
+                }
+              }}
+              className={`cursor-pointer grid grid-cols-[minmax(0,1fr)_minmax(180px,0.72fr)] items-start gap-8 max-sm:grid-cols-1 max-sm:gap-5 ${
+                isActive ? "rise" : "hidden"
               }`}
             >
-              <div className="min-w-0">
-                <h1 className="whitespace-pre-line text-[clamp(2rem,4.8vw,3.5rem)] font-bold leading-[1.2] tracking-[-0.035em] text-[#191f28]">
+              <div className="min-w-0 max-sm:order-2">
+                <h1 className="whitespace-pre-line text-[36px] font-bold leading-[1.2] tracking-[-0.035em] text-[#191f28]">
                   {post.title}
                 </h1>
-                <Link
-                  href={`${communityPath}${post.href.replace("/community", "")}`}
-                  tabIndex={isActive ? undefined : -1}
-                  className="mt-8 inline-flex items-center rounded-lg bg-[#3182f6] px-4 py-2.5 text-base font-semibold text-white no-underline transition-colors hover:bg-[#1b64da]"
-                >
-                  더보기
-                </Link>
               </div>
 
-              <div className="flex items-center justify-center">
-                <Image
-                  src="/images/brand/rested-header-logo.svg"
-                  alt="쉬었음.com"
-                  width={280}
-                  height={280}
-                  priority={index === 0}
-                  className="h-auto w-full max-w-[280px]"
-                />
+              <div className="flex items-center justify-end max-sm:order-1 max-sm:block">
+                <div className="relative max-sm:hidden">
+                  <Image
+                    src="/images/brand/rested-social-card.png"
+                    alt="쉬었음.com"
+                    width={280}
+                    height={280}
+                    priority={index === 0}
+                    className="h-auto w-full max-w-[280px] overflow-hidden rounded-xl"
+                  />
+                  <CommunityHeroCarouselControl
+                    currentIndex={activeIndex}
+                    total={HERO_POSTS.length}
+                    onSelect={setActiveIndex}
+                  />
+                </div>
+                <div className="relative hidden max-sm:flex max-sm:aspect-7/4 max-sm:items-center max-sm:justify-center max-sm:overflow-hidden max-sm:rounded-xl max-sm:bg-linear-to-br max-sm:from-[#eaf3ff] max-sm:via-[#f5f9ff] max-sm:to-[#e7f8f4]">
+                  <Image
+                    src="/images/brand/rested-social-card.png"
+                    alt="쉬었음.com"
+                    width={240}
+                    height={96}
+                    priority={index === 0}
+                    className="h-auto w-[min(240px,55%)]"
+                  />
+                  <CommunityHeroCarouselControl
+                    currentIndex={activeIndex}
+                    total={HERO_POSTS.length}
+                    onSelect={setActiveIndex}
+                  />
+                </div>
               </div>
             </article>
           );
         })}
-        <div
-          role="group"
-          aria-label="추천 게시글 선택"
-          className="absolute bottom-9 left-1/2 flex -translate-x-1/2 items-center gap-2.5"
-        >
-          {HERO_POSTS.map((post, index) => {
-            const isActive = index === activeIndex;
-
-            return (
-              <button
-                key={post.title}
-                type="button"
-                aria-label={`${index + 1}번째 게시글 보기`}
-                aria-current={isActive ? "true" : undefined}
-                onClick={() => setActiveIndex(index)}
-                className={`h-2 cursor-pointer rounded-full border-0 p-0 transition-[width,background-color] duration-300 ${
-                  isActive
-                    ? "w-6 bg-[#3182f6]"
-                    : "w-2 bg-[#d1d6db] hover:bg-[#8b95a1]"
-                }`}
-              />
-            );
-          })}
-        </div>
       </div>
     </section>
   );
