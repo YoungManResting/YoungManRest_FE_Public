@@ -6,7 +6,7 @@ import {
   FORM_SUBTITLE_CLASS_NAME,
   FORM_TITLE_CLASS_NAME,
 } from "@/lib/form/field-styles";
-import { getMockForm } from "@/lib/form/mock-forms";
+import { getFormDefinition } from "@/lib/form/api";
 
 type FormPageProps = {
   params: Promise<{ slug: string }>;
@@ -16,7 +16,7 @@ export async function generateMetadata({
   params,
 }: FormPageProps): Promise<Metadata> {
   const { slug } = await params;
-  const definition = getMockForm(slug);
+  const definition = await getFormDefinition(slug);
 
   if (!definition) {
     return { title: "폼을 찾을 수 없습니다" };
@@ -30,7 +30,7 @@ export async function generateMetadata({
 
 export default async function FormPage({ params }: FormPageProps) {
   const { slug } = await params;
-  const definition = getMockForm(slug);
+  const definition = await getFormDefinition(slug);
 
   if (!definition) {
     notFound();
@@ -42,7 +42,7 @@ export default async function FormPage({ params }: FormPageProps) {
         <h1 className={FORM_TITLE_CLASS_NAME}>{definition.title}</h1>
         <p className={FORM_SUBTITLE_CLASS_NAME}>{definition.subtitle}</p>
       </header>
-      <FormRunner fields={definition.fields} />
+      <FormRunner fields={definition.fields} slug={slug} />
     </article>
   );
 }

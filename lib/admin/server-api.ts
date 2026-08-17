@@ -1,6 +1,11 @@
 import { cookies } from "next/headers";
 
-import type { AdminUser, AdminUserSummary } from "@/lib/admin/types";
+import type {
+  AdminForm,
+  AdminFormSubmission,
+  AdminUser,
+  AdminUserSummary,
+} from "@/lib/admin/types";
 
 const API_BASE_URL = process.env.API_BASE_URL ?? "http://127.0.0.1:8080";
 
@@ -39,4 +44,32 @@ export async function getAdminUserSummary(): Promise<AdminUserSummary> {
 export async function getAdminUsers(): Promise<AdminUser[]> {
   const { users } = await get<AdminUserListResponse>("/api/admin/users");
   return users;
+}
+
+// ── Forms ──
+
+type FormListResponse = {
+  forms: AdminForm[];
+};
+
+type FormSubmissionListResponse = {
+  submissions: AdminFormSubmission[];
+};
+
+export async function getAdminForms(): Promise<AdminForm[]> {
+  const { forms } = await get<FormListResponse>("/api/admin/forms");
+  return forms;
+}
+
+export async function getAdminForm(formId: number): Promise<AdminForm> {
+  return get<AdminForm>(`/api/admin/forms/${formId}`);
+}
+
+export async function getAdminFormSubmissions(
+  formId: number,
+): Promise<AdminFormSubmission[]> {
+  const { submissions } = await get<FormSubmissionListResponse>(
+    `/api/admin/forms/${formId}/submissions`,
+  );
+  return submissions;
 }

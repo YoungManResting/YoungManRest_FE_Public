@@ -2,6 +2,7 @@
 
 import { useId, useRef, useState, type FormEvent } from "react";
 
+import { ApiError, csrfHeader, request } from "@/lib/api-client";
 import {
   FIELD_CLASS_NAME,
   FIELD_DESCRIPTION_CLASS_NAME,
@@ -21,11 +22,7 @@ import {
 import { takeSubmitSlot } from "@/lib/form/rate-limit";
 import type { FormTextField } from "@/lib/form/types";
 
-/** 확인 버튼 문구는 모든 폼에서 같다. */
 const SUBMIT_LABEL = "확인";
-
-/** 백엔드가 붙기 전까지 전송 지연만 흉내 내는 시간. */
-const SUBMIT_DELAY_MS = 450;
 
 const FORM_ERROR_CLASS_NAME = "text-[13px] leading-5 text-red-500";
 const DONE_CLASS_NAME =
@@ -35,8 +32,12 @@ const DONE_TITLE_CLASS_NAME =
 const DONE_TEXT_CLASS_NAME =
   "mt-2.5 mb-6 text-[14px] leading-[1.6] text-[rgba(13,13,13,0.62)]";
 
-/** 폼 정의의 입력 필드와 확인 버튼을 그리는 클라이언트 리프. */
-export function FormRunner({ fields }: { fields: FormTextField[] }) {
+type FormRunnerProps = {
+  slug: string;
+  fields: FormTextField[];
+};
+
+export function FormRunner({ slug, fields }: FormRunnerProps) {
   const formId = useId();
   const submitHistory = useRef<number[]>([]);
   const [values, setValues] = useState<Record<string, string>>({});
@@ -90,9 +91,26 @@ export function FormRunner({ fields }: { fields: FormTextField[] }) {
     setFieldErrors({});
     setFormError("");
     setSubmitting(true);
-    await new Promise((resolve) => setTimeout(resolve, SUBMIT_DELAY_MS));
-    setSubmitting(false);
-    setSubmitted(true);
+
+    try {
+      const csrf = await csrfHeader();
+      await request(`/api/forms/${slug}/submit`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", ...csrf },
+        body: JSON.stringify({ answers: values }),
+      });
+      setSubmitted(true);
+    } catch (error) {
+      if (error instanceof ApiError && error.status === 429) {
+        setFormError("제출이 너무 잦습니다. 잠시 후 다시 시도해 주세요.");
+      } else {
+        setFormError(
+          error instanceof Error ? error.message : "제출에 실패했습니다.",
+        );
+      }
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   if (submitted) {
@@ -100,8 +118,7 @@ export function FormRunner({ fields }: { fields: FormTextField[] }) {
       <section className={DONE_CLASS_NAME} role="status">
         <h2 className={DONE_TITLE_CLASS_NAME}>제출이 완료되었습니다</h2>
         <p className={DONE_TEXT_CLASS_NAME}>
-          목 화면이라 작성한 내용은 저장되지 않습니다. 백엔드가 연결되면 이
-          자리에서 접수 결과를 안내합니다.
+          소중한 응답 감사합니다. 확인 후 안내드리겠습니다.
         </p>
         <button
           className={SECONDARY_BUTTON_CLASS_NAME}

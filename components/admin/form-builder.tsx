@@ -1,8 +1,11 @@
 "use client";
 
 import { useId, useState } from "react";
+import { useRouter } from "next/navigation";
 import { Plus, X } from "lucide-react";
 
+import { csrfHeader, request } from "@/lib/api-client";
+import type { AdminForm } from "@/lib/admin/types";
 import {
   CHECKBOX_CLASS_NAME,
   CHECKBOX_LABEL_CLASS_NAME,
@@ -16,22 +19,24 @@ import {
   FORM_BODY_CLASS_NAME,
   FORM_DIVIDER_CLASS_NAME,
   FORM_SECTION_LABEL_CLASS_NAME,
-  FORM_SUBTITLE_CLASS_NAME,
   FORM_TITLE_CLASS_NAME,
   PRIMARY_BUTTON_CLASS_NAME,
   PRIMARY_BUTTON_IDLE_CLASS_NAME,
+  PRIMARY_BUTTON_READY_CLASS_NAME,
   SECONDARY_BUTTON_CLASS_NAME,
   TEXT_BUTTON_CLASS_NAME,
 } from "@/lib/form/field-styles";
 
-/** 저장 키는 서버에서 순서대로 부여하므로 편집 중에는 React 키만 관리한다. */
 type FieldDraft = {
   id: number;
   title: string;
   description: string;
   placeholder: string;
   required: boolean;
-  multiline: boolean;
+};
+
+type FormBuilderProps = {
+  initial?: AdminForm;
 };
 
 const LAYOUT_CLASS_NAME =
@@ -41,28 +46,54 @@ const TEXTAREA_CLASS_NAME = `${FIELD_TEXTAREA_CLASS_NAME} ${FIELD_IDLE_CLASS_NAM
 const FIELD_GROUP_CLASS_NAME = `flex flex-col gap-5 pt-7 ${FORM_DIVIDER_CLASS_NAME}`;
 const FIELD_GROUP_HEADER_CLASS_NAME = "flex items-center justify-between gap-3";
 const CHECKBOX_ROW_CLASS_NAME = "flex flex-wrap items-center gap-6";
-const SAVE_NOTE_CLASS_NAME =
-  "mt-3 text-[13px] leading-5 text-[rgba(13,13,13,0.52)]";
+const ERROR_CLASS_NAME = "text-[13px] leading-5 text-red-500";
 
 function createDraft(id: number): FieldDraft {
+  return { id, title: "", description: "", placeholder: "", required: false };
+}
+
+function fromInitial(initial: AdminForm): {
+  slug: string;
+  title: string;
+  subtitle: string;
+  published: boolean;
+  drafts: FieldDraft[];
+  nextId: number;
+} {
+  const drafts = initial.fields.map((field, index) => ({
+    id: index,
+    title: field.title,
+    description: field.description,
+    placeholder: field.placeholder,
+    required: field.required,
+  }));
   return {
-    id,
-    title: "",
-    description: "",
-    placeholder: "",
-    required: false,
-    multiline: false,
+    slug: initial.slug,
+    title: initial.title,
+    subtitle: initial.subtitle,
+    published: initial.published,
+    drafts: drafts.length > 0 ? drafts : [createDraft(0)],
+    nextId: drafts.length > 0 ? drafts.length : 1,
   };
 }
 
-/** 제목·부제목·확인 버튼과 텍스트 입력 필드를 조립하는 폼 제작 화면. */
-export function FormBuilder() {
+export function FormBuilder({ initial }: FormBuilderProps) {
   const formId = useId();
-  const [slug, setSlug] = useState("");
-  const [title, setTitle] = useState("");
-  const [subtitle, setSubtitle] = useState("");
-  const [drafts, setDrafts] = useState<FieldDraft[]>([createDraft(0)]);
-  const [nextId, setNextId] = useState(1);
+  const router = useRouter();
+  const init = initial ? fromInitial(initial) : null;
+
+  const [slug, setSlug] = useState(init?.slug ?? "");
+  const [title, setTitle] = useState(init?.title ?? "");
+  const [subtitle, setSubtitle] = useState(init?.subtitle ?? "");
+  const [published, setPublished] = useState(init?.published ?? false);
+  const [drafts, setDrafts] = useState<FieldDraft[]>(
+    init?.drafts ?? [createDraft(0)],
+  );
+  const [nextId, setNextId] = useState(init?.nextId ?? 1);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState("");
+
+  const canSave = slug.trim().length > 0 && title.trim().length > 0;
 
   const updateDraft = (id: number, patch: Partial<FieldDraft>) => {
     setDrafts((previous) =>
@@ -81,14 +112,62 @@ export function FormBuilder() {
     setDrafts((previous) => previous.filter((draft) => draft.id !== id));
   };
 
+  const save = async () => {
+    if (!canSave || saving) return;
+    setSaving(true);
+    setError("");
+
+    const body = {
+      slug: slug.trim(),
+      title: title.trim(),
+      subtitle: subtitle.trim(),
+      published,
+      fields: drafts.map((draft) => ({
+        title: draft.title.trim(),
+        description: draft.description.trim(),
+        placeholder: draft.placeholder.trim(),
+        required: draft.required,
+      })),
+    };
+
+    try {
+      const csrf = await csrfHeader();
+      if (initial) {
+        await request<AdminForm>(`/api/admin/forms/${initial.formId}`, {
+          method: "PUT",
+          headers: { "Content-Type": "application/json", ...csrf },
+          body: JSON.stringify(body),
+        });
+      } else {
+        await request<AdminForm>("/api/admin/forms", {
+          method: "POST",
+          headers: { "Content-Type": "application/json", ...csrf },
+          body: JSON.stringify(body),
+        });
+      }
+      router.push("/admin/forms");
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "저장에 실패했습니다.");
+    } finally {
+      setSaving(false);
+    }
+  };
+
   return (
     <section className={LAYOUT_CLASS_NAME}>
       <header>
-        <h1 className={FORM_TITLE_CLASS_NAME}>폼 제작</h1>
-
+        <h1 className={FORM_TITLE_CLASS_NAME}>
+          {initial ? "폼 수정" : "폼 제작"}
+        </h1>
       </header>
 
-      <form className={FORM_BODY_CLASS_NAME}>
+      <form
+        className={FORM_BODY_CLASS_NAME}
+        onSubmit={(e) => {
+          e.preventDefault();
+          save();
+        }}
+      >
         <div className={FIELD_CLASS_NAME}>
           <label className={FIELD_LABEL_CLASS_NAME} htmlFor={`${formId}-slug`}>
             주소
@@ -227,7 +306,6 @@ export function FormBuilder() {
                   />
                   필수 입력
                 </label>
-
               </div>
             </div>
           );
@@ -243,14 +321,32 @@ export function FormBuilder() {
         </button>
 
         <div className={`pt-7 ${FORM_DIVIDER_CLASS_NAME}`}>
-          <button
-            className={`${PRIMARY_BUTTON_CLASS_NAME} ${PRIMARY_BUTTON_IDLE_CLASS_NAME}`}
-            disabled
-            type="button"
-          >
-            저장
-          </button>
+          <div className={CHECKBOX_ROW_CLASS_NAME}>
+            <label className={CHECKBOX_LABEL_CLASS_NAME}>
+              <input
+                checked={published}
+                className={CHECKBOX_CLASS_NAME}
+                onChange={(event) => setPublished(event.target.checked)}
+                type="checkbox"
+              />
+              공개
+            </label>
+          </div>
 
+          {error && (
+            <p className={ERROR_CLASS_NAME} role="alert">
+              {error}
+            </p>
+          )}
+
+          <button
+            aria-disabled={!canSave}
+            className={`${PRIMARY_BUTTON_CLASS_NAME} ${canSave ? PRIMARY_BUTTON_READY_CLASS_NAME : PRIMARY_BUTTON_IDLE_CLASS_NAME}`}
+            disabled={!canSave || saving}
+            type="submit"
+          >
+            {saving ? "저장 중" : "저장"}
+          </button>
         </div>
       </form>
     </section>
