@@ -59,7 +59,8 @@
     scrollbar-width: thin;
   }
 
-  html:has(.study-font) {
+  html:has(.study-font),
+  html:has([data-live-page]) {
     scrollbar-gutter: auto;
   }
 

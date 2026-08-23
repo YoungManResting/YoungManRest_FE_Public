@@ -5,6 +5,7 @@ import { SiteHeader } from "@/components/layout/site-header";
 const ADMIN_NAVIGATION: AdminNavItem[] = [
   { label: "수익", href: "/admin" },
   { label: "폼", href: "/admin/forms" },
+  { label: "라이브", href: "/admin/live" },
 ];
 
 export default function AdminRouteLayout({
