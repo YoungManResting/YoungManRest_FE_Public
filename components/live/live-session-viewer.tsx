@@ -16,8 +16,13 @@ import {
 } from "@/lib/live/chime";
 import type { ChimeJoin } from "@/lib/live/types";
 
-type ConnectionStatus = "connecting" | "connected" | "waiting" | "error";
-type TranscriptLine = { id: string; text: string; completed: boolean };
+type ConnectionStatus =
+  | "connecting"
+  | "connected"
+  | "waiting"
+  | "ended"
+  | "error";
+type TranscriptLine = { id: string; text: string };
 
 export function LiveSessionViewer({
   presenterName,
@@ -30,6 +35,7 @@ export function LiveSessionViewer({
   useEffect(() => {
     const videoElement = videoRef.current;
     let meetingSession: MeetingSession | null = null;
+    let observer: AudioVideoObserver | null = null;
     let disposed = false;
     let boundTileId: number | null = null;
 
@@ -49,7 +55,7 @@ export function LiveSessionViewer({
           if (data.type !== "delta" || !data.text) return current;
           return [
             ...current,
-            { id: data.itemId, text: data.text, completed: false },
+            { id: data.itemId, text: data.text },
           ].slice(-3);
         }
 
@@ -60,8 +66,7 @@ export function LiveSessionViewer({
           text:
             data.type === "delta"
               ? `${existing.text}${data.text ?? ""}`
-              : existing.text,
-          completed: data.type === "completed",
+              : data.text || existing.text,
         };
         return next.slice(-3);
       });
@@ -77,12 +82,12 @@ export function LiveSessionViewer({
         if (disposed) return;
 
         meetingSession = createMeetingSession(join, "LiveViewer");
-        const observer: AudioVideoObserver = {
+        observer = {
           audioVideoDidStart: () => {
             if (!disposed) setStatus("waiting");
           },
           audioVideoDidStop: () => {
-            if (!disposed) setStatus("error");
+            if (!disposed) setStatus("ended");
           },
           videoTileDidUpdate: (tileState: VideoTileState) => {
             if (
@@ -123,6 +128,7 @@ export function LiveSessionViewer({
     return () => {
       disposed = true;
       if (meetingSession) {
+        if (observer) meetingSession.audioVideo.removeObserver(observer);
         meetingSession.audioVideo.realtimeUnsubscribeFromReceiveDataMessage(
           TRANSCRIPT_DATA_TOPIC,
         );
@@ -154,6 +160,8 @@ export function LiveSessionViewer({
             ? "라이브세션을 연결하고 있습니다."
             : status === "error"
               ? "라이브세션 연결을 확인해주세요."
+              : status === "ended"
+                ? "라이브세션이 종료되었습니다."
               : "발표자의 화면 공유를 기다리고 있습니다."}
         </p>
       )}

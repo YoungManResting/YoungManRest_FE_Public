@@ -22,6 +22,7 @@ import type { LiveSession, LiveSessionStart } from "@/lib/live/types";
 const INPUT_CLASS_NAME = `${FIELD_INPUT_CLASS_NAME} ${FIELD_IDLE_CLASS_NAME}`;
 const STOP_BUTTON_CLASS_NAME =
   "inline-flex h-12 min-w-[132px] cursor-pointer items-center justify-center rounded-full border border-[rgba(13,13,13,0.18)] bg-white px-8 text-[15px] font-semibold leading-6 text-[#0d0d0d] transition-colors duration-150 hover:bg-[rgba(13,13,13,0.04)] disabled:cursor-not-allowed disabled:opacity-40";
+const MAX_TRANSCRIPT_MESSAGE_BYTES = 1_900;
 
 type BroadcastResources = {
   displayStream: MediaStream;
@@ -34,6 +35,8 @@ export function LiveSessionManager({
   initialSession,
 }: Readonly<{ initialSession: LiveSession | null }>) {
   const resourcesRef = useRef<BroadcastResources | null>(null);
+  const activeSessionRef = useRef<LiveSession | null>(initialSession);
+  const csrfHeadersRef = useRef<Record<string, string> | null>(null);
   const [sessionName, setSessionName] = useState(
     initialSession?.sessionName ?? "",
   );
@@ -58,7 +61,35 @@ export function LiveSessionManager({
     resources.microphoneStream.getTracks().forEach((track) => track.stop());
   };
 
-  useEffect(() => stopBrowserMedia, []);
+  useEffect(() => {
+    void csrfHeader()
+      .then((headers) => {
+        csrfHeadersRef.current = headers;
+      })
+      .catch(() => undefined);
+
+    const handlePageHide = () => {
+      if (!activeSessionRef.current) return;
+
+      activeSessionRef.current = null;
+      stopBrowserMedia();
+      const csrfHeaders = csrfHeadersRef.current;
+      if (!csrfHeaders) return;
+
+      void fetch("/api/admin/live-sessions/stop", {
+        method: "POST",
+        credentials: "same-origin",
+        headers: csrfHeaders,
+        keepalive: true,
+      });
+    };
+
+    window.addEventListener("pagehide", handlePageHide);
+    return () => {
+      window.removeEventListener("pagehide", handlePageHide);
+      stopBrowserMedia();
+    };
+  }, []);
 
   const canStart =
     sessionName.trim().length > 0 &&
@@ -67,7 +98,8 @@ export function LiveSessionManager({
     !saving;
 
   const requestStopSession = async () => {
-    const csrf = await csrfHeader();
+    const csrf = csrfHeadersRef.current ?? (await csrfHeader());
+    csrfHeadersRef.current = csrf;
     await request<void>("/api/admin/live-sessions/stop", {
       method: "POST",
       headers: csrf,
@@ -78,6 +110,7 @@ export function LiveSessionManager({
     microphoneStream: MediaStream,
     meetingSession: MeetingSession,
     sessionSlug: string,
+    csrf: Record<string, string>,
   ) => {
     const peer = new RTCPeerConnection();
     const events = peer.createDataChannel("oai-events");
@@ -86,7 +119,12 @@ export function LiveSessionManager({
       peer.addTrack(track, microphoneStream);
     });
     events.addEventListener("message", (event: MessageEvent<string>) => {
-      let message: { type?: string; item_id?: string; delta?: string };
+      let message: {
+        type?: string;
+        item_id?: string;
+        delta?: string;
+        transcript?: string;
+      };
       try {
         message = JSON.parse(event.data) as typeof message;
       } catch {
@@ -109,21 +147,33 @@ export function LiveSessionManager({
         message.type ===
         "conversation.item.input_audio_transcription.completed"
       ) {
-        transcript = { type: "completed", itemId: message.item_id };
+        transcript = {
+          type: "completed",
+          itemId: message.item_id,
+          text: message.transcript,
+        };
       }
 
       if (transcript) {
+        const payload = JSON.stringify(transcript);
+        if (new TextEncoder().encode(payload).byteLength > MAX_TRANSCRIPT_MESSAGE_BYTES) {
+          return;
+        }
         meetingSession.audioVideo.realtimeSendDataMessage(
           TRANSCRIPT_DATA_TOPIC,
-          JSON.stringify(transcript),
+          payload,
           30_000,
         );
+      }
+    });
+    peer.addEventListener("connectionstatechange", () => {
+      if (peer.connectionState === "failed") {
+        setError("실시간 음성 전사 연결이 끊어졌습니다.");
       }
     });
 
     const offer = await peer.createOffer();
     await peer.setLocalDescription(offer);
-    const csrf = await csrfHeader();
     const response = await fetch(
       `/api/admin/live-sessions/${encodeURIComponent(sessionSlug)}/transcription-session`,
       {
@@ -187,6 +237,7 @@ export function LiveSessionManager({
       });
 
       const csrf = await csrfHeader();
+      csrfHeadersRef.current = csrf;
       const liveSession = await request<LiveSessionStart>(
         "/api/admin/live-sessions/start",
         {
@@ -204,6 +255,7 @@ export function LiveSessionManager({
         microphoneStream,
         meetingSession,
         liveSession.sessionSlug,
+        csrf,
       );
 
       resourcesRef.current = {
@@ -216,11 +268,13 @@ export function LiveSessionManager({
         "ended",
         () => {
           stopBrowserMedia();
+          activeSessionRef.current = null;
           setActiveSession(null);
           void requestStopSession();
         },
         { once: true },
       );
+      activeSessionRef.current = liveSession;
       setActiveSession(liveSession);
       setSessionName(liveSession.sessionName);
       setPresenterName(liveSession.presenterName);
@@ -233,7 +287,7 @@ export function LiveSessionManager({
       }
       displayStream?.getTracks().forEach((track) => track.stop());
       microphoneStream?.getTracks().forEach((track) => track.stop());
-      if (serverStarted) void requestStopSession();
+      if (serverStarted) await requestStopSession().catch(() => undefined);
       if (caught instanceof DOMException && caught.name === "NotAllowedError") {
         setError("화면 공유 또는 마이크 권한이 허용되지 않았습니다.");
       } else {
@@ -255,6 +309,7 @@ export function LiveSessionManager({
     try {
       await requestStopSession();
       stopBrowserMedia();
+      activeSessionRef.current = null;
       setActiveSession(null);
     } catch (caught) {
       setError(
@@ -277,25 +332,59 @@ export function LiveSessionManager({
         <label className={FIELD_LABEL_CLASS_NAME} htmlFor="live-session-name">
           라이브세션 이름
         </label>
-        <input className={INPUT_CLASS_NAME} id="live-session-name" name="sessionName" onChange={(event) => setSessionName(event.target.value)} type="text" value={sessionName} />
+        <input
+          className={INPUT_CLASS_NAME}
+          id="live-session-name"
+          name="sessionName"
+          onChange={(event) => setSessionName(event.target.value)}
+          type="text"
+          value={sessionName}
+        />
       </div>
       <div className={FIELD_CLASS_NAME}>
         <label className={FIELD_LABEL_CLASS_NAME} htmlFor="live-presenter-name">
           발표자 이름
         </label>
-        <input className={INPUT_CLASS_NAME} id="live-presenter-name" name="presenterName" onChange={(event) => setPresenterName(event.target.value)} type="text" value={presenterName} />
+        <input
+          className={INPUT_CLASS_NAME}
+          id="live-presenter-name"
+          name="presenterName"
+          onChange={(event) => setPresenterName(event.target.value)}
+          type="text"
+          value={presenterName}
+        />
       </div>
       <div className={FIELD_CLASS_NAME}>
         <label className={FIELD_LABEL_CLASS_NAME} htmlFor="live-password">
           비밀번호
         </label>
-        <input className={INPUT_CLASS_NAME} id="live-password" inputMode="numeric" maxLength={6} name="password" onChange={(event) => setPassword(event.target.value.replace(/\D/g, "").slice(0, 6))} type="text" value={password} />
+        <input
+          className={INPUT_CLASS_NAME}
+          id="live-password"
+          inputMode="numeric"
+          maxLength={6}
+          name="password"
+          onChange={(event) =>
+            setPassword(event.target.value.replace(/\D/g, "").slice(0, 6))
+          }
+          type="text"
+          value={password}
+        />
       </div>
       <div className="flex flex-nowrap items-center gap-3">
-        <button className={`${PRIMARY_BUTTON_CLASS_NAME} ${PRIMARY_BUTTON_READY_CLASS_NAME} disabled:cursor-not-allowed disabled:opacity-40`} disabled={!canStart} type="submit">
+        <button
+          className={`${PRIMARY_BUTTON_CLASS_NAME} ${PRIMARY_BUTTON_READY_CLASS_NAME} disabled:cursor-not-allowed disabled:opacity-40`}
+          disabled={!canStart}
+          type="submit"
+        >
           {saving ? "처리 중" : "발표 시작"}
         </button>
-        <button className={STOP_BUTTON_CLASS_NAME} disabled={!activeSession || saving} onClick={() => void stopSession()} type="button">
+        <button
+          className={STOP_BUTTON_CLASS_NAME}
+          disabled={!activeSession || saving}
+          onClick={() => void stopSession()}
+          type="button"
+        >
           발표 중지
         </button>
       </div>
@@ -305,7 +394,9 @@ export function LiveSessionManager({
         </p>
       )}
       {error && (
-        <p className="text-[13px] leading-5 text-red-500" role="alert">{error}</p>
+        <p className="text-[13px] leading-5 text-red-500" role="alert">
+          {error}
+        </p>
       )}
     </form>
   );
