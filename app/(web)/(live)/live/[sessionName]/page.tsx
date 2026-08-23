@@ -13,7 +13,7 @@ export default async function LiveSessionPage({
   params,
 }: Readonly<{ params: Promise<{ sessionName: string }> }>) {
   const { sessionName } = await params;
-  const liveSession = await getLiveSessionAccess(decodeURIComponent(sessionName));
+  const liveSession = await getLiveSessionAccess(sessionName);
 
   if (!liveSession) redirect("/live");
 
