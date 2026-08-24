@@ -8,7 +8,7 @@ import type {
 } from "amazon-chime-sdk-js";
 import { useEffect, useRef, useState } from "react";
 
-import { csrfHeader, request } from "@/lib/api-client";
+import { ApiError, csrfHeader, request } from "@/lib/api-client";
 import {
   createMeetingSession,
   TRANSCRIPT_DATA_TOPIC,
@@ -24,6 +24,24 @@ type ConnectionStatus =
   | "error";
 type TranscriptLine = { id: string; text: string };
 
+const MAX_TRANSCRIPT_CHARACTERS = 300;
+const MAX_RECONNECT_ATTEMPTS = 3;
+const RECONNECT_DELAY_MS = 3_000;
+
+function keepRecentTranscript(lines: TranscriptLine[]) {
+  let remaining = MAX_TRANSCRIPT_CHARACTERS;
+  const recent: TranscriptLine[] = [];
+
+  for (let index = lines.length - 1; index >= 0 && remaining > 0; index -= 1) {
+    const line = lines[index];
+    const text = line.text.slice(-remaining);
+    recent.unshift({ ...line, text });
+    remaining -= text.length;
+  }
+
+  return recent;
+}
+
 export function LiveSessionViewer({
   presenterName,
   sessionSlug,
@@ -38,6 +56,8 @@ export function LiveSessionViewer({
     let observer: AudioVideoObserver | null = null;
     let disposed = false;
     let boundTileId: number | null = null;
+    let reconnectAttempts = 0;
+    let reconnectTimer: ReturnType<typeof setTimeout> | null = null;
 
     const receiveTranscript = (message: DataMessage) => {
       if (message.throttled) return;
@@ -53,10 +73,10 @@ export function LiveSessionViewer({
         const existingIndex = current.findIndex((line) => line.id === data.itemId);
         if (existingIndex < 0) {
           if (data.type !== "delta" || !data.text) return current;
-          return [
+          return keepRecentTranscript([
             ...current,
             { id: data.itemId, text: data.text },
-          ].slice(-3);
+          ]);
         }
 
         const next = [...current];
@@ -68,11 +88,40 @@ export function LiveSessionViewer({
               ? `${existing.text}${data.text ?? ""}`
               : data.text || existing.text,
         };
-        return next.slice(-3);
+        return keepRecentTranscript(next);
       });
     };
 
-    const connect = async () => {
+    const stopMeeting = () => {
+      if (!meetingSession) return;
+      if (observer) meetingSession.audioVideo.removeObserver(observer);
+      meetingSession.audioVideo.realtimeUnsubscribeFromReceiveDataMessage(
+        TRANSCRIPT_DATA_TOPIC,
+      );
+      meetingSession.audioVideo.stop();
+      void meetingSession.deviceController.destroy();
+      meetingSession = null;
+      observer = null;
+    };
+
+    const retryConnection = () => {
+      if (disposed || reconnectTimer || reconnectAttempts >= MAX_RECONNECT_ATTEMPTS) {
+        if (!disposed && reconnectAttempts >= MAX_RECONNECT_ATTEMPTS) {
+          setStatus("error");
+        }
+        return;
+      }
+
+      reconnectAttempts += 1;
+      setStatus("connecting");
+      reconnectTimer = setTimeout(() => {
+        reconnectTimer = null;
+        stopMeeting();
+        void connect();
+      }, RECONNECT_DELAY_MS);
+    };
+
+    async function connect() {
       try {
         const csrf = await csrfHeader();
         const join = await request<ChimeJoin>(
@@ -87,7 +136,7 @@ export function LiveSessionViewer({
             if (!disposed) setStatus("waiting");
           },
           audioVideoDidStop: () => {
-            if (!disposed) setStatus("ended");
+            retryConnection();
           },
           videoTileDidUpdate: (tileState: VideoTileState) => {
             if (
@@ -99,6 +148,7 @@ export function LiveSessionViewer({
               return;
             }
             boundTileId = tileState.tileId;
+            reconnectAttempts = 0;
             meetingSession?.audioVideo.bindVideoElement(
               tileState.tileId,
               videoElement,
@@ -119,27 +169,28 @@ export function LiveSessionViewer({
           receiveTranscript,
         );
         meetingSession.audioVideo.start();
-      } catch {
-        if (!disposed) setStatus("error");
+      } catch (error) {
+        if (error instanceof ApiError && [403, 404].includes(error.status)) {
+          setStatus("ended");
+          return;
+        }
+        retryConnection();
       }
-    };
+    }
 
     void connect();
     return () => {
       disposed = true;
-      if (meetingSession) {
-        if (observer) meetingSession.audioVideo.removeObserver(observer);
-        meetingSession.audioVideo.realtimeUnsubscribeFromReceiveDataMessage(
-          TRANSCRIPT_DATA_TOPIC,
-        );
-        meetingSession.audioVideo.stop();
-        void meetingSession.deviceController.destroy();
-      }
+      if (reconnectTimer) clearTimeout(reconnectTimer);
+      stopMeeting();
       if (videoElement) videoElement.srcObject = null;
     };
   }, [sessionSlug]);
 
-  const visibleLines = lines.filter((line) => line.text.trim()).slice(-2);
+  const transcript = lines
+    .map((line) => line.text.trim())
+    .filter(Boolean)
+    .join(" ");
 
   return (
     <div className="relative flex h-full w-full items-center justify-center bg-[#080c16]">
@@ -165,7 +216,7 @@ export function LiveSessionViewer({
               : "발표자의 화면 공유를 기다리고 있습니다."}
         </p>
       )}
-      {visibleLines.length > 0 && (
+      {transcript && (
         <div
           className="pointer-events-none absolute inset-x-0 bottom-5 z-10 mx-auto w-[min(92%,900px)] rounded-2xl bg-black/70 px-5 py-4 shadow-2xl backdrop-blur-md sm:bottom-7 sm:px-6"
           aria-live="polite"
@@ -173,15 +224,10 @@ export function LiveSessionViewer({
           <p className="mb-1 text-xs font-semibold text-white/55">
             {presenterName}
           </p>
-          <div className="space-y-1">
-            {visibleLines.map((line) => (
-              <p
-                className="text-[16px] font-medium leading-6 tracking-[-0.01em] text-white sm:text-[18px] sm:leading-7"
-                key={line.id}
-              >
-                {line.text}
-              </p>
-            ))}
+          <div className="relative h-12 overflow-hidden sm:h-14">
+            <p className="absolute inset-x-0 bottom-0 whitespace-pre-wrap text-[16px] font-medium leading-6 tracking-[-0.01em] text-white sm:text-[18px] sm:leading-7">
+              {transcript}
+            </p>
           </div>
         </div>
       )}

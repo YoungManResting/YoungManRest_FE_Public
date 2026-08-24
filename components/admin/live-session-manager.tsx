@@ -23,11 +23,14 @@ const INPUT_CLASS_NAME = `${FIELD_INPUT_CLASS_NAME} ${FIELD_IDLE_CLASS_NAME}`;
 const STOP_BUTTON_CLASS_NAME =
   "inline-flex h-12 min-w-[132px] cursor-pointer items-center justify-center rounded-full border border-[rgba(13,13,13,0.18)] bg-white px-8 text-[15px] font-semibold leading-6 text-[#0d0d0d] transition-colors duration-150 hover:bg-[rgba(13,13,13,0.04)] disabled:cursor-not-allowed disabled:opacity-40";
 const MAX_TRANSCRIPT_MESSAGE_BYTES = 1_900;
+const MAX_TRANSCRIPTION_RECONNECT_ATTEMPTS = 3;
+const TRANSCRIPTION_RECONNECT_DELAY_MS = 3_000;
 
 type BroadcastResources = {
   displayStream: MediaStream;
   microphoneStream: MediaStream;
   meetingSession: MeetingSession;
+  sessionSlug: string;
   transcriptionPeer: RTCPeerConnection;
 };
 
@@ -35,6 +38,8 @@ export function LiveSessionManager({
   initialSession,
 }: Readonly<{ initialSession: LiveSession | null }>) {
   const resourcesRef = useRef<BroadcastResources | null>(null);
+  const transcriptionReconnectAttemptsRef = useRef(0);
+  const transcriptionReconnectingRef = useRef(false);
   const activeSessionRef = useRef<LiveSession | null>(initialSession);
   const csrfHeadersRef = useRef<Record<string, string> | null>(null);
   const [sessionName, setSessionName] = useState(
@@ -53,6 +58,7 @@ export function LiveSessionManager({
     if (!resources) return;
 
     resourcesRef.current = null;
+    transcriptionReconnectingRef.current = false;
     resources.transcriptionPeer.close();
     void resources.meetingSession.audioVideo.stopContentShare();
     resources.meetingSession.audioVideo.stop();
@@ -104,6 +110,56 @@ export function LiveSessionManager({
       method: "POST",
       headers: csrf,
     });
+  };
+
+  const retryTranscription = async (failedPeer: RTCPeerConnection) => {
+    const resources = resourcesRef.current;
+    if (
+      !resources ||
+      resources.transcriptionPeer !== failedPeer ||
+      transcriptionReconnectingRef.current
+    ) {
+      return;
+    }
+
+    if (
+      transcriptionReconnectAttemptsRef.current >=
+      MAX_TRANSCRIPTION_RECONNECT_ATTEMPTS
+    ) {
+      setError("실시간 음성 전사 연결이 끊어졌습니다.");
+      return;
+    }
+
+    transcriptionReconnectingRef.current = true;
+    transcriptionReconnectAttemptsRef.current += 1;
+    setError("실시간 음성 전사를 다시 연결하고 있습니다.");
+    await new Promise((resolve) =>
+      setTimeout(resolve, TRANSCRIPTION_RECONNECT_DELAY_MS),
+    );
+
+    const activeResources = resourcesRef.current;
+    if (!activeResources || activeResources.transcriptionPeer !== failedPeer) {
+      transcriptionReconnectingRef.current = false;
+      return;
+    }
+
+    try {
+      const csrf = csrfHeadersRef.current ?? (await csrfHeader());
+      const peer = await connectTranscription(
+        activeResources.microphoneStream,
+        activeResources.meetingSession,
+        activeResources.sessionSlug,
+        csrf,
+      );
+      activeResources.transcriptionPeer = peer;
+    } catch {
+      transcriptionReconnectingRef.current = false;
+      void retryTranscription(failedPeer);
+      return;
+    }
+
+    failedPeer.close();
+    transcriptionReconnectingRef.current = false;
   };
 
   const connectTranscription = async (
@@ -167,8 +223,11 @@ export function LiveSessionManager({
       }
     });
     peer.addEventListener("connectionstatechange", () => {
-      if (peer.connectionState === "failed") {
-        setError("실시간 음성 전사 연결이 끊어졌습니다.");
+      if (peer.connectionState === "connected") {
+        transcriptionReconnectAttemptsRef.current = 0;
+        setError("");
+      } else if (peer.connectionState === "failed") {
+        void retryTranscription(peer);
       }
     });
 
@@ -202,6 +261,7 @@ export function LiveSessionManager({
 
     setSaving(true);
     setError("");
+    transcriptionReconnectAttemptsRef.current = 0;
     let displayStream: MediaStream | null = null;
     let microphoneStream: MediaStream | null = null;
     let meetingSession: MeetingSession | null = null;
@@ -262,6 +322,7 @@ export function LiveSessionManager({
         displayStream,
         microphoneStream,
         meetingSession,
+        sessionSlug: liveSession.sessionSlug,
         transcriptionPeer,
       };
       videoTrack.addEventListener(
