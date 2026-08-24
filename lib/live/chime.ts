@@ -1,10 +1,4 @@
-import {
-  ConsoleLogger,
-  DefaultDeviceController,
-  DefaultMeetingSession,
-  LogLevel,
-  MeetingSessionConfiguration,
-} from "amazon-chime-sdk-js";
+import type { MeetingSession } from "amazon-chime-sdk-js";
 
 import type { ChimeJoin } from "@/lib/live/types";
 
@@ -16,7 +10,24 @@ export type TranscriptDataMessage = {
   text?: string;
 };
 
-export function createMeetingSession(join: ChimeJoin, name: string) {
+let chimeSdkPromise: Promise<typeof import("amazon-chime-sdk-js")> | null = null;
+
+export function preloadChimeSdk() {
+  chimeSdkPromise ??= import("amazon-chime-sdk-js");
+  return chimeSdkPromise;
+}
+
+export async function createMeetingSession(
+  join: ChimeJoin,
+  name: string,
+): Promise<MeetingSession> {
+  const {
+    ConsoleLogger,
+    DefaultDeviceController,
+    DefaultMeetingSession,
+    LogLevel,
+    MeetingSessionConfiguration,
+  } = await preloadChimeSdk();
   const { meeting, attendee } = join;
   const placement = meeting.mediaPlacement;
   const configuration = new MeetingSessionConfiguration(
