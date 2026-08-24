@@ -40,7 +40,6 @@ export function LiveSessionManager({
   const resourcesRef = useRef<BroadcastResources | null>(null);
   const transcriptionReconnectAttemptsRef = useRef(0);
   const transcriptionReconnectingRef = useRef(false);
-  const activeSessionRef = useRef<LiveSession | null>(initialSession);
   const csrfHeadersRef = useRef<Record<string, string> | null>(null);
   const [sessionName, setSessionName] = useState(
     initialSession?.sessionName ?? "",
@@ -74,25 +73,7 @@ export function LiveSessionManager({
       })
       .catch(() => undefined);
 
-    const handlePageHide = () => {
-      if (!activeSessionRef.current) return;
-
-      activeSessionRef.current = null;
-      stopBrowserMedia();
-      const csrfHeaders = csrfHeadersRef.current;
-      if (!csrfHeaders) return;
-
-      void fetch("/api/admin/live-sessions/stop", {
-        method: "POST",
-        credentials: "same-origin",
-        headers: csrfHeaders,
-        keepalive: true,
-      });
-    };
-
-    window.addEventListener("pagehide", handlePageHide);
     return () => {
-      window.removeEventListener("pagehide", handlePageHide);
       stopBrowserMedia();
     };
   }, []);
@@ -266,7 +247,6 @@ export function LiveSessionManager({
     let microphoneStream: MediaStream | null = null;
     let meetingSession: MeetingSession | null = null;
     let transcriptionPeer: RTCPeerConnection | null = null;
-    let serverStarted = false;
 
     try {
       if (!navigator.mediaDevices?.getDisplayMedia) {
@@ -306,7 +286,9 @@ export function LiveSessionManager({
           body: JSON.stringify({ sessionName, presenterName, password }),
         },
       );
-      serverStarted = true;
+      setActiveSession(liveSession);
+      setSessionName(liveSession.sessionName);
+      setPresenterName(liveSession.presenterName);
 
       meetingSession = await createMeetingSession(liveSession.chime, "LivePresenter");
       meetingSession.audioVideo.start();
@@ -329,16 +311,12 @@ export function LiveSessionManager({
         "ended",
         () => {
           stopBrowserMedia();
-          activeSessionRef.current = null;
-          setActiveSession(null);
-          void requestStopSession();
+          setError(
+            "화면 공유가 중지되었습니다. 다시 연결하려면 발표 시작을 눌러주세요.",
+          );
         },
         { once: true },
       );
-      activeSessionRef.current = liveSession;
-      setActiveSession(liveSession);
-      setSessionName(liveSession.sessionName);
-      setPresenterName(liveSession.presenterName);
     } catch (caught) {
       transcriptionPeer?.close();
       if (meetingSession) {
@@ -348,7 +326,6 @@ export function LiveSessionManager({
       }
       displayStream?.getTracks().forEach((track) => track.stop());
       microphoneStream?.getTracks().forEach((track) => track.stop());
-      if (serverStarted) await requestStopSession().catch(() => undefined);
       if (caught instanceof DOMException && caught.name === "NotAllowedError") {
         setError("화면 공유 또는 마이크 권한이 허용되지 않았습니다.");
       } else {
@@ -370,7 +347,6 @@ export function LiveSessionManager({
     try {
       await requestStopSession();
       stopBrowserMedia();
-      activeSessionRef.current = null;
       setActiveSession(null);
     } catch (caught) {
       setError(
