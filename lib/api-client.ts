@@ -17,6 +17,8 @@ type CsrfToken = {
   token: string;
 };
 
+let csrfHeaderPromise: Promise<Record<string, string>> | null = null;
+
 export async function request<T>(path: string, init?: RequestInit): Promise<T> {
   const response = await fetch(path, {
     ...init,
@@ -34,7 +36,14 @@ export async function request<T>(path: string, init?: RequestInit): Promise<T> {
 
 /** 백엔드는 CSRF 토큰을 세션에 보관하고 이 엔드포인트로만 노출한다. */
 export async function csrfHeader(): Promise<Record<string, string>> {
-  const { headerName, token } = await request<CsrfToken>("/api/auth/csrf");
+  if (!csrfHeaderPromise) {
+    csrfHeaderPromise = request<CsrfToken>("/api/auth/csrf")
+      .then(({ headerName, token }) => ({ [headerName]: token }))
+      .catch((error: unknown) => {
+        csrfHeaderPromise = null;
+        throw error;
+      });
+  }
 
-  return { [headerName]: token };
+  return csrfHeaderPromise;
 }

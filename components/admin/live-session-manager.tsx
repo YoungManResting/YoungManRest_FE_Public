@@ -248,7 +248,7 @@ export function LiveSessionManager({
       );
       serverStarted = true;
 
-      meetingSession = createMeetingSession(liveSession.chime, "LivePresenter");
+      meetingSession = await createMeetingSession(liveSession.chime, "LivePresenter");
       meetingSession.audioVideo.start();
       await meetingSession.audioVideo.startContentShare(displayStream);
       transcriptionPeer = await connectTranscription(

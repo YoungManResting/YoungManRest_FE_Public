@@ -81,7 +81,7 @@ export function LiveSessionViewer({
         );
         if (disposed) return;
 
-        meetingSession = createMeetingSession(join, "LiveViewer");
+        meetingSession = await createMeetingSession(join, "LiveViewer");
         observer = {
           audioVideoDidStart: () => {
             if (!disposed) setStatus("waiting");
