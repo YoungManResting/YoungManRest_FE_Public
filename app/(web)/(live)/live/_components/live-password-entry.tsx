@@ -1,10 +1,11 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Delete } from "lucide-react";
 import { useRouter } from "next/navigation";
 
 import { csrfHeader, request } from "@/lib/api-client";
+import { preloadChimeSdk } from "@/lib/live/chime";
 import type { LiveSession } from "@/lib/live/types";
 
 const PASSWORD_LENGTH = 6;
@@ -17,6 +18,10 @@ export function LivePasswordEntry({
   const [password, setPassword] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
+
+  useEffect(() => {
+    if (password.length === PASSWORD_LENGTH) void preloadChimeSdk();
+  }, [password]);
 
   const enterNumber = (number: number) => {
     setPassword((current) => {
@@ -54,7 +59,7 @@ export function LivePasswordEntry({
   };
 
   return (
-    <div className="mt-8 w-full max-w-[360px] rounded-[28px] border border-white/[0.08] bg-[rgba(10,14,24,0.62)] px-5 pb-5 pt-6 shadow-[0_24px_70px_-38px_rgba(0,0,0,0.85),inset_0_1px_0_rgba(255,255,255,0.05)] backdrop-blur-xl sm:px-6 sm:pb-6">
+    <div className="mt-8 w-full max-w-[360px] rounded-[28px] border border-white/[0.08] bg-[rgba(10,14,24,0.62)] px-5 pb-5 pt-6 shadow-[0_24px_70px_-38px_rgba(0,0,0,0.85),inset_0_1px_0_rgba(255,255,255,0.05)] backdrop-blur-xl [@media(max-height:600px)]:mt-5 [@media(max-height:600px)]:rounded-[22px] [@media(max-height:600px)]:pb-4 [@media(max-height:600px)]:pt-4 sm:px-6 sm:pb-6">
       <section
         className="flex flex-col items-center"
         aria-labelledby="live-password-title"
@@ -67,7 +72,7 @@ export function LivePasswordEntry({
         </h2>
 
         <div
-          className="mt-5 flex items-center justify-center gap-2"
+          className="mt-5 flex items-center justify-center gap-2 [@media(max-height:600px)]:mt-3"
           role="status"
           aria-label={`${PASSWORD_LENGTH}자리 중 ${password.length}자리 입력됨`}
           aria-live="polite"
@@ -76,7 +81,7 @@ export function LivePasswordEntry({
             <span
               key={index}
               aria-hidden="true"
-              className={`flex h-11 w-9 items-center justify-center rounded-xl text-xl font-semibold tabular-nums transition-[background-color,box-shadow,color] duration-150 ${
+              className={`flex h-11 w-9 items-center justify-center rounded-xl text-xl font-semibold tabular-nums transition-[background-color,box-shadow,color] duration-150 [@media(max-height:600px)]:h-9 [@media(max-height:600px)]:w-8 [@media(max-height:600px)]:text-lg ${
                 index < password.length
                   ? "bg-white/[0.1] text-white shadow-[inset_0_0_0_1px_rgba(255,255,255,0.1)]"
                   : "bg-white/[0.035] text-transparent shadow-[inset_0_0_0_1px_rgba(255,255,255,0.06)]"
@@ -88,8 +93,8 @@ export function LivePasswordEntry({
         </div>
       </section>
 
-      <section className="mt-7" aria-label="숫자 키패드">
-        <div className="grid grid-cols-3 gap-x-2 gap-y-1">
+      <section className="mt-7 [@media(max-height:600px)]:mt-4" aria-label="숫자 키패드">
+        <div className="grid grid-cols-3 gap-x-2 gap-y-1 [@media(max-height:600px)]:gap-y-0.5">
           {KEYPAD_NUMBERS.map((number) => (
             <KeypadButton
               key={number}
@@ -157,7 +162,7 @@ function KeypadButton({
       aria-label={ariaLabel}
       disabled={disabled}
       onClick={onClick}
-      className="flex h-16 cursor-pointer items-center justify-center rounded-2xl border-0 bg-transparent text-[24px] font-medium leading-none text-white transition-[background-color,transform,opacity] duration-150 hover:bg-white/[0.07] active:scale-[0.96] active:bg-white/[0.11] disabled:cursor-default disabled:opacity-25 disabled:hover:bg-transparent"
+      className="flex h-16 cursor-pointer items-center justify-center rounded-2xl border-0 bg-transparent text-[24px] font-medium leading-none text-white transition-[background-color,transform,opacity] duration-150 [@media(max-height:600px)]:h-12 [@media(max-height:600px)]:text-[22px] hover:bg-white/[0.07] active:scale-[0.96] active:bg-white/[0.11] disabled:cursor-default disabled:opacity-25 disabled:hover:bg-transparent"
     >
       {children}
     </button>
