@@ -1,7 +1,11 @@
 "use client";
 
-import type { MeetingSession } from "amazon-chime-sdk-js";
-import { useEffect, useRef, useState } from "react";
+import type {
+  AudioVideoObserver,
+  ContentShareObserver,
+  MeetingSession,
+} from "amazon-chime-sdk-js";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 import { csrfHeader, request } from "@/lib/api-client";
 import {
@@ -15,6 +19,7 @@ import {
 import {
   createMeetingSession,
   TRANSCRIPT_DATA_TOPIC,
+  type LiveMeetingSession,
   type TranscriptDataMessage,
 } from "@/lib/live/chime";
 import type { LiveSession, LiveSessionStart } from "@/lib/live/types";
@@ -25,19 +30,24 @@ const STOP_BUTTON_CLASS_NAME =
 const MAX_TRANSCRIPT_MESSAGE_BYTES = 1_900;
 const MAX_TRANSCRIPTION_RECONNECT_ATTEMPTS = 3;
 const TRANSCRIPTION_RECONNECT_DELAY_MS = 3_000;
+const MAX_BROADCAST_RECOVERY_ATTEMPTS = 5;
+const BROADCAST_RECOVERY_DELAY_MS = 3_000;
 
 type BroadcastResources = {
+  audioVideoObserver: AudioVideoObserver;
+  contentShareObserver: ContentShareObserver;
   displayStream: MediaStream;
-  microphoneStream: MediaStream;
-  meetingSession: MeetingSession;
+  microphoneStream: MediaStream | null;
+  meetingSession: LiveMeetingSession;
   sessionSlug: string;
-  transcriptionPeer: RTCPeerConnection;
+  transcriptionPeer: RTCPeerConnection | null;
 };
 
 export function LiveSessionManager({
   initialSession,
 }: Readonly<{ initialSession: LiveSession | null }>) {
   const resourcesRef = useRef<BroadcastResources | null>(null);
+  const broadcastRecoveringRef = useRef(false);
   const transcriptionReconnectAttemptsRef = useRef(0);
   const transcriptionReconnectingRef = useRef(false);
   const csrfHeadersRef = useRef<Record<string, string> | null>(null);
@@ -52,19 +62,37 @@ export function LiveSessionManager({
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
 
-  const stopBrowserMedia = () => {
+  const disposeBroadcastResources = useCallback(
+    (resources: BroadcastResources, stopTracks: boolean) => {
+      const transcriptionPeer = resources.transcriptionPeer;
+      resources.transcriptionPeer = null;
+      transcriptionPeer?.close();
+      resources.meetingSession.audioVideo.removeObserver(
+        resources.audioVideoObserver,
+      );
+      resources.meetingSession.audioVideo.removeContentShareObserver(
+        resources.contentShareObserver,
+      );
+      void resources.meetingSession.audioVideo.stopContentShare();
+      resources.meetingSession.audioVideo.stop();
+      void resources.meetingSession.destroy();
+      if (stopTracks) {
+        resources.displayStream.getTracks().forEach((track) => track.stop());
+        resources.microphoneStream?.getTracks().forEach((track) => track.stop());
+      }
+    },
+    [],
+  );
+
+  const stopBrowserMedia = useCallback(() => {
     const resources = resourcesRef.current;
     if (!resources) return;
 
     resourcesRef.current = null;
+    broadcastRecoveringRef.current = false;
     transcriptionReconnectingRef.current = false;
-    resources.transcriptionPeer.close();
-    void resources.meetingSession.audioVideo.stopContentShare();
-    resources.meetingSession.audioVideo.stop();
-    void resources.meetingSession.deviceController.destroy();
-    resources.displayStream.getTracks().forEach((track) => track.stop());
-    resources.microphoneStream.getTracks().forEach((track) => track.stop());
-  };
+    disposeBroadcastResources(resources, true);
+  }, [disposeBroadcastResources]);
 
   useEffect(() => {
     void csrfHeader()
@@ -76,13 +104,14 @@ export function LiveSessionManager({
     return () => {
       stopBrowserMedia();
     };
-  }, []);
+  }, [stopBrowserMedia]);
 
-  const canStart =
-    sessionName.trim().length > 0 &&
-    presenterName.trim().length > 0 &&
-    /^\d{6}$/.test(password) &&
-    !saving;
+  const canStart = activeSession
+    ? !saving
+    : sessionName.trim().length > 0 &&
+      presenterName.trim().length > 0 &&
+      /^\d{6}$/.test(password) &&
+      !saving;
 
   const requestStopSession = async () => {
     const csrf = csrfHeadersRef.current ?? (await csrfHeader());
@@ -93,11 +122,21 @@ export function LiveSessionManager({
     });
   };
 
+  const requestResumeSession = async (sessionSlug: string) => {
+    const csrf = csrfHeadersRef.current ?? (await csrfHeader());
+    csrfHeadersRef.current = csrf;
+    return request<LiveSessionStart>(
+      `/api/admin/live-sessions/${encodeURIComponent(sessionSlug)}/resume`,
+      { method: "POST", headers: csrf },
+    );
+  };
+
   const retryTranscription = async (failedPeer: RTCPeerConnection) => {
     const resources = resourcesRef.current;
     if (
       !resources ||
       resources.transcriptionPeer !== failedPeer ||
+      !resources.microphoneStream ||
       transcriptionReconnectingRef.current
     ) {
       return;
@@ -119,7 +158,11 @@ export function LiveSessionManager({
     );
 
     const activeResources = resourcesRef.current;
-    if (!activeResources || activeResources.transcriptionPeer !== failedPeer) {
+    if (
+      !activeResources ||
+      activeResources.transcriptionPeer !== failedPeer ||
+      !activeResources.microphoneStream
+    ) {
       transcriptionReconnectingRef.current = false;
       return;
     }
@@ -237,6 +280,157 @@ export function LiveSessionManager({
     return peer;
   };
 
+  async function connectBroadcast(
+    liveSession: LiveSessionStart,
+    displayStream: MediaStream,
+    microphoneStream: MediaStream | null,
+  ) {
+    const meetingSession = await createMeetingSession(
+      liveSession.chime,
+      "LivePresenter",
+    );
+    const contentStream = new MediaStream(
+      displayStream.getTracks().map((track) => track.clone()),
+    );
+    let resources: BroadcastResources | null = null;
+    const audioVideoObserver: AudioVideoObserver = {
+      audioVideoDidStartConnecting: (reconnecting) => {
+        if (reconnecting && resourcesRef.current === resources) {
+          setError("화면 전송 연결을 복구하고 있습니다.");
+        }
+      },
+      audioVideoDidStart: () => {
+        if (resourcesRef.current === resources) setError("");
+      },
+      audioVideoDidStop: () => {
+        if (resources && resourcesRef.current === resources) {
+          void recoverBroadcast(resources);
+        }
+      },
+    };
+    const contentShareObserver: ContentShareObserver = {
+      contentShareDidStop: () => {
+        if (
+          resources &&
+          resourcesRef.current === resources &&
+          displayStream.getVideoTracks()[0]?.readyState === "live"
+        ) {
+          void recoverBroadcast(resources);
+        }
+      },
+    };
+
+    meetingSession.audioVideo.addObserver(audioVideoObserver);
+    meetingSession.audioVideo.addContentShareObserver(contentShareObserver);
+    try {
+      meetingSession.audioVideo.start();
+      await meetingSession.audioVideo.startContentShare(contentStream);
+    } catch (error) {
+      meetingSession.audioVideo.removeObserver(audioVideoObserver);
+      meetingSession.audioVideo.removeContentShareObserver(contentShareObserver);
+      void meetingSession.audioVideo.stopContentShare();
+      meetingSession.audioVideo.stop();
+      void meetingSession.destroy();
+      contentStream.getTracks().forEach((track) => track.stop());
+      throw error;
+    }
+
+    resources = {
+      audioVideoObserver,
+      contentShareObserver,
+      displayStream,
+      microphoneStream,
+      meetingSession,
+      sessionSlug: liveSession.sessionSlug,
+      transcriptionPeer: null,
+    };
+    resourcesRef.current = resources;
+    return resources;
+  }
+
+  async function recoverBroadcast(failedResources: BroadcastResources) {
+    if (
+      broadcastRecoveringRef.current ||
+      resourcesRef.current !== failedResources ||
+      failedResources.displayStream.getVideoTracks()[0]?.readyState !== "live"
+    ) {
+      return;
+    }
+
+    broadcastRecoveringRef.current = true;
+    transcriptionReconnectingRef.current = false;
+    disposeBroadcastResources(failedResources, false);
+    setError("화면 전송 연결을 복구하고 있습니다.");
+
+    try {
+      for (
+        let attempt = 0;
+        attempt < MAX_BROADCAST_RECOVERY_ATTEMPTS;
+        attempt += 1
+      ) {
+        if (
+          resourcesRef.current !== failedResources ||
+          failedResources.displayStream.getVideoTracks()[0]?.readyState !== "live"
+        ) {
+          return;
+        }
+
+        if (attempt > 0) {
+          await new Promise((resolve) =>
+            setTimeout(
+              resolve,
+              Math.min(
+                BROADCAST_RECOVERY_DELAY_MS * 2 ** (attempt - 1),
+                15_000,
+              ),
+            ),
+          );
+        }
+
+        try {
+          const resumedSession = await requestResumeSession(
+            failedResources.sessionSlug,
+          );
+          const recoveredResources = await connectBroadcast(
+            resumedSession,
+            failedResources.displayStream,
+            failedResources.microphoneStream,
+          );
+          setActiveSession(resumedSession);
+          setError("");
+
+          if (recoveredResources.microphoneStream) {
+            try {
+              const csrf = csrfHeadersRef.current ?? (await csrfHeader());
+              csrfHeadersRef.current = csrf;
+              recoveredResources.transcriptionPeer = await connectTranscription(
+                recoveredResources.microphoneStream,
+                recoveredResources.meetingSession,
+                recoveredResources.sessionSlug,
+                csrf,
+              );
+            } catch {
+              setError(
+                "화면 전송은 복구되었지만 실시간 음성 전사를 연결하지 못했습니다.",
+              );
+            }
+          }
+          return;
+        } catch {
+          // Retry with a fresh presenter attendee while the capture stream is alive.
+        }
+      }
+
+      if (resourcesRef.current === failedResources) {
+        setError(
+          "화면 전송을 자동 복구하지 못했습니다. 화면 공유 다시 시작을 눌러주세요.",
+        );
+      }
+    } finally {
+      broadcastRecoveringRef.current = false;
+    }
+  }
+
   const startSession = async () => {
     if (!canStart) return;
 
@@ -245,15 +439,13 @@ export function LiveSessionManager({
     transcriptionReconnectAttemptsRef.current = 0;
     let displayStream: MediaStream | null = null;
     let microphoneStream: MediaStream | null = null;
-    let meetingSession: MeetingSession | null = null;
-    let transcriptionPeer: RTCPeerConnection | null = null;
+    let microphoneWarning = "";
 
     try {
       if (!navigator.mediaDevices?.getDisplayMedia) {
         throw new Error("이 브라우저에서는 화면 공유를 사용할 수 없습니다.");
       }
 
-      stopBrowserMedia();
       displayStream = await navigator.mediaDevices.getDisplayMedia({
         video: {
           displaySurface: "monitor",
@@ -267,46 +459,42 @@ export function LiveSessionManager({
         throw new Error("화면 선택 창에서 전체 화면을 선택해주세요.");
       }
 
-      microphoneStream = await navigator.mediaDevices.getUserMedia({
-        video: false,
-        audio: {
-          autoGainControl: true,
-          echoCancellation: true,
-          noiseSuppression: true,
-        },
-      });
+      try {
+        microphoneStream = await navigator.mediaDevices.getUserMedia({
+          video: false,
+          audio: {
+            autoGainControl: true,
+            echoCancellation: true,
+            noiseSuppression: true,
+          },
+        });
+      } catch {
+        microphoneWarning =
+          "마이크를 사용할 수 없어 화면만 전송합니다. 실시간 음성 전사는 제공되지 않습니다.";
+      }
 
       const csrf = await csrfHeader();
       csrfHeadersRef.current = csrf;
-      const liveSession = await request<LiveSessionStart>(
-        "/api/admin/live-sessions/start",
-        {
-          method: "POST",
-          headers: { "Content-Type": "application/json", ...csrf },
-          body: JSON.stringify({ sessionName, presenterName, password }),
-        },
-      );
+      const liveSession = activeSession
+        ? await requestResumeSession(activeSession.sessionSlug)
+        : await request<LiveSessionStart>("/api/admin/live-sessions/start", {
+            method: "POST",
+            headers: { "Content-Type": "application/json", ...csrf },
+            body: JSON.stringify({ sessionName, presenterName, password }),
+          });
       setActiveSession(liveSession);
       setSessionName(liveSession.sessionName);
       setPresenterName(liveSession.presenterName);
 
-      meetingSession = await createMeetingSession(liveSession.chime, "LivePresenter");
-      meetingSession.audioVideo.start();
-      await meetingSession.audioVideo.startContentShare(displayStream);
-      transcriptionPeer = await connectTranscription(
-        microphoneStream,
-        meetingSession,
-        liveSession.sessionSlug,
-        csrf,
-      );
-
-      resourcesRef.current = {
+      const previousResources = resourcesRef.current;
+      const resources = await connectBroadcast(
+        liveSession,
         displayStream,
         microphoneStream,
-        meetingSession,
-        sessionSlug: liveSession.sessionSlug,
-        transcriptionPeer,
-      };
+      );
+      if (previousResources && previousResources !== resources) {
+        disposeBroadcastResources(previousResources, true);
+      }
       videoTrack.addEventListener(
         "ended",
         () => {
@@ -317,17 +505,31 @@ export function LiveSessionManager({
         },
         { once: true },
       );
-    } catch (caught) {
-      transcriptionPeer?.close();
-      if (meetingSession) {
-        void meetingSession.audioVideo.stopContentShare();
-        meetingSession.audioVideo.stop();
-        void meetingSession.deviceController.destroy();
+
+      if (microphoneStream) {
+        try {
+          resources.transcriptionPeer = await connectTranscription(
+            microphoneStream,
+            resources.meetingSession,
+            liveSession.sessionSlug,
+            csrf,
+          );
+        } catch {
+          microphoneWarning =
+            "화면은 전송 중이지만 실시간 음성 전사를 연결하지 못했습니다.";
+        }
       }
-      displayStream?.getTracks().forEach((track) => track.stop());
-      microphoneStream?.getTracks().forEach((track) => track.stop());
+      setError(microphoneWarning);
+    } catch (caught) {
+      const resources = resourcesRef.current;
+      if (resources?.displayStream === displayStream) {
+        stopBrowserMedia();
+      } else {
+        displayStream?.getTracks().forEach((track) => track.stop());
+        microphoneStream?.getTracks().forEach((track) => track.stop());
+      }
       if (caught instanceof DOMException && caught.name === "NotAllowedError") {
-        setError("화면 공유 또는 마이크 권한이 허용되지 않았습니다.");
+        setError("화면 공유 권한이 허용되지 않았습니다.");
       } else {
         setError(
           caught instanceof Error
@@ -414,7 +616,11 @@ export function LiveSessionManager({
           disabled={!canStart}
           type="submit"
         >
-          {saving ? "처리 중" : "발표 시작"}
+          {saving
+            ? "처리 중"
+            : activeSession
+              ? "화면 공유 다시 시작"
+              : "발표 시작"}
         </button>
         <button
           className={STOP_BUTTON_CLASS_NAME}
