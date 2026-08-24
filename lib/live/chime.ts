@@ -1,4 +1,4 @@
-import type { MeetingSession } from "amazon-chime-sdk-js";
+import type { Destroyable, MeetingSession } from "amazon-chime-sdk-js";
 
 import type { ChimeJoin } from "@/lib/live/types";
 
@@ -10,6 +10,8 @@ export type TranscriptDataMessage = {
   text?: string;
 };
 
+export type LiveMeetingSession = MeetingSession & Destroyable;
+
 let chimeSdkPromise: Promise<typeof import("amazon-chime-sdk-js")> | null = null;
 
 export function preloadChimeSdk() {
@@ -20,7 +22,7 @@ export function preloadChimeSdk() {
 export async function createMeetingSession(
   join: ChimeJoin,
   name: string,
-): Promise<MeetingSession> {
+): Promise<LiveMeetingSession> {
   const {
     ConsoleLogger,
     DefaultDeviceController,

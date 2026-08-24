@@ -3,7 +3,6 @@
 import type {
   AudioVideoObserver,
   DataMessage,
-  MeetingSession,
   VideoTileState,
 } from "amazon-chime-sdk-js";
 import { useEffect, useRef, useState } from "react";
@@ -12,6 +11,7 @@ import { ApiError, csrfHeader, request } from "@/lib/api-client";
 import {
   createMeetingSession,
   TRANSCRIPT_DATA_TOPIC,
+  type LiveMeetingSession,
   type TranscriptDataMessage,
 } from "@/lib/live/chime";
 import type { ChimeJoin } from "@/lib/live/types";
@@ -25,7 +25,7 @@ type ConnectionStatus =
 type TranscriptLine = { id: string; text: string };
 
 const MAX_TRANSCRIPT_CHARACTERS = 300;
-const MAX_RECONNECT_ATTEMPTS = 3;
+const MAX_RECONNECT_ATTEMPTS = 5;
 const RECONNECT_DELAY_MS = 3_000;
 
 function keepRecentTranscript(lines: TranscriptLine[]) {
@@ -52,7 +52,7 @@ export function LiveSessionViewer({
 
   useEffect(() => {
     const videoElement = videoRef.current;
-    let meetingSession: MeetingSession | null = null;
+    let meetingSession: LiveMeetingSession | null = null;
     let observer: AudioVideoObserver | null = null;
     let disposed = false;
     let boundTileId: number | null = null;
@@ -99,7 +99,7 @@ export function LiveSessionViewer({
         TRANSCRIPT_DATA_TOPIC,
       );
       meetingSession.audioVideo.stop();
-      void meetingSession.deviceController.destroy();
+      void meetingSession.destroy();
       meetingSession = null;
       observer = null;
     };
@@ -133,6 +133,7 @@ export function LiveSessionViewer({
         meetingSession = await createMeetingSession(join, "LiveViewer");
         observer = {
           audioVideoDidStart: () => {
+            reconnectAttempts = 0;
             if (!disposed) setStatus("waiting");
           },
           audioVideoDidStop: () => {
@@ -170,7 +171,7 @@ export function LiveSessionViewer({
         );
         meetingSession.audioVideo.start();
       } catch (error) {
-        if (error instanceof ApiError && [403, 404].includes(error.status)) {
+        if (error instanceof ApiError && error.status === 404) {
           setStatus("ended");
           return;
         }
