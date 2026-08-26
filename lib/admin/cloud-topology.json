@@ -1,0 +1,14 @@
+{
+  "snapshotAt": "",
+  "title": "Local development",
+  "description": "Example topology for local development",
+  "nodes": [
+    { "id": "web", "kind": "compute", "provider": "shared", "label": "Next.js", "subtitle": "localhost:3010", "position": { "x": 0, "y": 0 } },
+    { "id": "api", "kind": "compute", "provider": "shared", "label": "Spring Boot", "subtitle": "localhost:8080", "position": { "x": 360, "y": 0 } },
+    { "id": "db", "kind": "database", "provider": "shared", "label": "PostgreSQL", "subtitle": "localhost:5432", "position": { "x": 720, "y": 0 } }
+  ],
+  "edges": [
+    { "id": "web-api", "source": "web", "target": "api", "label": "HTTP" },
+    { "id": "api-db", "source": "api", "target": "db", "label": "JDBC" }
+  ]
+}
