@@ -30,16 +30,6 @@ export default async function PersonalMandalartPage({
       <MandalartNightSky />
       <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_center,transparent_22%,rgba(3,5,10,0.22)_58%,rgba(3,5,10,0.88)_100%)]" />
 
-      <div className="relative z-10 mx-auto flex w-full max-w-[760px] flex-col items-center text-center">
-        <p className="text-sm font-semibold tracking-[-0.02em] text-[#8fafff]">
-          나의 만다라트
-        </p>
-        <h1 className="mt-5 text-[clamp(2.2rem,5vw,4.5rem)] font-bold leading-[1.12] tracking-[-0.07em] text-white">
-          목표를 하나씩
-          <br />
-          채워갈 시간이에요.
-        </h1>
-      </div>
     </section>
   );
 }
