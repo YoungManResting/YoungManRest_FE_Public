@@ -68,11 +68,15 @@ export function SiteBrand({
   );
 }
 
-export function SiteLoginButton() {
+export function SiteLoginButton({ dark = false }: { dark?: boolean }) {
   return (
     <Link
       href="/login"
-      className="relative inline-flex min-h-8 cursor-pointer items-center justify-center whitespace-nowrap rounded-lg border-0 bg-[#3182f6] px-3 py-1.5 text-sm font-semibold leading-4 text-white no-underline"
+      className={`relative inline-flex min-h-8 cursor-pointer items-center justify-center whitespace-nowrap rounded-lg border-0 px-3 py-1.5 text-sm font-semibold leading-4 text-white no-underline ${
+        dark
+          ? "bg-[#5d8cff] shadow-[0_0_18px_rgba(93,140,255,0.25)]"
+          : "bg-[#3182f6]"
+      }`}
     >
       로그인
     </Link>
@@ -113,11 +117,13 @@ function SiteHeaderContent({
   showNavigation,
   navigationItems,
   rightAction,
+  dark,
 }: {
   user: Awaited<ReturnType<typeof getSessionUser>>;
   showNavigation: boolean;
   navigationItems?: MenuItem[];
   rightAction?: ReactNode;
+  dark: boolean;
 }) {
   const loggedIn = user?.authenticated ?? false;
   const defaultMenus = user?.isAdmin
@@ -137,7 +143,11 @@ function SiteHeaderContent({
               <Link
                 key={item.label}
                 href={item.href}
-                className="relative inline-flex min-h-9 min-w-9 shrink-0 items-center justify-center overflow-visible whitespace-nowrap rounded-lg border-0 bg-transparent px-3 py-2 text-sm font-medium leading-5 text-[#23242a] no-underline transition-colors hover:bg-transparent hover:text-[#23242a] focus-visible:bg-transparent focus-visible:text-[#23242a] focus-visible:outline-none"
+                className={`relative inline-flex min-h-9 min-w-9 shrink-0 items-center justify-center overflow-visible whitespace-nowrap rounded-lg border-0 bg-transparent px-3 py-2 text-sm font-medium leading-5 no-underline transition-colors focus-visible:outline-none ${
+                  dark
+                    ? "text-white/62 hover:text-white focus-visible:text-white"
+                    : "text-[#23242a] hover:text-[#23242a] focus-visible:text-[#23242a]"
+                }`}
               >
                 {item.label}
               </Link>
@@ -147,7 +157,7 @@ function SiteHeaderContent({
       </div>
 
       {rightAction}
-      {loggedIn ? <SiteAccountActions /> : <SiteLoginButton />}
+      {loggedIn ? <SiteAccountActions dark={dark} /> : <SiteLoginButton dark={dark} />}
     </>
   );
 }
@@ -158,19 +168,25 @@ export async function SiteHeader({
   brandHref = "/",
   navigationItems,
   rightAction,
+  dark = false,
 }: {
   minimal?: boolean;
   showNavigation?: boolean;
   brandHref?: string | null;
   navigationItems?: MenuItem[];
   rightAction?: ReactNode;
+  dark?: boolean;
 }) {
   const user = minimal ? null : await getSessionUser();
 
   return (
-    <header className="sticky top-0 z-[2147483647] h-auto min-h-[52px] w-full bg-white/85 font-bold shadow-none backdrop-blur-[8px] [font-synthesis:auto]">
+    <header
+      className={`sticky top-0 z-[2147483647] h-auto min-h-[52px] w-full font-bold shadow-none backdrop-blur-[8px] [font-synthesis:auto] ${
+        dark ? "bg-[#03050a]/85 text-white" : "bg-white/85"
+      }`}
+    >
       <div className="relative box-border flex min-h-[52px] w-full items-center justify-between px-4 min-[840px]:grid min-[840px]:grid-cols-[auto_minmax(0,1fr)_auto_auto]">
-        <SiteBrand href={brandHref} />
+      <SiteBrand dark={dark} href={brandHref} />
 
         {!minimal && (
           <SiteHeaderContent
@@ -178,6 +194,7 @@ export async function SiteHeader({
             showNavigation={showNavigation}
             navigationItems={navigationItems}
             rightAction={rightAction}
+            dark={dark}
           />
         )}
       </div>
