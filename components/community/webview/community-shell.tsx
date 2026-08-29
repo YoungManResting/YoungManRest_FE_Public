@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
 
 import { CommunityHero } from "@/components/community/community-hero";
+import type { CommunityPost } from "@/lib/community/server-api";
 import { CommunityPostNavigation } from "./community-post-navigation";
 
 const CATEGORIES = [
@@ -14,14 +15,20 @@ const CATEGORIES = [
 ];
 
 /** 카테고리 전환에도 유지되는 웹뷰 커뮤니티 공통 셸. */
-export function CommunityShell({ children }: { children: ReactNode }) {
+export function CommunityShell({
+  children,
+  latestPost,
+}: {
+  children: ReactNode;
+  latestPost: CommunityPost | null;
+}) {
   const pathname = usePathname();
   const categoryPath = pathname.split("/")[3];
 
   return (
     <div className="webview-content w-full flex-1 bg-white">
       <CommunityPostNavigation>
-        <CommunityHero communityPath="/webview/community" edgeToEdge />
+        <CommunityHero post={latestPost} communityPath="/webview/community" edgeToEdge />
         <nav
           aria-label="커뮤니티 카테고리"
           className="overflow-x-auto pt-5 [scrollbar-width:none]"

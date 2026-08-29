@@ -3,6 +3,8 @@ import Image from "next/image";
 import Link from "next/link";
 import type { Metadata } from "next";
 import { AiSummary } from "@/components/community/ai-summary";
+import { CommunityPostViewTracker } from "@/components/community/community-post-view-tracker";
+import { parseCommunityPostSlug } from "@/lib/community/post-url";
 
 const CATEGORY_LABELS: Record<string, string> = {
   it: "IT이슈",
@@ -69,9 +71,10 @@ export async function generateMetadata({
   params: Promise<{ category: string; slug: string }>;
 }): Promise<Metadata> {
   const { slug } = await params;
+  const { title } = parseCommunityPostSlug(slug);
 
   return {
-    title: `${titleFromSlug(decodeURIComponent(slug))} - 쉬었음.com`,
+    title: `${titleFromSlug(title)} - 쉬었음.com`,
   };
 }
 
@@ -82,13 +85,14 @@ export default async function CommunityDetailPage({
 }) {
   const { category, slug } = await params;
   const categoryPath = decodeURIComponent(category);
-  const postSlug = decodeURIComponent(slug);
+  const { postId, title: postSlug } = parseCommunityPostSlug(slug);
   const categoryLabel =
     CATEGORY_LABELS[categoryPath] ?? categoryPath.replaceAll("-", " ");
   const title = titleFromSlug(postSlug);
 
   return (
     <article className="min-h-full overflow-x-hidden bg-white text-[#333d4b]">
+      <CommunityPostViewTracker postId={postId} />
       <nav aria-label="브레드크럼" className="mb-8">
         <ol className="flex flex-wrap items-center gap-1.5 text-sm font-semibold text-[#6b7684]">
           <li>

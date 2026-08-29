@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 
 import { CommunityHero } from "@/components/community/community-hero";
 import { CommunityPostSections } from "@/components/community/community-post-sections";
+import { getCommunityPosts, getPopularCommunityPosts } from "@/lib/community/server-api";
 
 const CATEGORY_LABELS: Record<string, string> = {
   it: "IT이슈",
@@ -34,11 +35,15 @@ export default async function CommunityCategoryPage({
   const { category } = await params;
   const decodedCategory = decodeURIComponent(category);
   const categoryLabel = getCategoryLabel(category);
+  const [posts, popularPosts] = await Promise.all([
+    getCommunityPosts(decodedCategory),
+    getPopularCommunityPosts(),
+  ]);
 
   return (
     <>
-      <CommunityHero />
-      <CommunityPostSections categoryLabel={categoryLabel} categoryPath={decodedCategory} />
+      <CommunityHero post={posts[0] ?? null} />
+      <CommunityPostSections categoryLabel={categoryLabel} posts={posts} popularPosts={popularPosts} />
     </>
   );
 }
