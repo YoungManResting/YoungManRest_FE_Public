@@ -1,0 +1,13 @@
+import { sitemapResponse } from "@/lib/sitemap";
+import { SITE_ORIGIN } from "@/lib/site";
+
+/** 서비스 랜딩 페이지 사이트맵. */
+export function GET() {
+  return sitemapResponse([
+    {
+      url: SITE_ORIGIN,
+      changeFrequency: "monthly",
+      priority: 1,
+    },
+  ]);
+}

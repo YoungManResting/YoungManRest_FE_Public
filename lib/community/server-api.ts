@@ -1,3 +1,5 @@
+import type { JSONContent } from "@tiptap/core";
+
 const API_BASE_URL = process.env.API_BASE_URL ?? "http://127.0.0.1:8080";
 
 export type CommunityBoard = {
@@ -11,8 +13,23 @@ export type CommunityPost = {
   boardSlug: string;
   boardName: string;
   title: string;
+  authorNickname: string;
+  anonymous: boolean;
   thumbnailUrl: string | null;
   viewCount: number;
+  createdAt: string;
+};
+
+export type CommunityPostDetail = CommunityPost & {
+  content: JSONContent;
+};
+
+export type CommunityComment = {
+  id: number;
+  authorId: number;
+  authorNickname: string;
+  content: string;
+  parentCommentId: number | null;
   createdAt: string;
 };
 
@@ -22,6 +39,10 @@ type CommunityBoardListResponse = {
 
 type CommunityPostListResponse = {
   posts: CommunityPost[];
+};
+
+type CommunityCommentListResponse = {
+  comments: CommunityComment[];
 };
 
 /** 커뮤니티 공통 레이아웃에서 활성 게시판 목록을 읽는다. */
@@ -47,6 +68,31 @@ export async function getCommunityPosts(boardSlug?: string): Promise<CommunityPo
 
     const { posts } = (await response.json()) as CommunityPostListResponse;
     return posts;
+  } catch {
+    return [];
+  }
+}
+
+/** 게시글 상세 화면에 필요한 본문 첫 이미지 정보를 읽는다. */
+export async function getCommunityPost(postId: number): Promise<CommunityPostDetail | null> {
+  try {
+    const response = await fetch(`${API_BASE_URL}/api/community/posts/${postId}`);
+    if (!response.ok) return null;
+
+    return (await response.json()) as CommunityPostDetail;
+  } catch {
+    return null;
+  }
+}
+
+/** 상세 화면의 댓글 목록을 읽는다. */
+export async function getCommunityComments(postId: number): Promise<CommunityComment[]> {
+  try {
+    const response = await fetch(`${API_BASE_URL}/api/community/posts/${postId}/comments`);
+    if (!response.ok) return [];
+
+    const { comments } = (await response.json()) as CommunityCommentListResponse;
+    return comments;
   } catch {
     return [];
   }

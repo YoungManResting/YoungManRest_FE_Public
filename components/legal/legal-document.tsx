@@ -123,8 +123,7 @@ export function LegalDocument({
             <section className="mt-14 rounded-[20px] bg-[#f8fafc] px-7 py-8">
               <h2 className="m-0 text-[16px] font-bold text-[#1a1f29]">안내</h2>
               <p className="m-0 mt-2 text-[14px] leading-[1.75] text-[rgba(3,24,50,0.6)]">
-                이 문서는 서비스 준비를 위해 작성된 예시 약관이며, 실제 운영 시
-                내용이 변경될 수 있습니다.
+                해당 약관은 변경될 수 있습니다.
               </p>
               <div className="mt-6 border-t border-[#eceff3] pt-5">
                 <Link
