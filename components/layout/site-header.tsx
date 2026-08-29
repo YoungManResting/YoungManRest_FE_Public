@@ -1,6 +1,7 @@
 import Link from "next/link";
 import Image from "next/image";
 import { Bell, UserRound } from "lucide-react";
+import type { ReactNode } from "react";
 
 import { getSessionUser } from "@/lib/session";
 
@@ -111,10 +112,12 @@ function SiteHeaderContent({
   user,
   showNavigation,
   navigationItems,
+  rightAction,
 }: {
   user: Awaited<ReturnType<typeof getSessionUser>>;
   showNavigation: boolean;
   navigationItems?: MenuItem[];
+  rightAction?: ReactNode;
 }) {
   const loggedIn = user?.authenticated ?? false;
   const defaultMenus = user?.isAdmin
@@ -143,6 +146,7 @@ function SiteHeaderContent({
         )}
       </div>
 
+      {rightAction}
       {loggedIn ? <SiteAccountActions /> : <SiteLoginButton />}
     </>
   );
@@ -153,11 +157,13 @@ export async function SiteHeader({
   showNavigation = true,
   brandHref = "/",
   navigationItems,
+  rightAction,
 }: {
   minimal?: boolean;
   showNavigation?: boolean;
   brandHref?: string | null;
   navigationItems?: MenuItem[];
+  rightAction?: ReactNode;
 }) {
   const user = minimal ? null : await getSessionUser();
 
@@ -171,6 +177,7 @@ export async function SiteHeader({
             user={user}
             showNavigation={showNavigation}
             navigationItems={navigationItems}
+            rightAction={rightAction}
           />
         )}
       </div>
