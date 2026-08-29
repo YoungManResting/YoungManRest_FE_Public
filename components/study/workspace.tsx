@@ -2,10 +2,8 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import dynamic from "next/dynamic";
-import { File } from "lucide-react";
 
 import { GithubIcon } from "@/components/ui/icons";
-import { FileKindIcon } from "@/components/ui/file-icon";
 import { ApiError } from "@/lib/api-client";
 import {
   executeStudyCode,
@@ -102,9 +100,6 @@ export function Workspace({
     () => createStudyWorkspace(initialSchedule, initialSourceCodes),
     [initialSchedule, initialSourceCodes],
   );
-  const [tabIds, setTabIds] = useState<string[]>(
-    initialWorkspace.initialTabIds,
-  );
   const [activeId, setActiveId] = useState<string>(
     initialWorkspace.initialActiveId,
   );
@@ -153,30 +148,13 @@ export function Workspace({
     [gitContents, studyWorkspace.files],
   );
 
-  const openFile = useCallback((id: string) => {
-    setTabIds((prev) => (prev.includes(id) ? prev : [...prev, id]));
-    setActiveId(id);
-  }, []);
+  const openFile = useCallback((id: string) => setActiveId(id), []);
 
   const openFiles = useCallback((ids: string[]) => {
     if (ids.length === 0) return;
 
-    setTabIds((prev) => [...prev, ...ids.filter((id) => !prev.includes(id))]);
     setActiveId(ids[0]);
   }, []);
-
-  const closeTab = useCallback(
-    (id: string) => {
-      const index = tabIds.indexOf(id);
-      const next = tabIds.filter((tabId) => tabId !== id);
-
-      setTabIds(next);
-      setActiveId((current) =>
-        current === id ? (next[index] ?? next[index - 1] ?? "") : current,
-      );
-    },
-    [tabIds],
-  );
 
   const problems = useMemo(() => sourceProblems(scheduleSource), [scheduleSource]);
   const serializedProblems = JSON.stringify(problems);
@@ -316,6 +294,7 @@ export function Workspace({
   return (
     <>
       <StudyShell
+        frameContent={false}
         sidebar={
           <Explorer
             activeId={activeId}
@@ -330,6 +309,7 @@ export function Workspace({
           />
         }
       >
+        <div className="flex min-h-0 flex-1 flex-col overflow-hidden bg-code-bg md:rounded-md md:border md:border-code-border">
         {/* mobile file switcher — the explorer is desktop only */}
         <div className="thin-scroll flex shrink-0 gap-1.5 overflow-x-auto border-b border-code-border bg-code-panel px-2 py-1.5 md:hidden">
           {studyWorkspace.files.map((file) => (
@@ -348,58 +328,12 @@ export function Workspace({
           ))}
         </div>
 
-        {/* editor tabs */}
-        <div
-          role="group"
-          aria-label="편집기 탭"
-          className="thin-scroll flex h-9 shrink-0 items-stretch overflow-x-auto border-b border-code-border bg-code-panel"
-        >
-          {tabIds.map((id) => {
-            const file = fileMap[id];
-            if (!file) return null;
-            const isActive = id === activeId;
-
-            return (
-              <div
-                key={id}
-                className={`flex shrink-0 items-center border-r border-code-border pr-2 transition-colors ${
-                  isActive
-                    ? "border-t border-t-accent bg-code-bg text-code-fg"
-                    : "text-code-faint hover:bg-code-bg/60 hover:text-code-dim"
-                }`}
-              >
-                <button
-                  type="button"
-                  onClick={() => setActiveId(id)}
-                  aria-pressed={isActive}
-                  className="flex items-center gap-2 py-1.5 pl-3.5 pr-2 text-[12.5px]"
-                >
-                  {isProblemSource(file) ? (
-                    <File aria-hidden="true" className="size-4 shrink-0" />
-                  ) : (
-                    <FileKindIcon kind={file.kind} className="size-4 shrink-0" />
-                  )}
-                  <span>{file.name}</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => closeTab(id)}
-                  className="flex size-5 items-center justify-center rounded text-[13px] leading-none transition-colors hover:bg-white/10"
-                >
-                  <span aria-hidden="true">×</span>
-                  <span className="sr-only">{file.name} 탭 닫기</span>
-                </button>
-              </div>
-            );
-          })}
-        </div>
-
         {activeFile ? (
           <>
             {activeFile.kind !== "schedule" && (
-              <div className="relative flex min-h-9 shrink-0 items-center gap-2 px-4 font-mono text-[16px] text-code-faint">
+              <div className="relative flex min-h-9 shrink-0 items-center gap-2 px-4 font-mono text-[14px] text-code-faint">
                 <div className="flex min-w-0 flex-1 items-center gap-1.5 overflow-hidden">
-                {activeFile.breadcrumbs.map((crumb, i) => (
+                {activeFile.breadcrumbs.slice(1).map((crumb, i) => (
                   <span
                     key={`${crumb}-${i}`}
                     className="flex items-center gap-1.5"
@@ -412,7 +346,7 @@ export function Workspace({
                           : ""
                       }
                     >
-                      {i === 0 ? studyGroupName : crumb}
+                      {crumb}
                     </span>
                   </span>
                 ))}
@@ -420,12 +354,12 @@ export function Workspace({
                 </div>
 
                 {isProblemSource(activeFile) && (
-                  <div className="ml-auto flex shrink-0 items-center gap-1.5">
+                  <div className="ml-auto flex shrink-0 items-center gap-1.5 font-sans">
                     <button
                       type="button"
                       onClick={() => setSyncMode("push")}
                       disabled={!canEditActiveSource}
-                      className="flex h-8 shrink-0 items-center gap-1.5 rounded-lg border border-code-border bg-code-raised px-3 text-[16px] font-semibold text-code-dim transition-colors hover:border-code-faint hover:text-code-fg focus:outline-none focus-visible:border-accent disabled:cursor-not-allowed disabled:opacity-40"
+                      className="flex h-8 shrink-0 items-center gap-1.5 rounded-full bg-accent px-4 text-[12px] font-semibold text-white transition-colors hover:bg-accent-soft focus:outline-none disabled:cursor-not-allowed disabled:opacity-40"
                     >
                       <GithubIcon className="size-4" />
                       Git에 저장하기
@@ -434,7 +368,7 @@ export function Workspace({
                       type="button"
                       onClick={() => setSyncMode("pull")}
                       disabled={!canEditActiveSource}
-                      className="flex h-8 shrink-0 items-center gap-1.5 rounded-lg border border-code-border bg-code-raised px-3 text-[16px] font-semibold text-code-dim transition-colors hover:border-code-faint hover:text-code-fg focus:outline-none focus-visible:border-accent disabled:cursor-not-allowed disabled:opacity-40"
+                      className="flex h-8 shrink-0 items-center gap-1.5 rounded-full bg-accent px-4 text-[12px] font-semibold text-white transition-colors hover:bg-accent-soft focus:outline-none disabled:cursor-not-allowed disabled:opacity-40"
                     >
                       <GithubIcon className="size-4" />
                       Git에서 불러오기
@@ -442,7 +376,7 @@ export function Workspace({
                     <div
                       role="group"
                       aria-label={`${activeFile.name} 편집 언어`}
-                      className="flex h-8 overflow-hidden rounded-lg bg-[#3182f6] p-0.5"
+                      className="flex h-8 items-center overflow-hidden rounded-full border border-code-border bg-code-raised p-0.5"
                     >
                       {(["java", "python"] as const).map((language) => (
                         <button
@@ -454,10 +388,10 @@ export function Workspace({
                             updatingLanguageId === activeFile.sourceCodeId
                           }
                           onClick={() => void changeLanguage(language)}
-                          className={`inline-flex min-w-16 cursor-pointer items-center justify-center whitespace-nowrap rounded-md px-3 text-[16px] font-semibold leading-5 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[#3182f6] disabled:cursor-not-allowed ${
+                          className={`inline-flex h-full cursor-pointer items-center justify-center whitespace-nowrap rounded-full px-4 text-[12px] font-semibold leading-5 transition-colors focus:outline-none disabled:cursor-not-allowed ${
                             activeFile.language === language
-                              ? "bg-white text-[#3182f6] shadow-sm"
-                              : "text-white/75 hover:bg-white/15 hover:text-white disabled:hover:bg-transparent disabled:hover:text-white/75"
+                              ? "bg-accent text-white hover:bg-accent-soft"
+                              : "text-code-dim hover:bg-code-hover hover:text-code-fg"
                           }`}
                         >
                           {language.toUpperCase()}
@@ -468,7 +402,7 @@ export function Workspace({
                       type="button"
                       onClick={executeCode}
                       disabled={isExecuting}
-                      className="relative inline-flex h-8 cursor-pointer items-center justify-center whitespace-nowrap rounded-lg border-0 bg-[#3182f6] px-3 text-[16px] font-semibold leading-5 text-white"
+                      className="relative inline-flex h-8 cursor-pointer items-center justify-center whitespace-nowrap rounded-full bg-accent px-4 text-[12px] font-semibold leading-5 text-white transition-colors hover:bg-accent-soft disabled:cursor-not-allowed disabled:opacity-60"
                     >
                       {isExecuting ? "실행 중..." : "코드실행"}
                     </button>
@@ -544,6 +478,7 @@ export function Workspace({
             </p>
           </div>
         )}
+        </div>
 
         {activeFile && isProblemSource(activeFile) && (
           <BottomPanel

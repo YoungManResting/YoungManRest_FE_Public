@@ -48,7 +48,7 @@ export async function StudyHome() {
           </nav>
 
           <div className="shrink-0 border-t border-code-border px-3 py-3">
-            <CreateStudyGroupTrigger className="flex h-8 w-full items-center justify-center gap-1.5 rounded-full bg-accent px-4 text-[12px] font-semibold text-white transition-colors hover:bg-accent-soft" />
+            <CreateStudyGroupTrigger className="flex h-8 w-full items-center justify-center gap-1.5 rounded border border-accent bg-accent px-4 text-[12px] font-semibold text-white transition-colors hover:bg-accent-soft" />
           </div>
         </StudySidebar>
       }
@@ -57,14 +57,14 @@ export async function StudyHome() {
         <div className="mx-auto w-full max-w-[860px] px-5 py-10">
           <h1 className="text-[20px] font-semibold text-code-fg">내 스터디</h1>
 
-          <CreateStudyGroupTrigger className="mt-4 flex h-11 w-full items-center justify-center gap-1.5 rounded-xl border border-dashed border-code-border text-[13px] font-semibold text-code-dim transition-colors hover:border-code-faint hover:text-code-fg md:hidden" />
+          <CreateStudyGroupTrigger className="mt-4 flex h-10 w-full items-center justify-center gap-1.5 rounded-md border border-dashed border-code-border text-[13px] font-semibold text-code-dim transition-colors hover:border-code-faint hover:bg-white/[0.05] hover:text-code-fg md:hidden" />
 
           <div className="mt-8 space-y-2">
             {studyGroups.map((group) => (
               <Link
                 key={group.studyGroupId}
                 href={studyGroupHref(group.studyGroupId)}
-                className="flex items-center gap-3 rounded-xl border border-code-border bg-code-panel px-4 py-3 text-[13px] font-semibold text-code-fg transition-colors hover:bg-code-hover"
+                className="flex items-center gap-3 rounded-md border border-code-border bg-code-panel px-4 py-3 text-[13px] font-semibold text-code-fg transition-colors hover:bg-code-hover"
               >
                 <StudyProgressIcon progress={100} className="size-5" />
                 <span className="min-w-0 flex-1 truncate">{group.studyGroupName}</span>

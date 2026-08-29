@@ -40,7 +40,6 @@ export type StudyWorkspace = {
   files: WorkspaceFile[];
   tree: TreeNode[];
   initialActiveId: string;
-  initialTabIds: string[];
 };
 
 export type SourceProblem = {
@@ -143,7 +142,6 @@ export function createStudyWorkspace(
       { type: "file", id: "schedule" },
     ],
     initialActiveId,
-    initialTabIds: [initialActiveId],
   };
 }
 

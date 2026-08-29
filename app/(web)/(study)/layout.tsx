@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import localFont from "next/font/local";
+import "./study.css";
 
 const hack = localFont({
   src: [
@@ -25,7 +26,8 @@ export default function StudyLayout({
 }>) {
   return (
     <div
-      className={`${hack.variable} study-font relative isolate flex h-dvh min-h-[592px] w-full flex-col overflow-hidden`}
+      data-study-workspace
+      className={`${hack.variable} study-font study-theme-2026 relative isolate flex h-dvh min-h-[592px] w-full flex-col overflow-hidden`}
     >
       <div className="flex min-h-0 flex-1 flex-col">{children}</div>
     </div>
