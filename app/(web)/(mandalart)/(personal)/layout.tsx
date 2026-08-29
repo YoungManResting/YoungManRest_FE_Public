@@ -7,7 +7,7 @@ export default function PersonalMandalartLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <div className="flex h-[100svh] w-full flex-col overflow-hidden bg-[#03050a]">
+    <div className="flex h-[100svh] w-full flex-col overflow-hidden bg-[#05070d] [&>div>header]:!bg-[#05070d]">
       <div className="shrink-0">
         <SiteHeader dark />
       </div>

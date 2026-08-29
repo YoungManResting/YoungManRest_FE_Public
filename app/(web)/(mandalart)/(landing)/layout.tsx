@@ -8,7 +8,7 @@ export default function MandalartLandingLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <div className="flex min-h-[100svh] flex-1 flex-col bg-[#03050a]">
+    <div className="flex min-h-[100svh] flex-1 flex-col bg-[#05070d] [&>footer]:!bg-[#05070d] [&>header]:!bg-[#05070d]">
       <SiteHeader dark />
       <main className="flex-1">{children}</main>
       <SiteFooter dark />
