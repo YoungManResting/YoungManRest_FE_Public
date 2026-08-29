@@ -1,6 +1,7 @@
 import Link from "next/link";
 import Image from "next/image";
 import { Bell, UserRound } from "lucide-react";
+import type { ReactNode } from "react";
 
 import { getSessionUser } from "@/lib/session";
 
@@ -10,10 +11,11 @@ type MenuItem = {
 };
 
 const MENUS: MenuItem[] = [
-  { label: "투두리스트", href: "/todolist" },
   { label: "스터디", href: "/study" },
   { label: "커뮤니티", href: "/community" },
+  { label: "Todo", href: "/todolist" },
   { label: "포트폴리오", href: "/portfolio" },
+  { label: "만다라트", href: "/mandalart" },
 ];
 
 export function SiteBrand({
@@ -66,11 +68,15 @@ export function SiteBrand({
   );
 }
 
-export function SiteLoginButton() {
+export function SiteLoginButton({ dark = false }: { dark?: boolean }) {
   return (
     <Link
       href="/login"
-      className="relative inline-flex min-h-8 cursor-pointer items-center justify-center whitespace-nowrap rounded-lg border-0 bg-[#3182f6] px-3 py-1.5 text-sm font-semibold leading-4 text-white no-underline"
+      className={`relative inline-flex min-h-8 cursor-pointer items-center justify-center whitespace-nowrap rounded-lg border-0 px-3 py-1.5 text-sm font-semibold leading-4 text-white no-underline ${
+        dark
+          ? "bg-[#5d8cff] shadow-[0_0_18px_rgba(93,140,255,0.25)]"
+          : "bg-[#3182f6]"
+      }`}
     >
       로그인
     </Link>
@@ -110,10 +116,14 @@ function SiteHeaderContent({
   user,
   showNavigation,
   navigationItems,
+  rightAction,
+  dark,
 }: {
   user: Awaited<ReturnType<typeof getSessionUser>>;
   showNavigation: boolean;
   navigationItems?: MenuItem[];
+  rightAction?: ReactNode;
+  dark: boolean;
 }) {
   const loggedIn = user?.authenticated ?? false;
   const defaultMenus = user?.isAdmin
@@ -123,17 +133,21 @@ function SiteHeaderContent({
 
   return (
     <>
-      <div className="hidden min-w-0 items-center justify-center min-[840px]:inline-flex min-[840px]:w-full">
+      <div className="hidden min-w-0 items-center justify-start min-[840px]:inline-flex min-[840px]:w-full">
         {showNavigation && (
           <nav
             aria-label="메뉴 바"
-            className="flex min-w-0 flex-nowrap items-center justify-center gap-0.5 overflow-visible whitespace-nowrap"
+            className="flex min-w-0 flex-nowrap items-center justify-start gap-0.5 overflow-visible whitespace-nowrap"
           >
             {menus.map((item) => (
               <Link
                 key={item.label}
                 href={item.href}
-                className="relative inline-flex min-h-9 min-w-9 shrink-0 items-center justify-center overflow-visible whitespace-nowrap rounded-lg border-0 bg-transparent px-3 py-2 text-sm font-medium leading-5 text-[#23242a] no-underline transition-colors hover:bg-transparent hover:text-[#23242a] focus-visible:bg-transparent focus-visible:text-[#23242a] focus-visible:outline-none"
+                className={`relative inline-flex min-h-9 min-w-9 shrink-0 items-center justify-center overflow-visible whitespace-nowrap rounded-lg border-0 bg-transparent px-3 py-2 text-sm font-medium leading-5 no-underline transition-colors focus-visible:outline-none ${
+                  dark
+                    ? "text-white/62 hover:text-white focus-visible:text-white"
+                    : "text-[#23242a] hover:text-[#23242a] focus-visible:text-[#23242a]"
+                }`}
               >
                 {item.label}
               </Link>
@@ -142,7 +156,8 @@ function SiteHeaderContent({
         )}
       </div>
 
-      {loggedIn ? <SiteAccountActions /> : <SiteLoginButton />}
+      {rightAction}
+      {loggedIn ? <SiteAccountActions dark={dark} /> : <SiteLoginButton dark={dark} />}
     </>
   );
 }
@@ -152,24 +167,34 @@ export async function SiteHeader({
   showNavigation = true,
   brandHref = "/",
   navigationItems,
+  rightAction,
+  dark = false,
 }: {
   minimal?: boolean;
   showNavigation?: boolean;
   brandHref?: string | null;
   navigationItems?: MenuItem[];
+  rightAction?: ReactNode;
+  dark?: boolean;
 }) {
   const user = minimal ? null : await getSessionUser();
 
   return (
-    <header className="sticky top-0 z-[2147483647] h-auto min-h-[52px] w-full bg-white/85 font-bold shadow-none backdrop-blur-[8px] [font-synthesis:auto]">
+    <header
+      className={`sticky top-0 z-[2147483647] h-auto min-h-[52px] w-full font-bold shadow-none backdrop-blur-[8px] [font-synthesis:auto] ${
+        dark ? "bg-[#03050a]/85 text-white" : "bg-white/85"
+      }`}
+    >
       <div className="relative box-border flex min-h-[52px] w-full items-center justify-between px-4 min-[840px]:grid min-[840px]:grid-cols-[auto_minmax(0,1fr)_auto_auto]">
-        <SiteBrand href={brandHref} />
+      <SiteBrand dark={dark} href={brandHref} />
 
         {!minimal && (
           <SiteHeaderContent
             user={user}
             showNavigation={showNavigation}
             navigationItems={navigationItems}
+            rightAction={rightAction}
+            dark={dark}
           />
         )}
       </div>

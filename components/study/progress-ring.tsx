@@ -22,7 +22,7 @@ export function StudyProgressIcon({
         cy="11"
         fill="none"
         r={radius}
-        stroke="#e2e8f0"
+        stroke="var(--color-code-border)"
         strokeWidth="3"
       />
       <circle
@@ -30,7 +30,7 @@ export function StudyProgressIcon({
         cy="11"
         fill="none"
         r={radius}
-        stroke="#22c55e"
+        stroke="#72c892"
         strokeDasharray={circumference}
         strokeDashoffset={dashOffset}
         strokeLinecap="round"

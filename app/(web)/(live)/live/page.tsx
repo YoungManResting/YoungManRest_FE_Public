@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 import { SiteBrand } from "@/components/layout/site-header";
 import { getCurrentLiveSession } from "@/lib/live/server-api";
 
-import { LiveParticleField } from "./_components/live-particle-field";
+import { LiveParticleField } from "@/components/live/live-particle-field";
 import { LivePasswordEntry } from "./_components/live-password-entry";
 
 export const metadata: Metadata = {

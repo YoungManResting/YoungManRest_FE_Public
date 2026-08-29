@@ -16,12 +16,12 @@ function PanelSection({
   return (
     <section
       aria-live={live ? "polite" : undefined}
-      className="flex min-h-24 min-w-0 flex-col gap-1.5"
+      className="flex min-h-24 min-w-0 flex-col overflow-hidden rounded bg-code-panel"
     >
-      <div className="flex min-h-4 items-center gap-2 text-[11px] font-medium text-code-dim">
+      <div className="flex min-h-8 shrink-0 items-center gap-2 bg-code-panel px-3 text-[16px] font-medium text-code-dim">
         {heading}
       </div>
-      {children}
+      <div className="flex min-h-0 flex-1">{children}</div>
     </section>
   );
 }
@@ -44,8 +44,11 @@ export function BottomPanel({
     : "";
 
   return (
-    <div className="flex h-52 shrink-0 flex-col border-t border-code-border bg-code-bg sm:h-56">
-      <div className="grid min-h-0 flex-1 grid-cols-1 gap-3 overflow-y-auto px-4 py-3 sm:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
+    <section
+      aria-label="터미널"
+      className="mt-2 flex h-52 shrink-0 flex-col overflow-hidden rounded-md border border-code-border bg-code-panel sm:h-56"
+    >
+      <div className="grid min-h-0 flex-1 grid-cols-1 overflow-y-auto p-2 sm:grid-cols-[minmax(0,1fr)_1px_minmax(0,1fr)]">
         <PanelSection
           heading={<label htmlFor="standard-input">표준 입력</label>}
         >
@@ -56,9 +59,14 @@ export function BottomPanel({
             disabled={isRunning}
             spellCheck={false}
             placeholder="프로그램에 전달할 입력값을 작성하세요."
-            className="thin-scroll min-h-20 flex-1 resize-none rounded border border-code-border bg-code-panel px-2.5 py-2 font-mono text-xs leading-5 text-code-fg outline-none placeholder:text-code-line focus:border-accent disabled:opacity-60"
+            className="thin-scroll min-h-20 flex-1 resize-none border-0 bg-code-panel px-3 py-2 font-mono text-[14px] leading-[1.6] text-code-fg outline-none placeholder:text-code-line disabled:opacity-60"
           />
         </PanelSection>
+
+        <div
+          aria-hidden="true"
+          className="hidden bg-code-border sm:block"
+        />
 
         <PanelSection
           live
@@ -82,7 +90,7 @@ export function BottomPanel({
             </>
           }
         >
-          <pre className="thin-scroll min-h-20 flex-1 overflow-auto whitespace-pre-wrap break-words rounded border border-code-border bg-code-panel px-2.5 py-2 font-mono text-xs leading-5 text-code-fg">
+          <pre className="thin-scroll min-h-20 flex-1 overflow-auto whitespace-pre-wrap break-words bg-code-panel px-3 py-2 font-mono text-[14px] leading-[1.6] text-code-fg">
             {isRunning
               ? "코드를 실행하고 있습니다."
               : result
@@ -91,6 +99,6 @@ export function BottomPanel({
           </pre>
         </PanelSection>
       </div>
-    </div>
+    </section>
   );
 }

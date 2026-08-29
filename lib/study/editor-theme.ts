@@ -12,7 +12,7 @@ const editorTheme = EditorView.theme(
       height: "100%",
       backgroundColor: "var(--color-code-bg)",
       color: "var(--color-code-fg)",
-      fontSize: "12.5px",
+      fontSize: "16px",
     },
     "&.cm-focused": { outline: "none" },
     ".cm-scroller": {

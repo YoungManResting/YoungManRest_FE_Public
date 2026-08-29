@@ -42,7 +42,7 @@ function FileRow({
             ? "10px"
             : `${depth * 14 + 8}px`,
       }}
-      className={`flex w-full items-center gap-2 py-[3px] pr-2 text-left text-[12.5px] transition-colors ${
+      className={`flex w-full items-center gap-2 py-[3px] pr-2 text-left text-[14px] transition-colors ${
         active
           ? "bg-white/[0.08] text-code-fg"
           : "text-code-dim hover:bg-code-hover/60 hover:text-code-fg"
@@ -107,7 +107,7 @@ function Tree({
               aria-expanded={isOpen}
               onClick={openFolder}
               style={{ paddingLeft: `${depth * 14 - 4}px` }}
-              className="flex w-full items-center gap-1.5 py-[3px] pr-2 text-left text-[12.5px] text-code-fg transition-colors hover:bg-code-hover/60"
+              className="flex w-full items-center gap-1.5 py-[3px] pr-2 text-left text-[14px] text-code-fg transition-colors hover:bg-code-hover/60"
             >
               <StudyProgressIcon progress={70} />
               <span className="truncate">{node.name}</span>
@@ -287,10 +287,9 @@ export function Explorer({
         <div className="shrink-0 border-t border-code-border px-3 py-3">
           <div className="flex items-center gap-3">
             <div className="min-w-0">
-              <p className="truncate text-[12.5px] font-medium text-code-fg">
+              <p className="truncate text-[14px] font-medium text-code-fg">
                 정지혁
               </p>
-              <p className="text-[10.5px] text-code-faint">그룹장</p>
             </div>
             <button
               type="button"

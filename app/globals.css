@@ -144,6 +144,38 @@
 
 /* ---------- thin editor scrollbars ---------- */
 
+/* ---------- community editor image resize ---------- */
+
+.tiptap [data-node="image"] [data-resize-handle] {
+  z-index: 1;
+  width: 12px;
+  height: 12px;
+  border: 2px solid #ffffff;
+  border-radius: 999px;
+  background: #3182f6;
+  box-shadow: 0 1px 3px rgb(0 0 0 / 18%);
+}
+
+.tiptap [data-node="image"] [data-resize-handle="top-left"] {
+  cursor: nwse-resize;
+  transform: translate(-50%, -50%);
+}
+
+.tiptap [data-node="image"] [data-resize-handle="top-right"] {
+  cursor: nesw-resize;
+  transform: translate(50%, -50%);
+}
+
+.tiptap [data-node="image"] [data-resize-handle="bottom-left"] {
+  cursor: nesw-resize;
+  transform: translate(-50%, 50%);
+}
+
+.tiptap [data-node="image"] [data-resize-handle="bottom-right"] {
+  cursor: nwse-resize;
+  transform: translate(50%, 50%);
+}
+
 :where(.thin-scroll, .study-font .cm-scroller, .study-font .md-doc pre) {
   scrollbar-width: thin;
   scrollbar-color: #424242 transparent;

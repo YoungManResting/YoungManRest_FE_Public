@@ -1,6 +1,7 @@
 import { cookies } from "next/headers";
 
 import type { CurrentUser } from "@/lib/auth/api";
+import type { MandalartResponse } from "@/lib/mandalart/types";
 import type { TodoListResponse } from "@/lib/todo-list/types";
 
 const API_BASE_URL = process.env.API_BASE_URL ?? "http://127.0.0.1:8080";
@@ -34,5 +35,19 @@ export async function getSessionTodos(date?: string): Promise<TodoListResponse> 
     return (await response.json()) as TodoListResponse;
   } catch {
     return { todos: [] };
+  }
+}
+
+export async function getSessionMandalart(): Promise<MandalartResponse> {
+  const cookie = (await cookies()).toString();
+
+  try {
+    const response = await fetch(`${API_BASE_URL}/api/mandalart`, {
+      headers: cookie ? { cookie } : undefined,
+    });
+    if (!response.ok) return { cells: [] };
+    return (await response.json()) as MandalartResponse;
+  } catch {
+    return { cells: [] };
   }
 }
