@@ -27,6 +27,7 @@
     "@uiw/react-codemirror": "4.25.11",
     "@xyflow/react": "^12.11.5",
     "amazon-chime-sdk-js": "^3.32.0",
+    "gsap": "^3.15.0",
     "lucide-react": "1.30.0",
     "next": "16.3.0",
     "react": "19.2.8",

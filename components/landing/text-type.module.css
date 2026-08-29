@@ -1,0 +1,9 @@
+.textType {
+  display: inline-block;
+  white-space: pre-wrap;
+}
+
+.cursor {
+  display: inline-block;
+  margin-left: 0.18em;
+}
