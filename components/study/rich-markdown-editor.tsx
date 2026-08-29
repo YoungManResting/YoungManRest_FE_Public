@@ -4,7 +4,6 @@ import { useEffect, useRef, useState } from "react";
 import {
   defaultValueCtx,
   Editor,
-  EditorStatus,
   editorViewOptionsCtx,
   rootCtx,
 } from "@milkdown/kit/core";
@@ -44,7 +43,7 @@ function CollaborativeMilkdownEditor({
     onChangeRef.current = onChange;
   }, [onChange]);
 
-  useEditor(
+  const { get, loading } = useEditor(
     (root) => {
       const editor = Editor.make()
         .config((ctx) => {
@@ -65,23 +64,24 @@ function CollaborativeMilkdownEditor({
         .use(listener)
         .use(collab);
 
-      // collabServiceCtx 는 이 에디터가 Created 상태가 된 뒤에만 존재한다.
-      // 형제 컴포넌트에서 provider 가 공유하는 인스턴스를 꺼내 쓰면 아직 collab 을
-      // 쓰지 않는 이전 에디터를 잡을 수 있으므로, 바인딩을 이 인스턴스에 직접 붙인다.
-      editor.onStatusChange((status) => {
-        if (status !== EditorStatus.Created) return;
-        const awareness = room.provider.awareness;
-        editor.action((ctx) => {
-          const service = ctx.get(collabServiceCtx).bindDoc(room.document);
-          if (awareness) service.setAwareness(awareness);
-          service.connect();
-        });
-      });
-
       return editor;
     },
-    [label, room],
+    [label],
   );
+
+  useEffect(() => {
+    if (loading) return;
+
+    const editor = get();
+    if (!editor) return;
+
+    const awareness = room.provider.awareness;
+    editor.action((ctx) => {
+      const service = ctx.get(collabServiceCtx).bindDoc(room.document);
+      if (awareness) service.setAwareness(awareness);
+      service.connect();
+    });
+  }, [get, loading, room]);
 
   return <Milkdown />;
 }

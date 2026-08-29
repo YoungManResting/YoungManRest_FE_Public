@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import dynamic from "next/dynamic";
+import { useSearchParams } from "next/navigation";
 
 import { GithubIcon } from "@/components/ui/icons";
 import { ApiError } from "@/lib/api-client";
@@ -29,7 +30,7 @@ import type {
   CodeExecutionResult,
   StudyGroupDocument,
   StudyGroupMember,
-  StudySourceCode,
+  StudySourceCodeSummary,
 } from "@/lib/study/types";
 
 function EditorLoading() {
@@ -71,38 +72,18 @@ export function Workspace({
   isOwner: boolean;
   studyGroupMembers: StudyGroupMember[];
   documents: StudyGroupDocument[];
-  initialSourceCodes: StudySourceCode[];
+  initialSourceCodes: StudySourceCodeSummary[];
   currentUser: CurrentUser | null;
 }) {
   const initialSchedule =
     documents.find((document) => document.key === "SCHEDULE")?.content ?? "";
   const [scheduleSource, setScheduleSource] = useState(initialSchedule);
   const [sourceCodes, setSourceCodes] =
-    useState<StudySourceCode[]>(initialSourceCodes);
+    useState<StudySourceCodeSummary[]>(initialSourceCodes);
   const [sourceContents, setSourceContents] = useState<Record<string, string>>(
-    () =>
-      Object.fromEntries(
-        initialSourceCodes.map((sourceCode) => [
-          `source-${sourceCode.sourceCodeId}`,
-          sourceCode.content,
-        ]),
-      ),
+    {},
   );
-  const [gitContents, setGitContents] = useState<Record<string, string>>(() =>
-    Object.fromEntries(
-      initialSourceCodes.map((sourceCode) => [
-        `source-${sourceCode.sourceCodeId}`,
-        sourceCode.content,
-      ]),
-    ),
-  );
-  const initialWorkspace = useMemo(
-    () => createStudyWorkspace(initialSchedule, initialSourceCodes),
-    [initialSchedule, initialSourceCodes],
-  );
-  const [activeId, setActiveId] = useState<string>(
-    initialWorkspace.initialActiveId,
-  );
+  const [gitContents, setGitContents] = useState<Record<string, string>>({});
   const [updatingLanguageId, setUpdatingLanguageId] = useState<number>();
   const [syncMode, setSyncMode] = useState<GitSyncMode | null>(null);
   const [sourceReplacement, setSourceReplacement] =
@@ -121,8 +102,17 @@ export function Workspace({
       Object.fromEntries(studyWorkspace.files.map((file) => [file.id, file])),
     [studyWorkspace.files],
   );
+  const searchParams = useSearchParams();
+  const requestedFileId = searchParams.get("file");
+  const activeId =
+    requestedFileId && fileMap[requestedFileId]
+      ? requestedFileId
+      : studyWorkspace.initialActiveId;
 
   const activeFile = activeId ? fileMap[activeId] : undefined;
+  const hasActiveSourceContent = Boolean(
+    activeFile && Object.hasOwn(sourceContents, activeFile.id),
+  );
   const canEditActiveSource = Boolean(
     activeFile?.ownerUserId && activeFile.ownerUserId === currentUser?.userId,
   );
@@ -148,13 +138,23 @@ export function Workspace({
     [gitContents, studyWorkspace.files],
   );
 
-  const openFile = useCallback((id: string) => setActiveId(id), []);
+  const openFile = useCallback(
+    (id: string) => {
+      if (id === activeId) return;
 
-  const openFiles = useCallback((ids: string[]) => {
-    if (ids.length === 0) return;
+      const url = new URL(window.location.href);
+      url.searchParams.set("file", id);
+      window.history.pushState(null, "", url);
+    },
+    [activeId],
+  );
 
-    setActiveId(ids[0]);
-  }, []);
+  const openFiles = useCallback(
+    (ids: string[]) => {
+      if (ids.length > 0) openFile(ids[0]);
+    },
+    [openFile],
+  );
 
   const problems = useMemo(() => sourceProblems(scheduleSource), [scheduleSource]);
   const serializedProblems = JSON.stringify(problems);
@@ -167,14 +167,6 @@ export function Workspace({
         .then(({ sourceCodes: syncedSourceCodes }) => {
           if (cancelled) return;
           setSourceCodes(syncedSourceCodes);
-          setSourceContents((current) => {
-            const next = { ...current };
-            for (const sourceCode of syncedSourceCodes) {
-              const id = `source-${sourceCode.sourceCodeId}`;
-              if (!(id in next)) next[id] = sourceCode.content;
-            }
-            return next;
-          });
         })
         .catch(() => undefined);
     }, 500);
@@ -186,6 +178,9 @@ export function Workspace({
   }, [serializedProblems, studyGroupId]);
 
   const updateSourceContent = useCallback((id: string, next: string) => {
+    setGitContents((current) =>
+      Object.hasOwn(current, id) ? current : { ...current, [id]: next },
+    );
     setSourceContents((current) =>
       current[id] === next ? current : { ...current, [id]: next },
     );
@@ -231,7 +226,13 @@ export function Workspace({
       : null;
 
   const changeLanguage = async (language: CodeLanguage) => {
-    if (!activeFile?.sourceCodeId || !canEditActiveSource) return;
+    if (
+      !activeFile?.sourceCodeId ||
+      !canEditActiveSource ||
+      !hasActiveSourceContent
+    ) {
+      return;
+    }
     if (activeFile.language === language) return;
 
     const sourceCodeId = activeFile.sourceCodeId;
@@ -358,7 +359,7 @@ export function Workspace({
                     <button
                       type="button"
                       onClick={() => setSyncMode("push")}
-                      disabled={!canEditActiveSource}
+                      disabled={!canEditActiveSource || !hasActiveSourceContent}
                       className="flex h-8 shrink-0 items-center gap-1.5 rounded-full bg-accent px-4 text-[12px] font-semibold text-white transition-colors hover:bg-accent-soft focus:outline-none disabled:cursor-not-allowed disabled:opacity-40"
                     >
                       <GithubIcon className="size-4" />
@@ -367,7 +368,7 @@ export function Workspace({
                     <button
                       type="button"
                       onClick={() => setSyncMode("pull")}
-                      disabled={!canEditActiveSource}
+                      disabled={!canEditActiveSource || !hasActiveSourceContent}
                       className="flex h-8 shrink-0 items-center gap-1.5 rounded-full bg-accent px-4 text-[12px] font-semibold text-white transition-colors hover:bg-accent-soft focus:outline-none disabled:cursor-not-allowed disabled:opacity-40"
                     >
                       <GithubIcon className="size-4" />
@@ -385,6 +386,7 @@ export function Workspace({
                           aria-pressed={activeFile.language === language}
                           disabled={
                             !canEditActiveSource ||
+                            !hasActiveSourceContent ||
                             updatingLanguageId === activeFile.sourceCodeId
                           }
                           onClick={() => void changeLanguage(language)}
@@ -401,7 +403,7 @@ export function Workspace({
                     <button
                       type="button"
                       onClick={executeCode}
-                      disabled={isExecuting}
+                      disabled={isExecuting || !hasActiveSourceContent}
                       className="relative inline-flex h-8 cursor-pointer items-center justify-center whitespace-nowrap rounded-full bg-accent px-4 text-[12px] font-semibold leading-5 text-white transition-colors hover:bg-accent-soft disabled:cursor-not-allowed disabled:opacity-60"
                     >
                       {isExecuting ? "실행 중..." : "코드실행"}

@@ -28,14 +28,13 @@ export type StudyGroupDocument = {
   content: string;
 };
 
-export type StudySourceCode = {
+export type StudySourceCodeSummary = {
   sourceCodeId: number;
   ownerUserId: number;
   ownerNickname: string;
   problemKey: string;
   problemTitle: string;
   language: "JAVA" | "PYTHON";
-  content: string;
 };
 
 export type StudyGroupCreateInput = {
