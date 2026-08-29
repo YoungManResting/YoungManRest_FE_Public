@@ -1,11 +1,12 @@
 import { ChevronDown, ChevronRight } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
+import type { Metadata } from "next";
 import { AiSummary } from "@/components/community/ai-summary";
 
 const CATEGORY_LABELS: Record<string, string> = {
-  article: "IT이슈",
-  find: "팀 찾기",
+  it: "IT이슈",
+  team: "팀 찾기",
 };
 
 const POST_TITLES: Record<string, string> = {
@@ -60,6 +61,18 @@ const FAQS = [
 
 function titleFromSlug(slug: string) {
   return POST_TITLES[slug] ?? slug.replaceAll("-", " ");
+}
+
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ category: string; slug: string }>;
+}): Promise<Metadata> {
+  const { slug } = await params;
+
+  return {
+    title: `${titleFromSlug(decodeURIComponent(slug))} - 쉬었음.com`,
+  };
 }
 
 export default async function CommunityDetailPage({

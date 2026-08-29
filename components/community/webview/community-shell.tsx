@@ -9,8 +9,8 @@ import { CommunityPostNavigation } from "./community-post-navigation";
 
 const CATEGORIES = [
   { label: "전체", path: undefined },
-  { label: "IT이슈", path: "article" },
-  { label: "팀 찾기", path: "find" },
+  { label: "IT이슈", path: "it" },
+  { label: "팀 찾기", path: "team" },
 ];
 
 /** 카테고리 전환에도 유지되는 웹뷰 커뮤니티 공통 셸. */

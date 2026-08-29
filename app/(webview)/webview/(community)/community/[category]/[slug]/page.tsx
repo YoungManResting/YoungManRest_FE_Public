@@ -1,8 +1,8 @@
 import { CommunityPost } from "@/components/community/webview/community-post";
 
 const CATEGORY_LABELS: Record<string, string> = {
-  article: "IT이슈",
-  find: "팀 찾기",
+  it: "IT이슈",
+  team: "팀 찾기",
 };
 
 export default async function WebviewCommunityPostRoute({

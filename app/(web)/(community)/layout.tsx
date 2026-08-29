@@ -3,8 +3,8 @@ import { SiteHeader } from "@/components/layout/site-header";
 
 const COMMUNITY_NAVIGATION = [
   { label: "전체", href: "/community" },
-  { label: "IT이슈", href: "/community/article" },
-  { label: "팀 찾기", href: "/community/find" },
+  { label: "IT이슈", href: "/community/it" },
+  { label: "팀 찾기", href: "/community/team" },
 ];
 
 /** 공통 헤더·푸터와 커뮤니티 본문 컨테이너를 배치하는 그룹 레이아웃. */
