@@ -1,6 +1,7 @@
 import Link from "next/link";
 import Image from "next/image";
 import { Bell, UserRound } from "lucide-react";
+import type { ReactNode } from "react";
 
 import { getSessionUser } from "@/lib/session";
 
@@ -10,10 +11,11 @@ type MenuItem = {
 };
 
 const MENUS: MenuItem[] = [
-  { label: "투두리스트", href: "/todolist" },
   { label: "스터디", href: "/study" },
   { label: "커뮤니티", href: "/community" },
+  { label: "Todo", href: "/todolist" },
   { label: "포트폴리오", href: "/portfolio" },
+  { label: "만다라트", href: "/mandalart" },
 ];
 
 export function SiteBrand({
@@ -110,10 +112,12 @@ function SiteHeaderContent({
   user,
   showNavigation,
   navigationItems,
+  rightAction,
 }: {
   user: Awaited<ReturnType<typeof getSessionUser>>;
   showNavigation: boolean;
   navigationItems?: MenuItem[];
+  rightAction?: ReactNode;
 }) {
   const loggedIn = user?.authenticated ?? false;
   const defaultMenus = user?.isAdmin
@@ -123,11 +127,11 @@ function SiteHeaderContent({
 
   return (
     <>
-      <div className="hidden min-w-0 items-center justify-center min-[840px]:inline-flex min-[840px]:w-full">
+      <div className="hidden min-w-0 items-center justify-start min-[840px]:inline-flex min-[840px]:w-full">
         {showNavigation && (
           <nav
             aria-label="메뉴 바"
-            className="flex min-w-0 flex-nowrap items-center justify-center gap-0.5 overflow-visible whitespace-nowrap"
+            className="flex min-w-0 flex-nowrap items-center justify-start gap-0.5 overflow-visible whitespace-nowrap"
           >
             {menus.map((item) => (
               <Link
@@ -142,6 +146,7 @@ function SiteHeaderContent({
         )}
       </div>
 
+      {rightAction}
       {loggedIn ? <SiteAccountActions /> : <SiteLoginButton />}
     </>
   );
@@ -152,11 +157,13 @@ export async function SiteHeader({
   showNavigation = true,
   brandHref = "/",
   navigationItems,
+  rightAction,
 }: {
   minimal?: boolean;
   showNavigation?: boolean;
   brandHref?: string | null;
   navigationItems?: MenuItem[];
+  rightAction?: ReactNode;
 }) {
   const user = minimal ? null : await getSessionUser();
 
@@ -170,6 +177,7 @@ export async function SiteHeader({
             user={user}
             showNavigation={showNavigation}
             navigationItems={navigationItems}
+            rightAction={rightAction}
           />
         )}
       </div>

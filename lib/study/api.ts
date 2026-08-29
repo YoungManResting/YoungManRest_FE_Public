@@ -7,7 +7,7 @@ import type {
   StudyGroupCreateInput,
   StudyGroupCreateResponse,
   StudyGroupInvitation,
-  StudySourceCode,
+  StudySourceCodeSummary,
 } from "@/lib/study/types";
 
 type StudyGroupInvitationListResponse = {
@@ -70,7 +70,7 @@ export async function syncStudySourceCodes(
   studyGroupId: number,
   problems: { problemKey: string; problemTitle: string }[],
 ) {
-  return request<{ sourceCodes: StudySourceCode[] }>(
+  return request<{ sourceCodes: StudySourceCodeSummary[] }>(
     `/api/study-groups/${studyGroupId}/source-codes/sync`,
     {
       method: "POST",

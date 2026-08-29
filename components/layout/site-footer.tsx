@@ -18,25 +18,10 @@ const SECTIONS: FooterSection[] = [
     title: "서비스",
     links: [
       { label: "스터디", href: "/study" },
-      { label: "투두리스트", href: "/todolist" },
+      { label: "Todo", href: "/todolist" },
+      { label: "만다라트", href: "/mandalart" },
       { label: "커뮤니티", href: "/community" },
       { label: "포트폴리오", href: "/portfolio" },
-    ],
-  },
-  {
-    title: "리소스",
-    links: [
-      { label: "시작하기", href: "/" },
-      { label: "변경 로그", href: "/" },
-      { label: "자주 묻는 질문", href: "/" },
-      { label: "문의하기", href: "/" },
-    ],
-  },
-  {
-    title: "문의",
-    links: [
-      { label: "서비스 문의", href: "/" },
-      { label: "제휴 문의", href: "/" },
     ],
   },
   {
@@ -63,7 +48,7 @@ export function SiteFooter() {
       <div className="mx-auto flex w-full max-w-[900px] min-w-0 flex-col gap-7 text-left">
         <nav
           aria-label="사이트 주요 정보"
-          className="grid grid-cols-4 gap-6 max-[800px]:grid-cols-2 max-[800px]:gap-x-6 max-[800px]:gap-y-7 max-[480px]:gap-x-4 max-[480px]:gap-y-6"
+          className="grid grid-cols-2 gap-6 max-[800px]:gap-x-6 max-[800px]:gap-y-7 max-[480px]:gap-x-4 max-[480px]:gap-y-6"
         >
           {SECTIONS.map((section) => (
             <section

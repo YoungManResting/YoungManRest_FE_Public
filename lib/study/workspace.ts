@@ -1,4 +1,4 @@
-import type { StudySourceCode } from "@/lib/study/types";
+import type { StudySourceCodeSummary } from "@/lib/study/types";
 
 import { parseSchedule } from "./schedule";
 
@@ -40,7 +40,6 @@ export type StudyWorkspace = {
   files: WorkspaceFile[];
   tree: TreeNode[];
   initialActiveId: string;
-  initialTabIds: string[];
 };
 
 export type SourceProblem = {
@@ -73,11 +72,11 @@ export function sourceProblems(scheduleSource: string): SourceProblem[] {
 
 export function createStudyWorkspace(
   scheduleSource: string,
-  sourceCodes: StudySourceCode[],
+  sourceCodes: StudySourceCodeSummary[],
 ): StudyWorkspace {
   const files: WorkspaceFile[] = [];
   const tree: TreeNode[] = [];
-  const sourcesByProblem = new Map<string, StudySourceCode[]>();
+  const sourcesByProblem = new Map<string, StudySourceCodeSummary[]>();
   for (const sourceCode of sourceCodes) {
     const sources = sourcesByProblem.get(sourceCode.problemKey) ?? [];
     sources.push(sourceCode);
@@ -98,7 +97,7 @@ export function createStudyWorkspace(
           kind: language === "java" ? "java" : "py",
           language,
           breadcrumbs: ["스터디", problem.problemTitle, sourceCode.ownerNickname],
-          content: sourceCode.content,
+          content: "",
           sourceCodeId: sourceCode.sourceCodeId,
           ownerUserId: sourceCode.ownerUserId,
         });
@@ -132,9 +131,6 @@ export function createStudyWorkspace(
     },
   );
 
-  const firstSource = files.find(isProblemSource);
-  const initialActiveId = firstSource?.id ?? "schedule";
-
   return {
     files,
     tree: [
@@ -142,8 +138,7 @@ export function createStudyWorkspace(
       { type: "file", id: "readme" },
       { type: "file", id: "schedule" },
     ],
-    initialActiveId,
-    initialTabIds: [initialActiveId],
+    initialActiveId: "schedule",
   };
 }
 

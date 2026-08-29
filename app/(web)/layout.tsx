@@ -8,7 +8,7 @@ import "../globals.css";
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_ORIGIN),
-  title: "쉬었음.com — 개발자 취준생의 알고리즘 스터디 스페이스",
+  title: "쉬었음.com - 알고리즘이 쉬워졌음",
   description:
     "매일 한 문제, 매주 한 번의 회고. 알고리즘·코딩테스트 스터디를 만들고 일정과 코드 리뷰를 한곳에서 관리하세요.",
   keywords: [

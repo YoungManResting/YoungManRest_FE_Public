@@ -3,6 +3,12 @@ import type { NextConfig } from "next";
 const nextConfig: NextConfig = {
   output: "standalone",
   allowedDevOrigins: ["127.0.0.1"],
+  images: {
+    remotePatterns: [
+      { protocol: "https", hostname: "cdn.xn--os4bm5dj7a.com" },
+      { protocol: "https", hostname: "dev.cdn.xn--os4bm5dj7a.com" },
+    ],
+  },
   async rewrites() {
     const backendOrigin = process.env.API_BASE_URL ?? "http://127.0.0.1:8080";
 

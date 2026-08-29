@@ -183,16 +183,22 @@ export function CollaborativeCodeEditor({
   return (
     <div className="relative flex min-h-0 min-w-0 flex-1">
       <ConnectionStatus status={status} readOnly={!editable} />
-      <CodeEditor
-        value={value}
-        language={language}
-        label={label}
-        editable={editable && synced}
-        wrapLines={wrapLines}
-        onChange={(next) => {
-          if (editable && synced && sharedText) replaceSharedText(sharedText, next);
-        }}
-      />
+      {synced ? (
+        <CodeEditor
+          value={value}
+          language={language}
+          label={label}
+          editable={editable}
+          wrapLines={wrapLines}
+          onChange={(next) => {
+            if (editable && sharedText) replaceSharedText(sharedText, next);
+          }}
+        />
+      ) : (
+        <div className="flex min-h-0 min-w-0 flex-1 items-center justify-center bg-code-bg text-[12.5px] text-code-faint">
+          소스코드를 불러오는 중입니다.
+        </div>
+      )}
     </div>
   );
 }

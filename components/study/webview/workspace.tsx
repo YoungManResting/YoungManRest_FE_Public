@@ -20,7 +20,7 @@ import {
 import type {
   CodeExecutionResult,
   StudyGroupDocument,
-  StudySourceCode,
+  StudySourceCodeSummary,
 } from "@/lib/study/types";
 
 import { CollaborativeSchedule } from "../collaboration";
@@ -110,15 +110,6 @@ const TEXT_BUTTON =
 const FALLBACK =
   "flex min-h-0 flex-1 items-center justify-center px-8 text-center text-[14px] leading-6 text-[#8b95a1]";
 
-function initialContents(sourceCodes: StudySourceCode[]) {
-  return Object.fromEntries(
-    sourceCodes.map((sourceCode) => [
-      `source-${sourceCode.sourceCodeId}`,
-      sourceCode.content,
-    ]),
-  );
-}
-
 export function Workspace({
   studyGroupId,
   studyGroupName,
@@ -129,20 +120,18 @@ export function Workspace({
   studyGroupId: number;
   studyGroupName: string;
   documents: StudyGroupDocument[];
-  initialSourceCodes: StudySourceCode[];
+  initialSourceCodes: StudySourceCodeSummary[];
   currentUser: CurrentUser | null;
 }) {
   const initialSchedule =
     documents.find((document) => document.key === "SCHEDULE")?.content ?? "";
   const [scheduleSource, setScheduleSource] = useState(initialSchedule);
   const [sourceCodes, setSourceCodes] =
-    useState<StudySourceCode[]>(initialSourceCodes);
+    useState<StudySourceCodeSummary[]>(initialSourceCodes);
   const [sourceContents, setSourceContents] = useState<Record<string, string>>(
-    () => initialContents(initialSourceCodes),
+    {},
   );
-  const [gitContents, setGitContents] = useState<Record<string, string>>(() =>
-    initialContents(initialSourceCodes),
-  );
+  const [gitContents, setGitContents] = useState<Record<string, string>>({});
   const [tab, setTab] = useState<WebviewTab>("code");
   const [selectedSourceId, setSelectedSourceId] = useState("");
   const [isConsoleOpen, setIsConsoleOpen] = useState(false);
@@ -198,6 +187,9 @@ export function Workspace({
   const canEditActiveSource = Boolean(
     activeFile?.ownerUserId && activeFile.ownerUserId === currentUser?.userId,
   );
+  const hasActiveSourceContent = Boolean(
+    activeFile && Object.hasOwn(sourceContents, activeFile.id),
+  );
   const modalLocalContents = useMemo(
     () =>
       Object.fromEntries(
@@ -233,14 +225,6 @@ export function Workspace({
         .then(({ sourceCodes: syncedSourceCodes }) => {
           if (cancelled) return;
           setSourceCodes(syncedSourceCodes);
-          setSourceContents((current) => {
-            const next = { ...current };
-            for (const sourceCode of syncedSourceCodes) {
-              const id = `source-${sourceCode.sourceCodeId}`;
-              if (!(id in next)) next[id] = sourceCode.content;
-            }
-            return next;
-          });
         })
         .catch(() => undefined);
     }, 500);
@@ -252,6 +236,9 @@ export function Workspace({
   }, [serializedProblems, studyGroupId]);
 
   const updateSourceContent = useCallback((id: string, next: string) => {
+    setGitContents((current) =>
+      Object.hasOwn(current, id) ? current : { ...current, [id]: next },
+    );
     setSourceContents((current) =>
       current[id] === next ? current : { ...current, [id]: next },
     );
@@ -291,7 +278,13 @@ export function Workspace({
       : null;
 
   const changeLanguage = async (language: CodeLanguage) => {
-    if (!activeFile?.sourceCodeId || !canEditActiveSource) return;
+    if (
+      !activeFile?.sourceCodeId ||
+      !canEditActiveSource ||
+      !hasActiveSourceContent
+    ) {
+      return;
+    }
     if (activeFile.language === language) return;
 
     const sourceCodeId = activeFile.sourceCodeId;
@@ -438,7 +431,7 @@ export function Workspace({
               <button
                 type="button"
                 onClick={() => setSyncMode("push")}
-                disabled={!canEditActiveSource}
+                disabled={!canEditActiveSource || !hasActiveSourceContent}
                 className={TEXT_BUTTON}
               >
                 git push
@@ -446,7 +439,7 @@ export function Workspace({
               <button
                 type="button"
                 onClick={() => setSyncMode("pull")}
-                disabled={!canEditActiveSource}
+                disabled={!canEditActiveSource || !hasActiveSourceContent}
                 className={TEXT_BUTTON}
               >
                 git pull
@@ -464,6 +457,7 @@ export function Workspace({
                     aria-pressed={activeFile.language === language}
                     disabled={
                       !canEditActiveSource ||
+                      !hasActiveSourceContent ||
                       updatingLanguageId === activeFile.sourceCodeId
                     }
                     onClick={() => void changeLanguage(language)}
@@ -481,7 +475,7 @@ export function Workspace({
               <button
                 type="button"
                 onClick={() => void executeCode()}
-                disabled={isExecuting}
+                disabled={isExecuting || !hasActiveSourceContent}
                 className="flex h-9 shrink-0 items-center gap-1 rounded-full bg-[#3182f6] px-2.5 text-[12.5px] font-semibold tracking-[-0.01em] text-white disabled:bg-[#b0c8ec]"
               >
                 <Play

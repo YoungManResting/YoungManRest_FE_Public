@@ -5,7 +5,7 @@ import type {
   StudyGroupInvitation,
   StudyGroupListItem,
   StudyGroupMember,
-  StudySourceCode,
+  StudySourceCodeSummary,
 } from "@/lib/study/types";
 
 const API_BASE_URL = process.env.API_BASE_URL ?? "http://127.0.0.1:8080";
@@ -27,7 +27,7 @@ type StudyGroupDocumentListResponse = {
 };
 
 type StudySourceCodeListResponse = {
-  sourceCodes: StudySourceCode[];
+  sourceCodes: StudySourceCodeSummary[];
 };
 
 export class StudyGroupApiError extends Error {
@@ -89,7 +89,7 @@ export async function getStudyGroupDocuments(
 
 export async function getStudySourceCodes(
   studyGroupId: number,
-): Promise<StudySourceCode[]> {
+): Promise<StudySourceCodeSummary[]> {
   const { sourceCodes } = await get<StudySourceCodeListResponse>(
     `/api/study-groups/${studyGroupId}/source-codes`,
   );
