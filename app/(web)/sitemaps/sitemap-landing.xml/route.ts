@@ -9,5 +9,10 @@ export function GET() {
       changeFrequency: "monthly",
       priority: 1,
     },
+    {
+      url: `${SITE_ORIGIN}/mandalart`,
+      changeFrequency: "monthly",
+      priority: 0.8,
+    },
   ]);
 }
