@@ -10,11 +10,11 @@ type MenuItem = {
 };
 
 const MENUS: MenuItem[] = [
-  { label: "투두리스트", href: "/todolist" },
-  { label: "만다라트", href: "/mandalart" },
   { label: "스터디", href: "/study" },
   { label: "커뮤니티", href: "/community" },
+  { label: "Todo", href: "/todolist" },
   { label: "포트폴리오", href: "/portfolio" },
+  { label: "만다라트", href: "/mandalart" },
 ];
 
 export function SiteBrand({
@@ -124,11 +124,11 @@ function SiteHeaderContent({
 
   return (
     <>
-      <div className="hidden min-w-0 items-center justify-center min-[840px]:inline-flex min-[840px]:w-full">
+      <div className="hidden min-w-0 items-center justify-start min-[840px]:inline-flex min-[840px]:w-full">
         {showNavigation && (
           <nav
             aria-label="메뉴 바"
-            className="flex min-w-0 flex-nowrap items-center justify-center gap-0.5 overflow-visible whitespace-nowrap"
+            className="flex min-w-0 flex-nowrap items-center justify-start gap-0.5 overflow-visible whitespace-nowrap"
           >
             {menus.map((item) => (
               <Link

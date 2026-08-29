@@ -18,7 +18,7 @@ const SECTIONS: FooterSection[] = [
     title: "서비스",
     links: [
       { label: "스터디", href: "/study" },
-      { label: "투두리스트", href: "/todolist" },
+      { label: "Todo", href: "/todolist" },
       { label: "만다라트", href: "/mandalart" },
       { label: "커뮤니티", href: "/community" },
       { label: "포트폴리오", href: "/portfolio" },
