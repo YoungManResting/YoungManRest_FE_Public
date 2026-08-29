@@ -2,9 +2,7 @@
 
 import Image from "next/image";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
 
-import { CommunityHeroCarouselControl } from "@/components/community/community-hero-carousel-control";
 import {
   COMMUNITY_HERO_IMAGE,
   COMMUNITY_HERO_POSTS as HERO_POSTS,
@@ -19,7 +17,7 @@ export function CommunityHero({
   edgeToEdge?: boolean;
 }) {
   const router = useRouter();
-  const [activeIndex, setActiveIndex] = useState(0);
+  const activeIndex = 0;
 
   const postHref = (href: string) =>
     `${communityPath}${href.replace("/community", "")}`;
@@ -48,7 +46,7 @@ export function CommunityHero({
                 }
               }}
               className={`cursor-pointer grid grid-cols-[minmax(0,1fr)_minmax(180px,0.72fr)] items-start gap-8 max-sm:grid-cols-1 max-sm:gap-5 ${
-                isActive ? "rise" : "hidden"
+                isActive ? "" : "hidden"
               }`}
             >
               <div className="min-w-0 max-sm:order-2">
@@ -67,11 +65,6 @@ export function CommunityHero({
                     priority={index === 0}
                     className="h-auto w-full max-w-[280px] overflow-hidden rounded-xl"
                   />
-                  <CommunityHeroCarouselControl
-                    currentIndex={activeIndex}
-                    total={HERO_POSTS.length}
-                    onSelect={setActiveIndex}
-                  />
                 </div>
                 <div className="relative hidden max-sm:flex max-sm:aspect-7/4 max-sm:items-center max-sm:justify-center max-sm:overflow-hidden max-sm:rounded-xl max-sm:bg-linear-to-br max-sm:from-[#eaf3ff] max-sm:via-[#f5f9ff] max-sm:to-[#e7f8f4]">
                   <Image
@@ -81,11 +74,6 @@ export function CommunityHero({
                     height={96}
                     priority={index === 0}
                     className="h-auto w-[min(240px,55%)]"
-                  />
-                  <CommunityHeroCarouselControl
-                    currentIndex={activeIndex}
-                    total={HERO_POSTS.length}
-                    onSelect={setActiveIndex}
                   />
                 </div>
               </div>
