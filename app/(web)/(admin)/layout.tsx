@@ -7,6 +7,7 @@ const ADMIN_NAVIGATION: AdminNavItem[] = [
   { label: "폼", href: "/admin/forms" },
   { label: "라이브", href: "/admin/live" },
   { label: "클라우드", href: "/admin/cloud" },
+  { label: "ERD", href: "/admin/erd" },
 ];
 
 export default function AdminRouteLayout({
