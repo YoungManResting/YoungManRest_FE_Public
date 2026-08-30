@@ -13,7 +13,6 @@ import CodeMirror from "@uiw/react-codemirror";
 import type { Language } from "@/lib/study/workspace";
 import { studyEditorExtensions } from "@/lib/study/editor-theme";
 import {
-  ConnectionStatus,
   type CollaborationUser,
   replaceSharedText,
   useCollaborationRoom,
@@ -98,6 +97,7 @@ export function CollaborativeCodeEditor({
   replacement,
   onReplacementApplied,
   onChange,
+  onStatusChange,
   wrapLines = false,
 }: {
   studyGroupId: number;
@@ -110,6 +110,7 @@ export function CollaborativeCodeEditor({
   replacement?: { value: string };
   onReplacementApplied?: () => void;
   onChange: (next: string) => void;
+  onStatusChange?: (status: "saving" | "saved" | null) => void;
   wrapLines?: boolean;
 }) {
   const { room, status } = useCollaborationRoom({
@@ -130,6 +131,10 @@ export function CollaborativeCodeEditor({
   useEffect(() => {
     onReplacementAppliedRef.current = onReplacementApplied;
   }, [onReplacementApplied]);
+
+  useEffect(() => {
+    onStatusChange?.(editable ? status : null);
+  }, [editable, onStatusChange, status]);
 
   useEffect(() => {
     if (!room) return;
@@ -182,7 +187,6 @@ export function CollaborativeCodeEditor({
 
   return (
     <div className="relative flex min-h-0 min-w-0 flex-1">
-      <ConnectionStatus status={status} readOnly={!editable} />
       {synced ? (
         <CodeEditor
           value={value}

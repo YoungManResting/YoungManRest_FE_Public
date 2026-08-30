@@ -8,5 +8,5 @@ export const metadata: Metadata = {
 };
 
 export default function PrivacyPage() {
-  return <PrivacyDocument relatedHref="/terms" />;
+  return <PrivacyDocument relatedHref="/terms" supportHref="/form/support" />;
 }

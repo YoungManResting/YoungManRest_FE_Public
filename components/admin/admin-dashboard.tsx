@@ -40,11 +40,6 @@ const dateTimeFormatter = new Intl.DateTimeFormat("ko-KR", {
   hourCycle: "h23",
 });
 
-const dateFormatter = new Intl.DateTimeFormat("ko-KR", {
-  timeZone: BUSINESS_TIME_ZONE,
-  dateStyle: "short",
-});
-
 function formatCount(value: number) {
   return `${value.toLocaleString("ko-KR")}명`;
 }
@@ -70,6 +65,15 @@ function MetricGrid({ items, finance = false }: { items: Metric[]; finance?: boo
 
 export async function AdminDashboard() {
   const [summary, users] = await Promise.all([getAdminUserSummary(), getAdminUsers()]);
+  const usersByRecentActivity = users
+    .map((user) => ({
+      user,
+      lastActiveAt: user.lastActiveAt
+        ? new Date(user.lastActiveAt).getTime()
+        : Number.NEGATIVE_INFINITY,
+    }))
+    .sort((left, right) => right.lastActiveAt - left.lastActiveAt)
+    .map(({ user }) => user);
 
   const userMetrics: Metric[] = [
     { label: "총 유저", value: formatCount(summary.totalUsers) },
@@ -110,16 +114,16 @@ export async function AdminDashboard() {
             </tr>
           </thead>
           <tbody>
-            {users.length === 0 ? (
+            {usersByRecentActivity.length === 0 ? (
               <tr>
                 <td className="border px-3 py-2 text-center" colSpan={4}>표시할 사용자가 없습니다.</td>
               </tr>
             ) : (
-              users.map((user) => (
+              usersByRecentActivity.map((user) => (
                 <tr key={user.userId}>
                   <td className={ADMIN_ID_COLUMN_CLASS_NAME} data-label="사용자 ID">{user.userId}</td>
                   <td data-label="닉네임">{user.nickname ?? "-"}</td>
-                  <td data-label="가입일">{dateFormatter.format(new Date(user.createdAt))}</td>
+                  <td data-label="가입일">{formatDateTime(user.createdAt)}</td>
                   <td data-label="최근 활동">{user.lastActiveAt ? formatDateTime(user.lastActiveAt) : "-"}</td>
                 </tr>
               ))

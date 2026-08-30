@@ -1,11 +1,19 @@
 # 쉬었음
 
-> 쉬었음은 코딩 테스트와 기술 면접을 준비하는 개발자를 위한 한국어 스터디 서비스입니다. 스터디 그룹에서 알고리즘 문제를 풀고, 브라우저 워크스페이스의 작업을 연결한 GitHub 저장소와 동기화합니다.
+> 쉬었음은 한국어로 제공되는 알고리즘·코딩 테스트 스터디 서비스입니다. 개발자는 스터디를 만들고, 일정·문제 풀이·코드 리뷰를 한곳에서 관리할 수 있습니다.
 
-The site is written in Korean. Its canonical origin is `https://쉬었음.com` (punycode: `https://xn--os4bm5dj7a.com`).
+이 파일은 `https://xn--os4bm5dj7a.com` 아래의 공개 웹 페이지를 안내합니다. 사이트 콘텐츠는 한국어이며, 로그인·개인 작업공간·관리자 기능처럼 사용자별 인증이 필요한 페이지는 이 목록에 포함하지 않습니다.
 
-## Pages
+## Public pages
 
-- [Home](https://쉬었음.com/): Service introduction and entry point.
-- [Terms of Service](https://쉬었음.com/terms): Terms governing use of the service.
-- [Privacy Policy](https://쉬었음.com/privacy): Personal-data collection, use, and retention policy.
+- [홈](https://xn--os4bm5dj7a.com/): 서비스 소개와 주요 기능의 진입점입니다.
+- [스터디](https://xn--os4bm5dj7a.com/study): 알고리즘 스터디 목록과 스터디 작업공간의 진입점입니다.
+- [커뮤니티](https://xn--os4bm5dj7a.com/community): 공개 게시판과 게시글을 확인할 수 있습니다.
+- [만다라트](https://xn--os4bm5dj7a.com/mandalart): 목표를 9×9 만다라트로 계획하는 기능의 소개와 FAQ입니다.
+- [포트폴리오](https://xn--os4bm5dj7a.com/portfolio): 개발 포트폴리오 작성·공유 기능의 소개입니다.
+- [라이브세션](https://xn--os4bm5dj7a.com/live): 현재 진행 중인 라이브세션의 입장 페이지입니다.
+
+## Optional
+
+- [서비스 이용약관](https://xn--os4bm5dj7a.com/terms): 서비스 이용 조건과 이용자 권리·의무입니다.
+- [개인정보처리방침](https://xn--os4bm5dj7a.com/privacy): 개인정보의 수집, 이용, 보관 기준입니다.

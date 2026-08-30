@@ -162,10 +162,19 @@ export function Workspace({
   );
   const problemFolders = useMemo(
     () =>
-      studyWorkspace.tree.flatMap((node) =>
-        node.type === "folder" && node.children.length > 0 ? [node] : [],
-      ),
-    [studyWorkspace.tree],
+      sourceProblems(scheduleSource)
+        .map((problem) => ({
+          id: problem.problemKey,
+          name: problem.problemTitle,
+          files: sourceCodes.flatMap((sourceCode) => {
+            if (sourceCode.problemKey !== problem.problemKey) return [];
+
+            const file = fileMap[`source-${sourceCode.sourceCodeId}`];
+            return file ? [file] : [];
+          }),
+        }))
+        .filter((problem) => problem.files.length > 0),
+    [fileMap, scheduleSource, sourceCodes],
   );
 
   /** 일정에서 문제가 늘거나 줄면 선택이 사라질 수 있어 첫 파일로 되돌린다. */
@@ -177,13 +186,10 @@ export function Workspace({
 
   const activeFile = activeSourceId ? fileMap[activeSourceId] : undefined;
   const activeProblem = problemFolders.find((folder) =>
-    folder.children.some((child) => child.id === activeSourceId),
+    folder.files.some((file) => file.id === activeSourceId),
   );
   /** 선택한 문제를 푼 멤버들의 파일 — 편집기 헤더의 칩이 된다. */
-  const memberFiles = (activeProblem?.children ?? []).flatMap((child) => {
-    const file = fileMap[child.id];
-    return file ? [file] : [];
-  });
+  const memberFiles = activeProblem?.files ?? [];
   const canEditActiveSource = Boolean(
     activeFile?.ownerUserId && activeFile.ownerUserId === currentUser?.userId,
   );
@@ -354,10 +360,7 @@ export function Workspace({
   /** 문제를 고르면 내 코드를, 없으면 첫 멤버의 코드를 연다. */
   const selectProblem = (problemId: string) => {
     const folder = problemFolders.find((node) => node.id === problemId);
-    const files = (folder?.children ?? []).flatMap((child) => {
-      const file = fileMap[child.id];
-      return file ? [file] : [];
-    });
+    const files = folder?.files ?? [];
     const mine = files.find((file) => file.ownerUserId === currentUser?.userId);
 
     setSelectedSourceId((mine ?? files[0])?.id ?? "");

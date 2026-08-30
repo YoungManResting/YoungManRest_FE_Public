@@ -33,6 +33,7 @@ const SECTIONS: FooterSection[] = [
         external: true,
       },
       { label: "Google Play", href: "/" },
+      { label: "문의하기", href: "/form/support" },
       { label: "사이트맵", href: "/sitemap.xml" },
     ],
   },

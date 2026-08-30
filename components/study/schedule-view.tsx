@@ -11,6 +11,7 @@ import {
 import { ArrowUpRight, ChevronRight, Plus, Trash2 } from "lucide-react";
 
 import { ScheduleChatComposer } from "./schedule-chat-composer";
+import { StudyContentHeader } from "./study-content-header";
 import {
   COLUMNS,
   EMPTY_ROW,
@@ -300,11 +301,9 @@ export function ScheduleView({
     <div className="relative min-h-0 min-w-0 flex-1 overflow-hidden bg-code-bg">
       <div className="thin-scroll h-full overflow-auto">
         <div className="mx-auto w-full max-w-[880px] px-5 pb-40 pt-8 sm:px-12 sm:pb-44 sm:pt-12">
-        <h1 className="text-[26px] font-bold tracking-tight text-white">
-          일정
-        </h1>
+        <StudyContentHeader title="일정" />
 
-        <section className="mt-7">
+        <section>
           <div className="mb-2 flex items-baseline gap-2">
             <h2 className="text-[17px] font-semibold text-code-fg">
               {formatWeekRange(currentStart)}
