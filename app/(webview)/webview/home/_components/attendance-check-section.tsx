@@ -10,22 +10,25 @@ export function AttendanceCheckSection({ nickname }: { nickname: string }) {
 
   return (
     <section
-      aria-label="출석 체크"
-      className="flex items-center justify-between gap-4 rounded-lg bg-[#E8F3FF] px-5 py-5"
+      aria-label="출석체크"
+      className="rounded-lg bg-[#F2F2F7] px-5 py-5"
     >
-      <p className="min-w-0 text-[17px] font-bold leading-[1.4] tracking-[-0.02em] text-[#191f28]">
-        {nickname}님 안녕하세요
-      </p>
-      <button
-        type="button"
-        onClick={() => setIsHighFiveOpen(true)}
-        className="inline-flex h-11 shrink-0 cursor-pointer items-center gap-1.5 rounded-full bg-[#3182f6] px-4 text-[15px] font-bold tracking-[-0.02em] text-white transition-transform hover:bg-[#1b64da] active:scale-[0.97]"
-      >
-        출석하기
-        <span aria-hidden="true" className="text-[17px] leading-none">
-          🖐
-        </span>
-      </button>
+      <h2 className="text-[17px] font-bold tracking-[-0.02em] text-[#191f28]">
+        {nickname}님, 오늘도 파이팅 해 볼까요?
+      </h2>
+
+      <div className="mt-4 text-center">
+        <button
+          type="button"
+          onClick={() => setIsHighFiveOpen(true)}
+          className="mt-4 inline-flex h-11 cursor-pointer items-center gap-1.5 rounded-full bg-[#3182f6] px-4 text-[15px] font-bold tracking-[-0.02em] text-white transition-transform hover:bg-[#1b64da] active:scale-[0.97]"
+        >
+          출석하기
+          <span aria-hidden="true" className="text-[17px] leading-none">
+            🖐
+          </span>
+        </button>
+      </div>
 
       {isHighFiveOpen && (
         <HighFiveOverlay onClose={() => setIsHighFiveOpen(false)} />

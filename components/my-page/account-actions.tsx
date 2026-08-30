@@ -10,6 +10,14 @@ import {
 import { Modal } from "@/components/ui/modal";
 import { logOut } from "@/lib/auth/api";
 
+type ReactNativeWebViewBridge = {
+  postMessage: (message: string) => void;
+};
+
+type WindowWithReactNativeWebView = Window & {
+  ReactNativeWebView?: ReactNativeWebViewBridge;
+};
+
 export function LogOutItem({ redirectHref = "/" }: { redirectHref?: string }) {
   const router = useRouter();
   const [loggingOut, setLoggingOut] = useState(false);
@@ -19,6 +27,12 @@ export function LogOutItem({ redirectHref = "/" }: { redirectHref?: string }) {
 
     try {
       await logOut();
+      const nativeWebView = (window as WindowWithReactNativeWebView)
+        .ReactNativeWebView;
+      if (nativeWebView) {
+        nativeWebView.postMessage(JSON.stringify({ type: "logout" }));
+        return;
+      }
       router.replace(redirectHref);
     } finally {
       setLoggingOut(false);

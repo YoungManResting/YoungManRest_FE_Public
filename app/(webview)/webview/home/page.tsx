@@ -1,34 +1,32 @@
+import { connection } from "next/server";
+
+import { CommunityPostNavigation } from "@/components/community/webview/community-post-navigation";
 import { AttendanceCheckSection } from "./_components/attendance-check-section";
 import { TodayItIssueSection } from "./_components/today-it-issue-section";
+import { TodayTodoSection } from "./_components/today-todo-section";
+import { getBusinessTodayKey } from "@/lib/business-time";
+import { getCommunityPosts } from "@/lib/community/server-api";
+import { getSessionTodos, getSessionUser } from "@/lib/session";
 
 /** 모바일 홈 탭에서 표시하는 웹뷰 전용 화면. */
-const MOCK_NICKNAME = "닉네임";
+export default async function WebviewHomePage() {
+  await connection();
+  const today = getBusinessTodayKey();
+  const [posts, { todos }, user] = await Promise.all([
+    getCommunityPosts(),
+    getSessionTodos(today),
+    getSessionUser(),
+  ]);
+  const latestPostWithImage = posts.find((post) => post.thumbnailUrl) ?? null;
 
-const DEBUG_CARD_COLORS = [
-  '#E9F8EF',
-  '#FFF4E5',
-  '#FCEEF4',
-  '#F0EDFF',
-  '#E9F8F8',
-  '#FFF8CC',
-  '#F5EFE8',
-  '#EDEFF2',
-] as const;
-
-export default function WebviewHomePage() {
   return (
     <main className="webview-content w-full flex-1 bg-white pb-[100px]">
       <div className="flex flex-col gap-3">
-        <AttendanceCheckSection nickname={MOCK_NICKNAME} />
-        <TodayItIssueSection />
-        {DEBUG_CARD_COLORS.map((backgroundColor, index) => (
-          <div
-            key={index}
-            aria-hidden="true"
-            className="h-[90px] w-full rounded-lg"
-            style={{ backgroundColor }}
-          />
-        ))}
+        <AttendanceCheckSection nickname={user?.nickname ?? "회원"} />
+        <TodayTodoSection date={today} todos={todos} />
+        <CommunityPostNavigation>
+          <TodayItIssueSection post={latestPostWithImage} />
+        </CommunityPostNavigation>
       </div>
     </main>
   );

@@ -3,6 +3,7 @@ import { cookies } from "next/headers";
 import type {
   AdminForm,
   AdminFormSubmission,
+  AdminDatabaseSchema,
   AdminUser,
   AdminUserSummary,
 } from "@/lib/admin/types";
@@ -44,6 +45,10 @@ export async function getAdminUserSummary(): Promise<AdminUserSummary> {
 export async function getAdminUsers(): Promise<AdminUser[]> {
   const { users } = await get<AdminUserListResponse>("/api/admin/users");
   return users;
+}
+
+export async function getAdminDatabaseSchema(): Promise<AdminDatabaseSchema> {
+  return get<AdminDatabaseSchema>("/api/admin/database-schema");
 }
 
 // ── Forms ──

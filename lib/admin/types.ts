@@ -11,6 +11,32 @@ export type AdminUser = {
   lastActiveAt: string | null;
 };
 
+export type AdminDatabaseColumn = {
+  name: string;
+  dataType: string;
+  nullable: boolean;
+  primaryKey: boolean;
+};
+
+export type AdminDatabaseTable = {
+  schema: string;
+  name: string;
+  columns: AdminDatabaseColumn[];
+};
+
+export type AdminDatabaseForeignKey = {
+  name: string;
+  sourceTable: string;
+  sourceColumn: string;
+  targetTable: string;
+  targetColumn: string;
+};
+
+export type AdminDatabaseSchema = {
+  tables: AdminDatabaseTable[];
+  foreignKeys: AdminDatabaseForeignKey[];
+};
+
 export type AdminFormField = {
   key: string;
   title: string;
