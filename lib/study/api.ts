@@ -4,6 +4,7 @@ import type {
   CodeExecutionResult,
   CollaborationTicket,
   ScheduleAgentWeek,
+  SourceCodeMemo,
   StudyGroupCreateInput,
   StudyGroupCreateResponse,
   StudyGroupInvitation,
@@ -91,6 +92,30 @@ export async function updateStudySourceCodeLanguage(
       method: "PATCH",
       headers: { ...(await csrfHeader()), "Content-Type": "application/json" },
       body: JSON.stringify({ language }),
+    },
+  );
+}
+
+export async function getSourceCodeMemo(
+  studyGroupId: number,
+  sourceCodeId: number,
+) {
+  return request<SourceCodeMemo>(
+    `/api/study-groups/${studyGroupId}/source-codes/${sourceCodeId}/memo`,
+  );
+}
+
+export async function updateSourceCodeMemo(
+  studyGroupId: number,
+  sourceCodeId: number,
+  memo: SourceCodeMemo,
+) {
+  return request<SourceCodeMemo>(
+    `/api/study-groups/${studyGroupId}/source-codes/${sourceCodeId}/memo`,
+    {
+      method: "PUT",
+      headers: { ...(await csrfHeader()), "Content-Type": "application/json" },
+      body: JSON.stringify(memo),
     },
   );
 }

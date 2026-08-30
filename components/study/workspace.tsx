@@ -1,8 +1,16 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useState,
+  useSyncExternalStore,
+} from "react";
+import { createPortal } from "react-dom";
 import dynamic from "next/dynamic";
 import { useSearchParams } from "next/navigation";
+import { Group, Panel, Separator } from "react-resizable-panels";
 
 import { GithubIcon } from "@/components/ui/icons";
 import { ApiError } from "@/lib/api-client";
@@ -24,6 +32,7 @@ import {
 import { GitSyncModal, type GitSyncMode } from "./git-sync-modal";
 import { Explorer } from "./sidebar";
 import { CollaborativeSchedule } from "./collaboration";
+import { SourceCodeMemo } from "./source-code-memo";
 import { StudyShell } from "./study-shell";
 import type { CurrentUser } from "@/lib/auth/api";
 import type {
@@ -57,6 +66,10 @@ type SourceReplacement = {
   fileId: string;
   value: string;
 };
+
+function subscribeToHeaderActions() {
+  return () => {};
+}
 
 export function Workspace({
   studyGroupId,
@@ -93,6 +106,14 @@ export function Workspace({
     useState<CodeExecutionResult | null>(null);
   const [executionError, setExecutionError] = useState<string | null>(null);
   const [isExecuting, setIsExecuting] = useState(false);
+  const [sourceSaveStatus, setSourceSaveStatus] = useState<
+    "saving" | "saved" | null
+  >(null);
+  const headerActionsTarget = useSyncExternalStore(
+    subscribeToHeaderActions,
+    () => document.getElementById("study-source-actions"),
+    () => null,
+  );
   const studyWorkspace = useMemo(
     () => createStudyWorkspace(scheduleSource, sourceCodes),
     [scheduleSource, sourceCodes],
@@ -116,6 +137,35 @@ export function Workspace({
   const canEditActiveSource = Boolean(
     activeFile?.ownerUserId && activeFile.ownerUserId === currentUser?.userId,
   );
+  const sourceHeaderActions =
+    activeFile && isProblemSource(activeFile) && canEditActiveSource ? (
+      <div className="flex shrink-0 items-center gap-1.5 font-sans">
+        <button
+          type="button"
+          onClick={() => setSyncMode("push")}
+          disabled={!hasActiveSourceContent}
+          className="flex h-8 shrink-0 items-center gap-1.5 rounded-full bg-accent px-4 text-[12px] font-semibold text-white transition-colors hover:bg-accent-soft focus:outline-none disabled:cursor-not-allowed disabled:opacity-40"
+        >
+          <GithubIcon className="size-4" />
+          Git에 저장하기
+        </button>
+        <button
+          type="button"
+          onClick={() => setSyncMode("pull")}
+          disabled={!hasActiveSourceContent}
+          className="flex h-8 shrink-0 items-center gap-1.5 rounded-full bg-accent px-4 text-[12px] font-semibold text-white transition-colors hover:bg-accent-soft focus:outline-none disabled:cursor-not-allowed disabled:opacity-40"
+        >
+          <GithubIcon className="size-4" />
+          Git에서 불러오기
+        </button>
+      </div>
+    ) : null;
+  const sourceBreadcrumbs = activeFile && isProblemSource(activeFile)
+    ? [
+        ...activeFile.breadcrumbs.slice(1),
+        `Solution.${activeFile.language === "java" ? "java" : "py"}`,
+      ]
+    : [];
   const modalLocalContents = useMemo(
     () =>
       Object.fromEntries(
@@ -267,7 +317,7 @@ export function Workspace({
     }
   };
 
-  const executeCode = async () => {
+  async function executeCode() {
     if (!activeFile || !isProblemSource(activeFile)) return;
 
     setIsExecuting(true);
@@ -290,10 +340,13 @@ export function Workspace({
     } finally {
       setIsExecuting(false);
     }
-  };
+  }
 
   return (
     <>
+      {headerActionsTarget && sourceHeaderActions
+        ? createPortal(sourceHeaderActions, headerActionsTarget)
+        : null}
       <StudyShell
         frameContent={false}
         sidebar={
@@ -331,10 +384,10 @@ export function Workspace({
 
         {activeFile ? (
           <>
-            {activeFile.kind !== "schedule" && (
+            {isProblemSource(activeFile) && (
               <div className="relative flex min-h-9 shrink-0 items-center gap-2 px-4 font-mono text-[14px] text-code-faint">
                 <div className="flex min-w-0 flex-1 items-center gap-1.5 overflow-hidden">
-                {activeFile.breadcrumbs.slice(1).map((crumb, i) => (
+                {sourceBreadcrumbs.map((crumb, i) => (
                   <span
                     key={`${crumb}-${i}`}
                     className="flex items-center gap-1.5"
@@ -342,7 +395,7 @@ export function Workspace({
                     {i > 0 && <span className="text-code-line">›</span>}
                     <span
                       className={
-                        i === activeFile.breadcrumbs.length - 1
+                        i === sourceBreadcrumbs.length - 1
                           ? "text-code-dim"
                           : ""
                       }
@@ -351,65 +404,30 @@ export function Workspace({
                     </span>
                   </span>
                 ))}
-
-                </div>
-
-                {isProblemSource(activeFile) && (
-                  <div className="ml-auto flex shrink-0 items-center gap-1.5 font-sans">
-                    <button
-                      type="button"
-                      onClick={() => setSyncMode("push")}
-                      disabled={!canEditActiveSource || !hasActiveSourceContent}
-                      className="flex h-8 shrink-0 items-center gap-1.5 rounded-full bg-accent px-4 text-[12px] font-semibold text-white transition-colors hover:bg-accent-soft focus:outline-none disabled:cursor-not-allowed disabled:opacity-40"
-                    >
-                      <GithubIcon className="size-4" />
-                      Git에 저장하기
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setSyncMode("pull")}
-                      disabled={!canEditActiveSource || !hasActiveSourceContent}
-                      className="flex h-8 shrink-0 items-center gap-1.5 rounded-full bg-accent px-4 text-[12px] font-semibold text-white transition-colors hover:bg-accent-soft focus:outline-none disabled:cursor-not-allowed disabled:opacity-40"
-                    >
-                      <GithubIcon className="size-4" />
-                      Git에서 불러오기
-                    </button>
-                    <div
-                      role="group"
-                      aria-label={`${activeFile.name} 편집 언어`}
-                      className="flex h-8 items-center overflow-hidden rounded-full border border-code-border bg-code-raised p-0.5"
-                    >
-                      {(["java", "python"] as const).map((language) => (
-                        <button
-                          key={language}
-                          type="button"
-                          aria-pressed={activeFile.language === language}
-                          disabled={
-                            !canEditActiveSource ||
-                            !hasActiveSourceContent ||
-                            updatingLanguageId === activeFile.sourceCodeId
-                          }
-                          onClick={() => void changeLanguage(language)}
-                          className={`inline-flex h-full cursor-pointer items-center justify-center whitespace-nowrap rounded-full px-4 text-[12px] font-semibold leading-5 transition-colors focus:outline-none disabled:cursor-not-allowed ${
-                            activeFile.language === language
-                              ? "bg-accent text-white hover:bg-accent-soft"
-                              : "text-code-dim hover:bg-code-hover hover:text-code-fg"
-                          }`}
-                        >
-                          {language.toUpperCase()}
-                        </button>
-                      ))}
-                    </div>
-                    <button
-                      type="button"
-                      onClick={executeCode}
-                      disabled={isExecuting || !hasActiveSourceContent}
-                      className="relative inline-flex h-8 cursor-pointer items-center justify-center whitespace-nowrap rounded-full bg-accent px-4 text-[12px] font-semibold leading-5 text-white transition-colors hover:bg-accent-soft disabled:cursor-not-allowed disabled:opacity-60"
-                    >
-                      {isExecuting ? "실행 중..." : "코드실행"}
-                    </button>
-                  </div>
+                {canEditActiveSource && (
+                  <button
+                    type="button"
+                    onClick={() =>
+                      void changeLanguage(
+                        activeFile.language === "java" ? "python" : "java",
+                      )
+                    }
+                    disabled={
+                      !hasActiveSourceContent ||
+                      updatingLanguageId === activeFile.sourceCodeId
+                    }
+                    className="inline-flex h-7 shrink-0 items-center justify-center rounded-full border border-code-border bg-code-raised px-3 font-sans text-[12px] font-semibold text-code-dim transition-colors hover:bg-code-hover hover:text-code-fg disabled:cursor-not-allowed disabled:opacity-40"
+                  >
+                    언어변경
+                  </button>
                 )}
+                </div>
+                {canEditActiveSource && sourceSaveStatus && (
+                  <span className="shrink-0 font-sans text-[10px] text-code-faint">
+                    {sourceSaveStatus === "saving" ? "저장 중" : "저장 됨"}
+                  </span>
+                )}
+
               </div>
             )}
 
@@ -446,23 +464,65 @@ export function Workspace({
               )
             ) : (
               collaborationUser && activeFile.sourceCodeId ? (
-                <CodeEditor
-                  key={activeFile.id}
-                  studyGroupId={studyGroupId}
-                  sourceCodeId={activeFile.sourceCodeId}
-                  initialValue={sourceContents[activeFile.id] ?? activeFile.content}
-                  language={activeFile.language}
-                  editable={canEditActiveSource}
-                  user={collaborationUser}
-                  replacement={
-                    sourceReplacement?.fileId === activeFile.id
-                      ? sourceReplacement
-                      : undefined
-                  }
-                  onReplacementApplied={() => setSourceReplacement(undefined)}
-                  onChange={(next) => updateSourceContent(activeFile.id, next)}
-                  label={`${activeFile.name} 코드 편집기`}
-                />
+                <Group className="min-h-0 flex-1" orientation="horizontal">
+                  <Panel
+                    defaultSize="70%"
+                    minSize={240}
+                    className="relative flex min-w-0"
+                  >
+                    <CodeEditor
+                      key={activeFile.id}
+                      studyGroupId={studyGroupId}
+                      sourceCodeId={activeFile.sourceCodeId}
+                      initialValue={sourceContents[activeFile.id] ?? activeFile.content}
+                      language={activeFile.language}
+                      editable={canEditActiveSource}
+                      user={collaborationUser}
+                      replacement={
+                        sourceReplacement?.fileId === activeFile.id
+                          ? sourceReplacement
+                          : undefined
+                      }
+                      onReplacementApplied={() => setSourceReplacement(undefined)}
+                      onChange={(next) => updateSourceContent(activeFile.id, next)}
+                      onStatusChange={setSourceSaveStatus}
+                      label={`${activeFile.name} 코드 편집기`}
+                    />
+                    {canEditActiveSource && (
+                      <button
+                        type="button"
+                        onClick={executeCode}
+                        disabled={isExecuting || !hasActiveSourceContent}
+                        className="absolute bottom-3 right-4 z-10 inline-flex h-8 cursor-pointer items-center justify-center whitespace-nowrap rounded-full bg-accent px-4 text-[12px] font-semibold leading-5 text-white transition-colors hover:bg-accent-soft disabled:cursor-not-allowed disabled:opacity-60"
+                      >
+                        {isExecuting ? "실행 중..." : "코드실행"}
+                      </button>
+                    )}
+                  </Panel>
+                  <Separator className="relative w-2 shrink-0 cursor-col-resize before:absolute before:inset-y-0 before:left-1/2 before:w-px before:-translate-x-1/2 before:bg-code-border hover:before:bg-accent-soft focus-visible:before:bg-accent-soft active:before:bg-accent-soft" />
+                  <Panel minSize={240} className="flex min-w-0">
+                    <section
+                      aria-label="소스코드 메모"
+                      className="flex min-h-0 flex-1 flex-col bg-code-bg"
+                    >
+                      <SourceCodeMemo
+                        key={activeFile.id}
+                        studyGroupId={studyGroupId}
+                        sourceCodeId={activeFile.sourceCodeId}
+                        editable={canEditActiveSource}
+                        onCompletedChange={(completed) =>
+                          setSourceCodes((current) =>
+                            current.map((sourceCode) =>
+                              sourceCode.sourceCodeId === activeFile.sourceCodeId
+                                ? { ...sourceCode, completed }
+                                : sourceCode,
+                            ),
+                          )
+                        }
+                      />
+                    </section>
+                  </Panel>
+                </Group>
               ) : (
                 <div className="flex flex-1 items-center justify-center text-code-faint">
                   소스코드를 불러오지 못했습니다.

@@ -35,6 +35,15 @@ export type StudySourceCodeSummary = {
   problemKey: string;
   problemTitle: string;
   language: "JAVA" | "PYTHON";
+  completed: boolean;
+};
+
+export type SourceCodeMemo = {
+  completed: boolean;
+  timeComplexity: string;
+  spaceComplexity: string;
+  approach: string;
+  keyIdea: string;
 };
 
 export type StudyGroupCreateInput = {

@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
-import { Check, File, Pencil, Settings, X } from "lucide-react";
+import { Check, Pencil, Settings, User, X } from "lucide-react";
 import { useRouter } from "next/navigation";
 
 import { ChevronIcon } from "@/components/ui/icons";
@@ -15,7 +15,7 @@ import {
 } from "@/lib/study/api";
 import type { StudyGroupMember } from "@/lib/study/types";
 
-import { isProblemSource, type TreeNode, type WorkspaceFile } from "@/lib/study/workspace";
+import type { TreeNode, WorkspaceFile } from "@/lib/study/workspace";
 import { InviteMembersModal } from "./invite-members-modal";
 import { StudyProgressIcon } from "./progress-ring";
 import { StudySidebar } from "./study-shell";
@@ -31,6 +31,10 @@ function FileRow({
   active: boolean;
   onOpen: (id: string) => void;
 }) {
+  const displayName = file.sourceCodeId
+    ? `Solution.${file.language === "java" ? "java" : "py"}`
+    : file.name;
+
   return (
     <button
       type="button"
@@ -48,13 +52,15 @@ function FileRow({
           : "text-code-dim hover:bg-code-hover/60 hover:text-code-fg"
       }`}
     >
-      {isProblemSource(file) ? (
-        <File aria-hidden="true" className="size-4 shrink-0" />
-      ) : (
-        <FileKindIcon kind={file.kind} className="size-4 shrink-0" />
-      )}
-      <span className="truncate">{file.name}</span>
+      <FileKindIcon kind={file.kind} className="size-4 shrink-0" />
+      <span className="truncate">{displayName}</span>
     </button>
+  );
+}
+
+function descendantFileIds(nodes: TreeNode[]): string[] {
+  return nodes.flatMap((node) =>
+    node.type === "file" ? [node.id] : descendantFileIds(node.children),
   );
 }
 
@@ -91,13 +97,14 @@ function Tree({
         }
 
         const isOpen = !collapsed[node.id];
+        const progress = descendantFileIds(node.children).every(
+          (fileId) => files[fileId]?.completed,
+        )
+          ? 100
+          : 0;
         const openFolder = () => {
           setCollapsed((prev) => ({ ...prev, [node.id]: isOpen }));
-          onOpenMany(
-            node.children.flatMap((child) =>
-              child.type === "file" ? [child.id] : [],
-            ),
-          );
+          onOpenMany(descendantFileIds(node.children));
         };
 
         return (
@@ -109,9 +116,13 @@ function Tree({
               style={{ paddingLeft: `${depth * 14 - 4}px` }}
               className="flex w-full items-center gap-1.5 py-[3px] pr-2 text-left text-[14px] text-code-fg transition-colors hover:bg-code-hover/60"
             >
-              <StudyProgressIcon progress={70} />
+              {depth === 1 ? (
+                <User aria-hidden="true" className="size-4 shrink-0" />
+              ) : (
+                <StudyProgressIcon progress={progress} />
+              )}
               <span className="truncate">{node.name}</span>
-              <span className="sr-only">진행률 70%</span>
+              {depth > 1 && <span className="sr-only">진행률 {progress}%</span>}
               <ChevronIcon
                 className={`ml-auto size-3 shrink-0 text-code-faint transition-transform ${
                   isOpen ? "rotate-90" : ""

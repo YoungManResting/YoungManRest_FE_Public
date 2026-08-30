@@ -30,6 +30,7 @@ export type WorkspaceFile = {
   content: string;
   sourceCodeId?: number;
   ownerUserId?: number;
+  completed?: boolean;
 };
 
 export type TreeNode =
@@ -76,38 +77,58 @@ export function createStudyWorkspace(
 ): StudyWorkspace {
   const files: WorkspaceFile[] = [];
   const tree: TreeNode[] = [];
-  const sourcesByProblem = new Map<string, StudySourceCodeSummary[]>();
+  const sourcesByOwner = new Map<number, StudySourceCodeSummary[]>();
   for (const sourceCode of sourceCodes) {
-    const sources = sourcesByProblem.get(sourceCode.problemKey) ?? [];
+    const sources = sourcesByOwner.get(sourceCode.ownerUserId) ?? [];
     sources.push(sourceCode);
-    sourcesByProblem.set(sourceCode.problemKey, sources);
+    sourcesByOwner.set(sourceCode.ownerUserId, sources);
   }
 
-  for (const problem of sourceProblems(scheduleSource)) {
-    const children = [...(sourcesByProblem.get(problem.problemKey) ?? [])]
-      .sort((left, right) =>
-        left.ownerNickname.localeCompare(right.ownerNickname, "ko"),
+  const problemOrder = new Map(
+    sourceProblems(scheduleSource).map((problem, index) => [
+      problem.problemKey,
+      index,
+    ]),
+  );
+
+  for (const [ownerUserId, ownerSources] of [...sourcesByOwner.entries()].sort(
+    ([, left], [, right]) =>
+      left[0].ownerNickname.localeCompare(right[0].ownerNickname, "ko"),
+  )) {
+    const ownerNickname = ownerSources[0].ownerNickname;
+    const children = [...ownerSources]
+      .sort(
+        (left, right) =>
+          (problemOrder.get(left.problemKey) ?? Number.MAX_SAFE_INTEGER) -
+            (problemOrder.get(right.problemKey) ?? Number.MAX_SAFE_INTEGER) ||
+          left.problemTitle.localeCompare(right.problemTitle, "ko"),
       )
       .map((sourceCode) => {
         const id = `source-${sourceCode.sourceCodeId}`;
         const language = sourceCode.language === "JAVA" ? "java" : "python";
         files.push({
           id,
-          name: sourceCode.ownerNickname,
+          name: "Solution",
           kind: language === "java" ? "java" : "py",
           language,
-          breadcrumbs: ["스터디", problem.problemTitle, sourceCode.ownerNickname],
+          breadcrumbs: ["스터디", ownerNickname, sourceCode.problemTitle],
           content: "",
           sourceCodeId: sourceCode.sourceCodeId,
           ownerUserId: sourceCode.ownerUserId,
+          completed: sourceCode.completed,
         });
-        return { type: "file" as const, id };
+        return {
+          type: "folder" as const,
+          id: `problem-${sourceCode.sourceCodeId}`,
+          name: sourceCode.problemTitle,
+          children: [{ type: "file" as const, id }],
+        };
       });
 
     tree.push({
       type: "folder",
-      id: problem.problemKey,
-      name: problem.problemTitle,
+      id: `user-${ownerUserId}`,
+      name: ownerNickname,
       children,
     });
   }

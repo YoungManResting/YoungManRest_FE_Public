@@ -21,6 +21,8 @@ export type CollaborationRoom = {
   provider: HocuspocusProvider;
 };
 
+type SaveStatus = "saving" | "saved";
+
 type CollaborationTarget =
   | { documentId: number; sourceCodeId?: never }
   | { documentId?: never; sourceCodeId: number };
@@ -35,7 +37,7 @@ export function useCollaborationRoom({
   user: CollaborationUser;
 } & CollaborationTarget) {
   const [room, setRoom] = useState<CollaborationRoom | null>(null);
-  const [status, setStatus] = useState("연결 중");
+  const [status, setStatus] = useState<SaveStatus | null>("saving");
 
   useEffect(() => {
     const document = new Y.Doc();
@@ -58,13 +60,11 @@ export function useCollaborationRoom({
           token: async () => (await createTicket()).token,
           onStatus: ({ status: nextStatus }) => {
             if (mounted) {
-              setStatus(
-                nextStatus === "connected" ? "연결됨 · 자동 저장" : "연결 중",
-              );
+              setStatus(nextStatus === "connected" ? "saved" : "saving");
             }
           },
           onAuthenticationFailed: () => {
-            if (mounted) setStatus("연결 실패");
+            if (mounted) setStatus(null);
           },
         });
         provider.awareness?.setLocalStateField("user", {
@@ -75,7 +75,7 @@ export function useCollaborationRoom({
         setRoom({ document, provider });
       })
       .catch(() => {
-        if (mounted) setStatus("연결 실패");
+        if (mounted) setStatus(null);
       });
 
     return () => {
@@ -147,14 +147,14 @@ export function ConnectionStatus({
   status,
   readOnly = false,
 }: {
-  status: string;
+  status: SaveStatus | null;
   readOnly?: boolean;
 }) {
+  if (readOnly || status === null) return null;
+
   return (
-    <span className="absolute right-4 top-3 z-10 rounded bg-code-raised px-2 py-1 text-[10px] text-code-faint">
-      {readOnly
-        ? `읽기 전용 · ${status.replace(" · 자동 저장", "")}`
-        : status}
+    <span className="absolute bottom-3 right-4 z-10 rounded bg-code-raised px-2 py-1 text-[10px] text-code-faint">
+      {status === "saving" ? "저장 중" : "저장 됨"}
     </span>
   );
 }

@@ -84,13 +84,13 @@ export function TextType({
   }, [characterIndex, initialDelay, onComplete, text, typingSpeed]);
 
   return (
-    <span className={`${styles.textType} ${className}`}>
+    <h1 className={`${styles.textType} ${className}`}>
       {displayedText}
       {showCursor && (
         <span ref={cursorRef} className={`${styles.cursor} ${cursorClassName}`}>
           {cursorCharacter}
         </span>
       )}
-    </span>
+    </h1>
   );
 }

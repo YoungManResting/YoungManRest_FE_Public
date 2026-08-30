@@ -21,6 +21,7 @@ type LegalDocumentProps = {
     href: string;
     label: string;
   };
+  supportHref?: string;
 };
 
 export function LegalDocument({
@@ -29,6 +30,7 @@ export function LegalDocument({
   effectiveDate,
   sections,
   related,
+  supportHref,
 }: LegalDocumentProps) {
   return (
     <div className="min-h-dvh bg-white">
@@ -126,13 +128,24 @@ export function LegalDocument({
                 해당 약관은 변경될 수 있습니다.
               </p>
               <div className="mt-6 border-t border-[#eceff3] pt-5">
-                <Link
-                  href={related.href}
-                  className="inline-flex items-center gap-1 text-[14px] font-semibold text-[rgba(3,24,50,0.6)] no-underline transition-colors hover:text-[#3182f6]"
-                >
-                  {related.label}
-                  <ChevronRight size={16} strokeWidth={2.4} aria-hidden="true" />
-                </Link>
+                <div className="flex flex-wrap gap-x-5 gap-y-3">
+                  <Link
+                    href={related.href}
+                    className="inline-flex items-center gap-1 text-[14px] font-semibold text-[rgba(3,24,50,0.6)] no-underline transition-colors hover:text-[#3182f6]"
+                  >
+                    {related.label}
+                    <ChevronRight size={16} strokeWidth={2.4} aria-hidden="true" />
+                  </Link>
+                  {supportHref ? (
+                    <Link
+                      href={supportHref}
+                      className="inline-flex items-center gap-1 text-[14px] font-semibold text-[rgba(3,24,50,0.6)] no-underline transition-colors hover:text-[#3182f6]"
+                    >
+                      문의하기
+                      <ChevronRight size={16} strokeWidth={2.4} aria-hidden="true" />
+                    </Link>
+                  ) : null}
+                </div>
               </div>
             </section>
           </div>

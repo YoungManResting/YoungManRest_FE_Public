@@ -8,5 +8,5 @@ export const metadata: Metadata = {
 };
 
 export default function TermsPage() {
-  return <TermsDocument relatedHref="/privacy" />;
+  return <TermsDocument relatedHref="/privacy" supportHref="/form/support" />;
 }

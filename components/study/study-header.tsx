@@ -36,7 +36,14 @@ export function StudyHeader({
           brand
         )}
 
-        {!studyGroupName && rightActions}
+        {studyGroupName ? (
+          <div
+            id="study-source-actions"
+            className="thin-scroll flex min-w-0 shrink overflow-x-auto py-1"
+          />
+        ) : (
+          rightActions
+        )}
       </div>
     </header>
   );
