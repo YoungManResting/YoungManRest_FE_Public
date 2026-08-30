@@ -1,6 +1,6 @@
 import Link from "next/link";
 import Image from "next/image";
-import { Bell, UserRound } from "lucide-react";
+import { UserRound } from "lucide-react";
 import type { ReactNode } from "react";
 
 import { getSessionUser } from "@/lib/session";
@@ -89,16 +89,7 @@ export function SiteAccountActions({ dark = false }: { dark?: boolean }) {
     : "text-[rgba(26,31,41,0.78)] hover:bg-slate-100 hover:text-[rgba(26,31,41,0.92)] focus-visible:bg-slate-100 focus-visible:text-[rgba(26,31,41,0.92)]";
 
   return (
-    <div className="inline-flex min-w-[50px] items-center justify-end gap-1">
-      <button
-        type="button"
-        aria-label="알림"
-        title="알림"
-        className={`inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-lg border-0 bg-transparent transition-colors focus-visible:outline-none ${color}`}
-      >
-        <Bell className="size-5" aria-hidden />
-      </button>
-
+    <div className="inline-flex items-center justify-end">
       <Link
         href="/mypage"
         aria-label="마이페이지"
