@@ -17,7 +17,6 @@ import { collab, collabServiceCtx } from "@milkdown/plugin-collab";
 
 import { configureMarkdownFormat } from "@/lib/study/markdown-format";
 import {
-  ConnectionStatus,
   type CollaborationRoom,
   type CollaborationUser,
   useCollaborationRoom,
@@ -132,7 +131,7 @@ export function CollaborativeMarkdownEditor({
   user: CollaborationUser;
   onChange: (next: string) => void;
 }) {
-  const { room, status } = useCollaborationRoom({ studyGroupId, documentId, user });
+  const { room } = useCollaborationRoom({ studyGroupId, documentId, user });
   const [synced, setSynced] = useState(false);
 
   useEffect(() => {
@@ -148,8 +147,7 @@ export function CollaborativeMarkdownEditor({
   }, [room]);
 
   return (
-    <div className="thin-scroll relative min-h-0 min-w-0 flex-1 overflow-auto bg-code-bg">
-      <ConnectionStatus status={status} />
+    <div className="thin-scroll min-h-0 min-w-0 flex-1 overflow-auto bg-code-bg">
       <div className="mx-auto w-full max-w-[880px] px-5 py-8 sm:px-12 sm:py-12">
         <StudyContentHeader title="README.md" />
         {room && synced ? (

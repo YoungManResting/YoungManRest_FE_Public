@@ -4,6 +4,7 @@ import type {
   CodeExecutionResult,
   CollaborationTicket,
   ScheduleAgentWeek,
+  SourceCodeComment,
   SourceCodeMemo,
   StudyGroupCreateInput,
   StudyGroupCreateResponse,
@@ -67,17 +68,46 @@ export async function createSourceCodeCollaborationTicket(
   );
 }
 
-export async function syncStudySourceCodes(
+export async function createSourceCodeCommentCollaborationTicket(
   studyGroupId: number,
-  problems: { problemKey: string; problemTitle: string }[],
+  sourceCodeId: number,
 ) {
-  return request<{ sourceCodes: StudySourceCodeSummary[] }>(
-    `/api/study-groups/${studyGroupId}/source-codes/sync`,
+  return request<CollaborationTicket>(
+    `/api/study-groups/${studyGroupId}/source-codes/${sourceCodeId}/comment-collaboration-ticket`,
+    {
+      method: "POST",
+      headers: await csrfHeader(),
+    },
+  );
+}
+
+export async function getSourceCodeComments(
+  studyGroupId: number,
+  sourceCodeId: number,
+) {
+  return request<{ comments: SourceCodeComment[] }>(
+    `/api/study-groups/${studyGroupId}/source-codes/${sourceCodeId}/comments`,
+  );
+}
+
+export async function createSourceCodeComment(
+  studyGroupId: number,
+  sourceCodeId: number,
+  content: string,
+) {
+  return request<SourceCodeComment>(
+    `/api/study-groups/${studyGroupId}/source-codes/${sourceCodeId}/comments`,
     {
       method: "POST",
       headers: { ...(await csrfHeader()), "Content-Type": "application/json" },
-      body: JSON.stringify({ problems }),
+      body: JSON.stringify({ content }),
     },
+  );
+}
+
+export async function getStudySourceCodes(studyGroupId: number) {
+  return request<{ sourceCodes: StudySourceCodeSummary[] }>(
+    `/api/study-groups/${studyGroupId}/source-codes`,
   );
 }
 
@@ -92,6 +122,21 @@ export async function updateStudySourceCodeLanguage(
       method: "PATCH",
       headers: { ...(await csrfHeader()), "Content-Type": "application/json" },
       body: JSON.stringify({ language }),
+    },
+  );
+}
+
+export async function updateStudySourceCodeCompletion(
+  studyGroupId: number,
+  sourceCodeId: number,
+  completed: boolean,
+) {
+  return request<void>(
+    `/api/study-groups/${studyGroupId}/source-codes/${sourceCodeId}/completion`,
+    {
+      method: "PATCH",
+      headers: { ...(await csrfHeader()), "Content-Type": "application/json" },
+      body: JSON.stringify({ completed }),
     },
   );
 }
@@ -180,7 +225,10 @@ export function getSentStudyGroupInvitations(studyGroupId: number) {
   );
 }
 
-export async function inviteToStudyGroup(studyGroupId: number, nickname: string) {
+export async function inviteToStudyGroup(
+  studyGroupId: number,
+  nickname: string,
+) {
   return request<void>(`/api/study-groups/${studyGroupId}/invitations`, {
     method: "POST",
     headers: { ...(await csrfHeader()), "Content-Type": "application/json" },
@@ -192,8 +240,11 @@ export async function respondToStudyGroupInvitation(
   invitationId: number,
   response: "accept" | "reject",
 ) {
-  return request<void>(`/api/study-group-invitations/${invitationId}/${response}`, {
-    method: "POST",
-    headers: await csrfHeader(),
-  });
+  return request<void>(
+    `/api/study-group-invitations/${invitationId}/${response}`,
+    {
+      method: "POST",
+      headers: await csrfHeader(),
+    },
+  );
 }

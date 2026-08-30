@@ -2,7 +2,6 @@
 
 import {
   useCallback,
-  useEffect,
   useMemo,
   useState,
   type ReactNode,
@@ -14,7 +13,7 @@ import { ApiError } from "@/lib/api-client";
 import type { CurrentUser } from "@/lib/auth/api";
 import {
   executeStudyCode,
-  syncStudySourceCodes,
+  getStudySourceCodes,
   updateStudySourceCodeLanguage,
 } from "@/lib/study/api";
 import type {
@@ -28,7 +27,6 @@ import {
   createStudyWorkspace,
   isProblemSource,
   isSourceTemplate,
-  sourceProblems,
   sourceTemplate,
   type CodeLanguage,
 } from "@/lib/study/workspace";
@@ -116,12 +114,14 @@ export function Workspace({
   documents,
   initialSourceCodes,
   currentUser,
+  initialCurrentWeekStart,
 }: {
   studyGroupId: number;
   studyGroupName: string;
   documents: StudyGroupDocument[];
   initialSourceCodes: StudySourceCodeSummary[];
   currentUser: CurrentUser | null;
+  initialCurrentWeekStart: string;
 }) {
   const initialSchedule =
     documents.find((document) => document.key === "SCHEDULE")?.content ?? "";
@@ -162,7 +162,7 @@ export function Workspace({
   );
   const problemFolders = useMemo(
     () =>
-      sourceProblems(scheduleSource)
+      studyWorkspace.problems
         .map((problem) => ({
           id: problem.problemKey,
           name: problem.problemTitle,
@@ -174,7 +174,7 @@ export function Workspace({
           }),
         }))
         .filter((problem) => problem.files.length > 0),
-    [fileMap, scheduleSource, sourceCodes],
+    [fileMap, sourceCodes, studyWorkspace.problems],
   );
 
   /** 일정에서 문제가 늘거나 줄면 선택이 사라질 수 있어 첫 파일로 되돌린다. */
@@ -217,29 +217,11 @@ export function Workspace({
     [gitContents, sourceFiles],
   );
 
-  const problems = useMemo(
-    () => sourceProblems(scheduleSource),
-    [scheduleSource],
-  );
-  const serializedProblems = JSON.stringify(problems);
-
-  useEffect(() => {
-    let cancelled = false;
-    const problemsToSync = JSON.parse(serializedProblems) as typeof problems;
-    const timer = window.setTimeout(() => {
-      void syncStudySourceCodes(studyGroupId, problemsToSync)
-        .then(({ sourceCodes: syncedSourceCodes }) => {
-          if (cancelled) return;
-          setSourceCodes(syncedSourceCodes);
-        })
-        .catch(() => undefined);
-    }, 500);
-
-    return () => {
-      cancelled = true;
-      window.clearTimeout(timer);
-    };
-  }, [serializedProblems, studyGroupId]);
+  const refreshSourceCodes = useCallback(() => {
+    void getStudySourceCodes(studyGroupId)
+      .then(({ sourceCodes: nextSourceCodes }) => setSourceCodes(nextSourceCodes))
+      .catch(() => undefined);
+  }, [studyGroupId]);
 
   const updateSourceContent = useCallback((id: string, next: string) => {
     setGitContents((current) =>
@@ -628,6 +610,8 @@ export function Workspace({
               documentId={documentByKey.schedule.documentId}
               initialValue={documentByKey.schedule.content}
               onChange={setScheduleSource}
+              onSourceCodesSynced={refreshSourceCodes}
+              initialCurrentWeekStart={initialCurrentWeekStart}
               studyGroupName={studyGroupName}
               user={collaborationUser}
             />
