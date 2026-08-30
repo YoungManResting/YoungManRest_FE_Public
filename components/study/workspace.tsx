@@ -438,6 +438,12 @@ export function Workspace({
             ) : (
               collaborationUser && activeFile.sourceCodeId ? (
                 <Group
+                  id="study-source-workspace-layout"
+                  className="min-h-0 flex-1"
+                  orientation="vertical"
+                >
+                  <Panel id="editor" minSize={240} className="min-h-0">
+                    <Group
                   id="study-source-layout"
                   className="min-h-0 flex-1"
                   defaultLayout={SOURCE_PANEL_LAYOUT}
@@ -552,6 +558,23 @@ export function Workspace({
                       />
                     </section>
                   </Panel>
+                    </Group>
+                  </Panel>
+                  <Separator className="relative h-2 shrink-0 cursor-row-resize before:absolute before:inset-x-0 before:top-1/2 before:h-px before:-translate-y-1/2 before:bg-transparent hover:before:bg-accent-soft focus-visible:before:bg-accent-soft active:before:bg-accent-soft" />
+                  <Panel
+                    id="terminal"
+                    defaultSize={220}
+                    minSize={160}
+                    className="min-h-0"
+                  >
+                    <BottomPanel
+                      standardInput={standardInput}
+                      result={executionResult}
+                      error={executionError}
+                      isRunning={isExecuting}
+                      onStandardInputChange={setStandardInput}
+                    />
+                  </Panel>
                 </Group>
               ) : (
                 <div className="flex flex-1 items-center justify-center text-code-faint">
@@ -572,15 +595,6 @@ export function Workspace({
         )}
         </div>
 
-        {activeFile && isProblemSource(activeFile) && (
-          <BottomPanel
-            standardInput={standardInput}
-            result={executionResult}
-            error={executionError}
-            isRunning={isExecuting}
-            onStandardInputChange={setStandardInput}
-          />
-        )}
       </StudyShell>
 
       <GitSyncModal
