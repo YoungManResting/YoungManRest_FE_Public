@@ -1,13 +1,15 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { Circle, CircleCheck } from "lucide-react";
+import { File, MessageCircleMore } from "lucide-react";
 
 import { getSourceCodeMemo, updateSourceCodeMemo } from "@/lib/study/api";
 import type { SourceCodeMemo as SourceCodeMemoValue } from "@/lib/study/types";
 
+import type { CollaborationUser } from "./collaboration";
+import { SourceCodeComments } from "./source-code-comments";
+
 const EMPTY_MEMO: SourceCodeMemoValue = {
-  completed: false,
   timeComplexity: "",
   spaceComplexity: "",
   approach: "",
@@ -18,12 +20,84 @@ export function SourceCodeMemo({
   studyGroupId,
   sourceCodeId,
   editable,
-  onCompletedChange,
+  activeTab,
+  onActiveTabChange,
+  user,
 }: {
   studyGroupId: number;
   sourceCodeId: number;
   editable: boolean;
-  onCompletedChange: (completed: boolean) => void;
+  activeTab: "memo" | "messages";
+  onActiveTabChange: (tab: "memo" | "messages") => void;
+  user: CollaborationUser | null;
+}) {
+  return (
+    <div className="flex min-h-0 flex-1 flex-col">
+      <header className="flex h-9 shrink-0 items-center border-b border-code-border bg-code-panel px-3 text-code-dim">
+        <TabButton
+          label="메모"
+          active={activeTab === "memo"}
+          onClick={() => onActiveTabChange("memo")}
+        >
+          <File aria-hidden="true" className="size-4" />
+        </TabButton>
+        <TabButton
+          label="메시지"
+          active={activeTab === "messages"}
+          onClick={() => onActiveTabChange("messages")}
+        >
+          <MessageCircleMore aria-hidden="true" className="size-4" />
+        </TabButton>
+      </header>
+      {activeTab === "messages" ? (
+        <SourceCodeComments
+          studyGroupId={studyGroupId}
+          sourceCodeId={sourceCodeId}
+          user={user}
+        />
+      ) : (
+        <SourceCodeMemoForm
+          studyGroupId={studyGroupId}
+          sourceCodeId={sourceCodeId}
+          editable={editable}
+        />
+      )}
+    </div>
+  );
+}
+
+function TabButton({
+  label,
+  active,
+  onClick,
+  children,
+}: {
+  label: string;
+  active: boolean;
+  onClick: () => void;
+  children: React.ReactNode;
+}) {
+  return (
+    <button
+      type="button"
+      aria-label={label}
+      aria-pressed={active}
+      onClick={onClick}
+      className={`flex h-full items-center px-3 transition-colors hover:bg-code-raised hover:text-code-fg focus-visible:outline-none ${active ? "bg-code-bg text-code-fg" : "text-code-dim"}`}
+    >
+      {children}
+    </button>
+  );
+}
+
+function SourceCodeMemoForm({
+  studyGroupId,
+  sourceCodeId,
+  editable,
+}: {
+  studyGroupId: number;
+  sourceCodeId: number;
+  editable: boolean;
 }) {
   const [memo, setMemo] = useState<SourceCodeMemoValue>(EMPTY_MEMO);
   const [isLoading, setIsLoading] = useState(true);
@@ -33,7 +107,6 @@ export function SourceCodeMemo({
 
   useEffect(() => {
     let active = true;
-
     void getSourceCodeMemo(studyGroupId, sourceCodeId)
       .then((nextMemo) => {
         if (!active) return;
@@ -49,23 +122,21 @@ export function SourceCodeMemo({
       .finally(() => {
         if (active) setIsLoading(false);
       });
-
     return () => {
       active = false;
     };
   }, [sourceCodeId, studyGroupId]);
 
-  const updateMemo = (change: Partial<SourceCodeMemoValue>) => {
+  const changeMemo = (change: Partial<SourceCodeMemoValue>) => {
     const nextMemo = { ...latestMemo.current, ...change };
     latestMemo.current = nextMemo;
     isDirty.current = true;
     setMemo(nextMemo);
-    return nextMemo;
   };
 
-  const saveMemo = async (memoToSave = latestMemo.current) => {
+  const saveMemo = async () => {
     if (!editable || !isDirty.current) return;
-
+    const memoToSave = latestMemo.current;
     isDirty.current = false;
     setSaveError(false);
     try {
@@ -78,49 +149,31 @@ export function SourceCodeMemo({
         latestMemo.current = savedMemo;
         setMemo(savedMemo);
       }
-      onCompletedChange(savedMemo.completed);
     } catch {
       isDirty.current = true;
       setSaveError(true);
     }
   };
 
-  return (
-    <div className="flex min-h-0 flex-1 flex-col">
-      <div className="flex h-9 shrink-0 items-center justify-between px-3 text-[14px] font-medium text-code-dim">
-        <span>메모</span>
-        <button
-          type="button"
-          aria-label="메모 완료"
-          aria-pressed={memo.completed}
-          disabled={!editable || isLoading}
-          onClick={() => {
-            const nextMemo = updateMemo({ completed: !memo.completed });
-            void saveMemo(nextMemo);
-          }}
-          className="inline-flex size-7 items-center justify-center rounded-full bg-code-raised text-code-dim transition-colors hover:bg-code-hover hover:text-code-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-soft disabled:cursor-not-allowed disabled:opacity-40"
-        >
-          {memo.completed ? (
-            <CircleCheck aria-hidden="true" className="size-5" />
-          ) : (
-            <Circle aria-hidden="true" className="size-5" />
-          )}
-        </button>
+  if (isLoading)
+    return (
+      <div className="flex min-h-0 flex-1 items-center justify-center text-[13px] text-code-faint">
+        메모를 불러오는 중입니다.
       </div>
+    );
 
-      {isLoading ? (
-        <div className="flex min-h-0 flex-1 items-center justify-center text-[13px] text-code-faint">
-          메모를 불러오는 중입니다.
-        </div>
-      ) : (
-        <div className="min-h-0 overflow-y-auto p-3">
-          <table className="w-full table-fixed border-collapse border border-code-border text-left font-sans text-[13px]">
+  return (
+    <div className="min-h-0 overflow-y-auto p-3">
+      <table className="w-full table-fixed border-collapse border border-code-border text-left font-sans text-[13px]">
         <thead>
           <tr className="border-y border-code-border text-code-dim">
             <th scope="col" className="px-3 py-2 font-medium">
               시간 복잡도
             </th>
-            <th scope="col" className="border-l border-code-border px-3 py-2 font-medium">
+            <th
+              scope="col"
+              className="border-l border-code-border px-3 py-2 font-medium"
+            >
               공간 복잡도
             </th>
           </tr>
@@ -132,7 +185,9 @@ export function SourceCodeMemo({
                 aria-label="시간 복잡도"
                 value={memo.timeComplexity}
                 disabled={!editable}
-                onChange={(event) => updateMemo({ timeComplexity: event.target.value })}
+                onChange={(event) =>
+                  changeMemo({ timeComplexity: event.target.value })
+                }
                 onBlur={() => void saveMemo()}
                 placeholder="예: O(n)"
                 className="w-full bg-transparent font-mono text-code-fg outline-none placeholder:text-code-line disabled:cursor-not-allowed disabled:opacity-60"
@@ -143,7 +198,9 @@ export function SourceCodeMemo({
                 aria-label="공간 복잡도"
                 value={memo.spaceComplexity}
                 disabled={!editable}
-                onChange={(event) => updateMemo({ spaceComplexity: event.target.value })}
+                onChange={(event) =>
+                  changeMemo({ spaceComplexity: event.target.value })
+                }
                 onBlur={() => void saveMemo()}
                 placeholder="예: O(1)"
                 className="w-full bg-transparent font-mono text-code-fg outline-none placeholder:text-code-line disabled:cursor-not-allowed disabled:opacity-60"
@@ -151,31 +208,27 @@ export function SourceCodeMemo({
             </td>
           </tr>
         </tbody>
-          </table>
-
-          <MemoField
-            label="접근법"
-            value={memo.approach}
-            editable={editable}
-            placeholder="나만의 접근법을 적어보세요"
-            onChange={(approach) => updateMemo({ approach })}
-            onBlur={saveMemo}
-          />
-          <MemoField
-            label="핵심 아이디어"
-            value={memo.keyIdea}
-            editable={editable}
-            placeholder="문제를 풀 수 있었던 핵심 아이디어는 무엇이었나요?"
-            onChange={(keyIdea) => updateMemo({ keyIdea })}
-            onBlur={saveMemo}
-          />
-
-          {saveError && (
-            <p className="mt-2 text-right text-[11px] text-red-400">
-              메모를 저장하지 못했습니다. 다시 입력칸을 벗어나면 재시도합니다.
-            </p>
-          )}
-        </div>
+      </table>
+      <MemoField
+        label="접근법"
+        value={memo.approach}
+        editable={editable}
+        placeholder="나만의 접근법을 적어보세요"
+        onChange={(approach) => changeMemo({ approach })}
+        onBlur={saveMemo}
+      />
+      <MemoField
+        label="핵심 아이디어"
+        value={memo.keyIdea}
+        editable={editable}
+        placeholder="문제를 풀 수 있었던 핵심 아이디어는 무엇이었나요?"
+        onChange={(keyIdea) => changeMemo({ keyIdea })}
+        onBlur={saveMemo}
+      />
+      {saveError && (
+        <p className="mt-2 text-right text-[11px] text-red-400">
+          메모를 저장하지 못했습니다. 다시 입력칸을 벗어나면 재시도합니다.
+        </p>
       )}
     </div>
   );

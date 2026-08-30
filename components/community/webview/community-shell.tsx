@@ -5,25 +5,25 @@ import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
 
 import { CommunityHero } from "@/components/community/community-hero";
-import type { CommunityPost } from "@/lib/community/server-api";
+import type { CommunityBoard, CommunityPost } from "@/lib/community/server-api";
 import { CommunityPostNavigation } from "./community-post-navigation";
-
-const CATEGORIES = [
-  { label: "전체", path: undefined },
-  { label: "IT이슈", path: "it" },
-  { label: "팀 찾기", path: "team" },
-];
 
 /** 카테고리 전환에도 유지되는 웹뷰 커뮤니티 공통 셸. */
 export function CommunityShell({
   children,
   latestPost,
+  boards,
 }: {
   children: ReactNode;
   latestPost: CommunityPost | null;
+  boards: CommunityBoard[];
 }) {
   const pathname = usePathname();
   const categoryPath = pathname.split("/")[3];
+  const categories = [
+    { label: "전체", path: undefined },
+    ...boards.map((board) => ({ label: board.name, path: board.slug })),
+  ];
 
   return (
     <div className="webview-content w-full flex-1 bg-white">
@@ -34,7 +34,7 @@ export function CommunityShell({
           className="overflow-x-auto pt-5 [scrollbar-width:none]"
         >
           <div className="flex w-max gap-2">
-            {CATEGORIES.map((category) => {
+            {categories.map((category) => {
               const isActive = category.path === categoryPath;
               const href = category.path
                 ? `/webview/community/${category.path}`

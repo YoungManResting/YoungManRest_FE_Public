@@ -15,6 +15,7 @@ import {
   getStudySourceCodes,
 } from "@/lib/study/server-api";
 import { getSessionUser } from "@/lib/session";
+import { currentWeekStart } from "@/lib/study/schedule";
 
 async function findStudyGroup(studyGroup: string) {
   const studyGroupId = Number(studyGroup);
@@ -78,6 +79,7 @@ export default async function StudyGroupPage({
         documents={documents}
         initialSourceCodes={sourceCodes}
         currentUser={user}
+        initialCurrentWeekStart={currentWeekStart()}
       />
     </>
   );

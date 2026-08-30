@@ -1,12 +1,13 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { HocuspocusProvider } from "@hocuspocus/provider";
 import * as Y from "yjs";
 
 import {
   createCollaborationTicket,
   createSourceCodeCollaborationTicket,
+  createSourceCodeCommentCollaborationTicket,
 } from "@/lib/study/api";
 
 import { ScheduleView } from "./schedule-view";
@@ -21,33 +22,47 @@ export type CollaborationRoom = {
   provider: HocuspocusProvider;
 };
 
-type SaveStatus = "saving" | "saved";
-
 type CollaborationTarget =
-  | { documentId: number; sourceCodeId?: never }
-  | { documentId?: never; sourceCodeId: number };
+  | { documentId: number; sourceCodeId?: never; commentSourceCodeId?: never }
+  | { documentId?: never; sourceCodeId: number; commentSourceCodeId?: never }
+  | { documentId?: never; sourceCodeId?: never; commentSourceCodeId: number };
 
 export function useCollaborationRoom({
   studyGroupId,
   documentId,
   sourceCodeId,
+  commentSourceCodeId,
   user,
+  onStateless,
 }: {
   studyGroupId: number;
-  user: CollaborationUser;
+  user: CollaborationUser | null;
+  onStateless?: (payload: string) => void;
 } & CollaborationTarget) {
   const [room, setRoom] = useState<CollaborationRoom | null>(null);
-  const [status, setStatus] = useState<SaveStatus | null>("saving");
+  const onStatelessRef = useRef(onStateless);
+  const userId = user?.userId;
+  const userNickname = user?.nickname;
 
   useEffect(() => {
+    onStatelessRef.current = onStateless;
+  }, [onStateless]);
+
+  useEffect(() => {
+    if (!userId || userNickname === undefined) return;
     const document = new Y.Doc();
     let provider: HocuspocusProvider | undefined;
     let mounted = true;
 
     const createTicket = () =>
-      sourceCodeId !== undefined
-        ? createSourceCodeCollaborationTicket(studyGroupId, sourceCodeId)
-        : createCollaborationTicket(studyGroupId, documentId);
+      commentSourceCodeId !== undefined
+        ? createSourceCodeCommentCollaborationTicket(
+            studyGroupId,
+            commentSourceCodeId,
+          )
+        : sourceCodeId !== undefined
+          ? createSourceCodeCollaborationTicket(studyGroupId, sourceCodeId)
+          : createCollaborationTicket(studyGroupId, documentId!);
 
     void createTicket()
       .then((ticket) => {
@@ -58,34 +73,32 @@ export function useCollaborationRoom({
           name: ticket.documentName,
           document,
           token: async () => (await createTicket()).token,
-          onStatus: ({ status: nextStatus }) => {
-            if (mounted) {
-              setStatus(nextStatus === "connected" ? "saved" : "saving");
-            }
-          },
-          onAuthenticationFailed: () => {
-            if (mounted) setStatus(null);
-          },
+          onStateless: ({ payload }) => onStatelessRef.current?.(payload),
         });
         provider.awareness?.setLocalStateField("user", {
-          id: user.userId,
-          name: user.nickname,
-          color: colorFor(user.userId),
+          id: userId,
+          name: userNickname,
+          color: colorFor(userId),
         });
         setRoom({ document, provider });
       })
-      .catch(() => {
-        if (mounted) setStatus(null);
-      });
+      .catch(() => undefined);
 
     return () => {
       mounted = false;
       provider?.destroy();
       document.destroy();
     };
-  }, [documentId, sourceCodeId, studyGroupId, user.nickname, user.userId]);
+  }, [
+    commentSourceCodeId,
+    documentId,
+    sourceCodeId,
+    studyGroupId,
+    userId,
+    userNickname,
+  ]);
 
-  return { room, status };
+  return { room };
 }
 
 export function CollaborativeSchedule({
@@ -95,6 +108,8 @@ export function CollaborativeSchedule({
   studyGroupName,
   user,
   onChange,
+  onSourceCodesSynced,
+  initialCurrentWeekStart,
 }: {
   studyGroupId: number;
   documentId: number;
@@ -102,8 +117,23 @@ export function CollaborativeSchedule({
   studyGroupName: string;
   user: CollaborationUser;
   onChange: (next: string) => void;
+  onSourceCodesSynced: () => void;
+  initialCurrentWeekStart: string;
 }) {
-  const { room, status } = useCollaborationRoom({ studyGroupId, documentId, user });
+  const { room } = useCollaborationRoom({
+    studyGroupId,
+    documentId,
+    user,
+    onStateless: (payload) => {
+      try {
+        if (JSON.parse(payload).type === "source-codes-synced") {
+          onSourceCodesSynced();
+        }
+      } catch {
+        // 다른 협업 메시지는 일정 화면에서 무시한다.
+      }
+    },
+  });
   const [value, setValue] = useState(initialValue);
   const sharedText = useMemo(() => room?.document.getText("content"), [room]);
 
@@ -131,31 +161,15 @@ export function CollaborativeSchedule({
   };
 
   return (
-    <div className="relative flex min-h-0 min-w-0 flex-1">
-      <ConnectionStatus status={status} />
+    <div className="flex min-h-0 min-w-0 flex-1">
       <ScheduleView
         studyGroupId={studyGroupId}
         value={value}
         onChange={update}
         studyGroupName={studyGroupName}
+        initialCurrentWeekStart={initialCurrentWeekStart}
       />
     </div>
-  );
-}
-
-export function ConnectionStatus({
-  status,
-  readOnly = false,
-}: {
-  status: SaveStatus | null;
-  readOnly?: boolean;
-}) {
-  if (readOnly || status === null) return null;
-
-  return (
-    <span className="absolute bottom-3 right-4 z-10 rounded bg-code-raised px-2 py-1 text-[10px] text-code-faint">
-      {status === "saving" ? "저장 중" : "저장 됨"}
-    </span>
   );
 }
 
@@ -164,7 +178,11 @@ export function replaceSharedText(sharedText: Y.Text, next: string) {
   if (current === next) return;
 
   let start = 0;
-  while (start < current.length && start < next.length && current[start] === next[start]) {
+  while (
+    start < current.length &&
+    start < next.length &&
+    current[start] === next[start]
+  ) {
     start += 1;
   }
 

@@ -39,11 +39,19 @@ export type StudySourceCodeSummary = {
 };
 
 export type SourceCodeMemo = {
-  completed: boolean;
   timeComplexity: string;
   spaceComplexity: string;
   approach: string;
   keyIdea: string;
+};
+
+export type SourceCodeComment = {
+  id: number;
+  authorId: number;
+  authorNickname: string;
+  content: string;
+  createdAt: string;
+  updatedAt: string;
 };
 
 export type StudyGroupCreateInput = {

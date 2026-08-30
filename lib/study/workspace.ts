@@ -41,6 +41,7 @@ export type StudyWorkspace = {
   files: WorkspaceFile[];
   tree: TreeNode[];
   initialActiveId: string;
+  problems: SourceProblem[];
 };
 
 export type SourceProblem = {
@@ -84,8 +85,9 @@ export function createStudyWorkspace(
     sourcesByOwner.set(sourceCode.ownerUserId, sources);
   }
 
+  const problems = sourceProblems(scheduleSource);
   const problemOrder = new Map(
-    sourceProblems(scheduleSource).map((problem, index) => [
+    problems.map((problem, index) => [
       problem.problemKey,
       index,
     ]),
@@ -160,6 +162,7 @@ export function createStudyWorkspace(
       { type: "file", id: "schedule" },
     ],
     initialActiveId: "schedule",
+    problems,
   };
 }
 

@@ -79,7 +79,13 @@ function Tree({
   onOpen: (id: string) => void;
   onOpenMany: (ids: string[]) => void;
 }) {
-  const [collapsed, setCollapsed] = useState<Record<string, boolean>>({});
+  const [collapsed, setCollapsed] = useState<Record<string, boolean>>(() =>
+    Object.fromEntries(
+      nodes
+        .filter((node) => node.type === "folder")
+        .map((node) => [node.id, true]),
+    ),
+  );
 
   return (
     <>

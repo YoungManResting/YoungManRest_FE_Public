@@ -97,7 +97,6 @@ export function CollaborativeCodeEditor({
   replacement,
   onReplacementApplied,
   onChange,
-  onStatusChange,
   wrapLines = false,
 }: {
   studyGroupId: number;
@@ -110,10 +109,9 @@ export function CollaborativeCodeEditor({
   replacement?: { value: string };
   onReplacementApplied?: () => void;
   onChange: (next: string) => void;
-  onStatusChange?: (status: "saving" | "saved" | null) => void;
   wrapLines?: boolean;
 }) {
-  const { room, status } = useCollaborationRoom({
+  const { room } = useCollaborationRoom({
     studyGroupId,
     sourceCodeId,
     user,
@@ -131,10 +129,6 @@ export function CollaborativeCodeEditor({
   useEffect(() => {
     onReplacementAppliedRef.current = onReplacementApplied;
   }, [onReplacementApplied]);
-
-  useEffect(() => {
-    onStatusChange?.(editable ? status : null);
-  }, [editable, onStatusChange, status]);
 
   useEffect(() => {
     if (!room) return;

@@ -6,16 +6,15 @@ import {
   useMemo,
   useRef,
   useState,
-  useSyncExternalStore,
 } from "react";
 import { ArrowUpRight, ChevronRight, Plus, Trash2 } from "lucide-react";
 
 import { ScheduleChatComposer } from "./schedule-chat-composer";
 import { StudyContentHeader } from "./study-content-header";
+import { Modal } from "@/components/ui/modal";
 import {
   COLUMNS,
   EMPTY_ROW,
-  currentWeekStart,
   formatDay,
   formatWeekRange,
   parseSchedule,
@@ -35,22 +34,8 @@ const CELL =
 const TD =
   "border border-code-border p-0 align-middle transition-colors focus-within:bg-code-raised/50 focus-within:shadow-[inset_0_0_0_1px_var(--color-accent-soft)]";
 
-const subscribeToNothing = () => () => {};
-
 function defaultWeekRows(start: string) {
   return weekDays(start).map((date) => ({ ...EMPTY_ROW, date }));
-}
-
-/**
- * 오늘이 속한 주. 서버 렌더에서는 `null` 을 주고 하이드레이션 이후에만 실제
- * 날짜를 읽어, 서버·클라이언트 타임존 차이로 마크업이 어긋나는 것을 막는다.
- */
-function useCurrentWeekStart() {
-  return useSyncExternalStore(
-    subscribeToNothing,
-    () => currentWeekStart(),
-    () => null,
-  );
 }
 
 /** 주간 코딩 테스트 표 — 셀은 클릭하면 바로 편집된다. */
@@ -204,17 +189,22 @@ export function ScheduleView({
   value,
   onChange,
   studyGroupName,
+  initialCurrentWeekStart,
 }: {
   studyGroupId: number;
   value: string;
   onChange: (next: string) => void;
   studyGroupName: string;
+  initialCurrentWeekStart: string;
 }) {
   const [weeks, setWeeks] = useState<ScheduleWeek[]>(() =>
     parseSchedule(value),
   );
   const [expanded, setExpanded] = useState<Record<string, boolean>>({});
-  const today = useCurrentWeekStart();
+  const [pendingRemoval, setPendingRemoval] = useState<{
+    start: string;
+    index: number;
+  } | null>(null);
   /** 부모에게 마지막으로 올려보낸 마크다운. 외부 변경만 다시 파싱한다. */
   const syncedRef = useRef(value);
 
@@ -239,7 +229,7 @@ export function ScheduleView({
     [onChange],
   );
 
-  const currentStart = today ?? weeks[0]?.start ?? currentWeekStart();
+  const currentStart = initialCurrentWeekStart;
   const currentWeek = weeks.find((week) => week.start === currentStart);
   const otherWeeks = weeks.filter((week) => week.start !== currentStart);
 
@@ -319,7 +309,9 @@ export function ScheduleView({
               changeCell(currentStart, index, field, next)
             }
             onAddRow={() => addRow(currentStart)}
-            onRemoveRow={(index) => removeRow(currentStart, index)}
+            onRemoveRow={(index) =>
+              setPendingRemoval({ start: currentStart, index })
+            }
           />
         </section>
 
@@ -362,7 +354,9 @@ export function ScheduleView({
                           changeCell(week.start, index, field, next)
                         }
                         onAddRow={() => addRow(week.start)}
-                        onRemoveRow={(index) => removeRow(week.start, index)}
+                        onRemoveRow={(index) =>
+                          setPendingRemoval({ start: week.start, index })
+                        }
                       />
                     </div>
                   )}
@@ -395,6 +389,38 @@ export function ScheduleView({
           ),
         }}
       />
+      <Modal
+        open={pendingRemoval !== null}
+        title="정말 삭제하시겠습니까?"
+        onClose={() => setPendingRemoval(null)}
+        footer={
+          <div className="flex justify-end gap-2">
+            <button
+              type="button"
+              onClick={() => setPendingRemoval(null)}
+              className="rounded-md px-3 py-2 text-sm text-code-dim transition-colors hover:bg-code-hover hover:text-code-fg"
+            >
+              취소
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                if (pendingRemoval) {
+                  removeRow(pendingRemoval.start, pendingRemoval.index);
+                }
+                setPendingRemoval(null);
+              }}
+              className="rounded-md bg-red-500 px-3 py-2 text-sm font-medium text-white transition-colors hover:bg-red-400"
+            >
+              삭제
+            </button>
+          </div>
+        }
+      >
+        <p className="text-sm leading-6 text-code-dim">
+          스터디 멤버의 코드, 메모가 제거됩니다.
+        </p>
+      </Modal>
     </div>
   );
 }
