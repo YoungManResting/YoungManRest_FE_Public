@@ -14,5 +14,10 @@ export function GET() {
       changeFrequency: "monthly",
       priority: 0.8,
     },
+    {
+      url: `${SITE_ORIGIN}/portfolio`,
+      changeFrequency: "monthly",
+      priority: 0.8,
+    },
   ]);
 }
