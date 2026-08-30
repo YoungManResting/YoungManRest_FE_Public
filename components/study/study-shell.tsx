@@ -21,7 +21,7 @@ export function StudyShell({
   frameContent?: boolean;
 }) {
   return (
-    <div className="flex min-h-0 w-full flex-1 flex-col overflow-hidden bg-code-panel md:px-2 md:pb-2">
+    <div className="study-shell flex min-h-0 w-full flex-1 flex-col overflow-hidden bg-code-panel md:px-2 md:pb-2">
       <Group
         className="min-h-0 flex-1 overflow-hidden"
         orientation="horizontal"

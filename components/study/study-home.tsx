@@ -46,18 +46,15 @@ export async function StudyHome() {
 
             <ReceivedStudyInvitations invitations={invitations} />
           </nav>
-
-          <div className="shrink-0 border-t border-code-border px-3 py-3">
-            <CreateStudyGroupTrigger className="flex h-8 w-full items-center justify-center gap-1.5 rounded border border-accent bg-accent px-4 text-[12px] font-semibold text-white transition-colors hover:bg-accent-soft" />
-          </div>
         </StudySidebar>
       }
     >
       <div className="thin-scroll min-h-0 flex-1 overflow-y-auto">
         <div className="mx-auto w-full max-w-[860px] px-5 py-10">
-          <h1 className="text-[20px] font-semibold text-code-fg">내 스터디</h1>
-
-          <CreateStudyGroupTrigger className="mt-4 flex h-10 w-full items-center justify-center gap-1.5 rounded-md border border-dashed border-code-border text-[13px] font-semibold text-code-dim transition-colors hover:border-code-faint hover:bg-white/[0.05] hover:text-code-fg md:hidden" />
+          <div className="flex items-center justify-between gap-4">
+            <h1 className="text-[20px] font-semibold text-code-fg">내 스터디</h1>
+            <CreateStudyGroupTrigger className="flex h-9 shrink-0 items-center justify-center rounded-md border border-accent bg-accent px-4 font-semibold text-white transition-colors hover:bg-accent-soft" />
+          </div>
 
           <div className="mt-8 space-y-2">
             {studyGroups.map((group) => (

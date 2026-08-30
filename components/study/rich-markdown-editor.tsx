@@ -22,6 +22,7 @@ import {
   type CollaborationUser,
   useCollaborationRoom,
 } from "./collaboration";
+import { StudyContentHeader } from "./study-content-header";
 
 import "@milkdown/kit/prose/view/style/prosemirror.css";
 import "@milkdown/kit/prose/tables/style/tables.css";
@@ -150,6 +151,7 @@ export function CollaborativeMarkdownEditor({
     <div className="thin-scroll relative min-h-0 min-w-0 flex-1 overflow-auto bg-code-bg">
       <ConnectionStatus status={status} />
       <div className="mx-auto w-full max-w-[880px] px-5 py-8 sm:px-12 sm:py-12">
+        <StudyContentHeader title="README.md" />
         {room && synced ? (
           <MilkdownProvider key="collab">
             <CollaborativeMilkdownEditor
