@@ -383,7 +383,7 @@ export function Workspace({
           />
         }
       >
-        <div className="flex min-h-0 flex-1 flex-col overflow-hidden bg-code-bg md:rounded-md md:border md:border-code-border">
+        <div className="flex min-h-0 flex-1 flex-col overflow-hidden md:rounded-md">
         {/* mobile file switcher — the explorer is desktop only */}
         <div className="thin-scroll flex shrink-0 gap-1.5 overflow-x-auto border-b border-code-border bg-code-panel px-2 py-1.5 md:hidden">
           {studyWorkspace.files.map((file) => (
@@ -446,7 +446,7 @@ export function Workspace({
                   <Panel
                     id="source"
                     minSize={240}
-                    className="relative flex min-w-0 flex-col"
+                    className="relative flex min-w-0 flex-col md:overflow-hidden md:rounded-md md:border md:border-code-border md:bg-code-bg"
                   >
                     <header className="flex min-h-9 shrink-0 items-center gap-2 border-b border-code-border bg-code-panel px-4 font-mono text-[14px] text-code-faint">
                       <div className="flex min-w-0 flex-1 items-center gap-1.5 overflow-hidden">
@@ -531,8 +531,12 @@ export function Workspace({
                       </button>
                     )}
                   </Panel>
-                  <Separator className="relative w-2 shrink-0 cursor-col-resize before:absolute before:inset-y-0 before:left-1/2 before:w-px before:-translate-x-1/2 before:bg-code-border hover:before:bg-accent-soft focus-visible:before:bg-accent-soft active:before:bg-accent-soft" />
-                  <Panel id="memo" minSize={240} className="flex min-w-0">
+                  <Separator className="relative w-2 shrink-0 cursor-col-resize before:absolute before:inset-y-0 before:left-1/2 before:w-px before:-translate-x-1/2 before:bg-transparent hover:before:bg-accent-soft focus-visible:before:bg-accent-soft active:before:bg-accent-soft" />
+                  <Panel
+                    id="memo"
+                    minSize={240}
+                    className="flex min-w-0 md:overflow-hidden md:rounded-md md:border md:border-code-border md:bg-code-bg"
+                  >
                     <section
                       aria-label="소스코드 메모"
                       className="flex min-h-0 flex-1 flex-col bg-code-bg"
