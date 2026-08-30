@@ -68,6 +68,13 @@ type SourceReplacement = {
   value: string;
 };
 
+type SourcePanelTab = "memo" | "messages";
+
+const SOURCE_PANEL_LAYOUT = {
+  source: 70,
+  memo: 30,
+};
+
 function subscribeToHeaderActions() {
   return () => {};
 }
@@ -123,6 +130,8 @@ export function Workspace({
   );
   const searchParams = useSearchParams();
   const requestedFileId = searchParams.get("file");
+  const activeSourceTab: SourcePanelTab =
+    searchParams.get("tab") === "messages" ? "messages" : "memo";
   const activeId =
     requestedFileId && fileMap[requestedFileId]
       ? requestedFileId
@@ -204,6 +213,16 @@ export function Workspace({
     [openFile],
   );
 
+  const selectSourceTab = useCallback((tab: SourcePanelTab) => {
+    const url = new URL(window.location.href);
+    if (tab === "messages") {
+      url.searchParams.set("tab", tab);
+    } else {
+      url.searchParams.delete("tab");
+    }
+    window.history.pushState(null, "", url);
+  }, []);
+
   const problems = useMemo(() => sourceProblems(scheduleSource), [scheduleSource]);
   const serializedProblems = JSON.stringify(problems);
 
@@ -272,6 +291,9 @@ export function Workspace({
     currentUser?.userId && currentUser.nickname
       ? { userId: currentUser.userId, nickname: currentUser.nickname }
       : null;
+  const mockOtherNickname =
+    studyGroupMembers.find((member) => member.userId !== currentUser?.userId)
+      ?.nickname ?? "상대방";
 
   const changeLanguage = async (language: CodeLanguage) => {
     if (
@@ -415,9 +437,14 @@ export function Workspace({
               )
             ) : (
               collaborationUser && activeFile.sourceCodeId ? (
-                <Group className="min-h-0 flex-1" orientation="horizontal">
+                <Group
+                  id="study-source-layout"
+                  className="min-h-0 flex-1"
+                  defaultLayout={SOURCE_PANEL_LAYOUT}
+                  orientation="horizontal"
+                >
                   <Panel
-                    defaultSize="70%"
+                    id="source"
                     minSize={240}
                     className="relative flex min-w-0 flex-col"
                   >
@@ -505,7 +532,7 @@ export function Workspace({
                     )}
                   </Panel>
                   <Separator className="relative w-2 shrink-0 cursor-col-resize before:absolute before:inset-y-0 before:left-1/2 before:w-px before:-translate-x-1/2 before:bg-code-border hover:before:bg-accent-soft focus-visible:before:bg-accent-soft active:before:bg-accent-soft" />
-                  <Panel minSize={240} className="flex min-w-0">
+                  <Panel id="memo" minSize={240} className="flex min-w-0">
                     <section
                       aria-label="소스코드 메모"
                       className="flex min-h-0 flex-1 flex-col bg-code-bg"
@@ -515,6 +542,9 @@ export function Workspace({
                         studyGroupId={studyGroupId}
                         sourceCodeId={activeFile.sourceCodeId}
                         editable={canEditActiveSource}
+                        activeTab={activeSourceTab}
+                        onActiveTabChange={selectSourceTab}
+                        mockOtherNickname={mockOtherNickname}
                       />
                     </section>
                   </Panel>
