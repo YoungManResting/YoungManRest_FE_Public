@@ -2,7 +2,6 @@
 
 import {
   useCallback,
-  useEffect,
   useMemo,
   useState,
   useSyncExternalStore,
@@ -16,7 +15,7 @@ import { GithubIcon } from "@/components/ui/icons";
 import { ApiError } from "@/lib/api-client";
 import {
   executeStudyCode,
-  syncStudySourceCodes,
+  getStudySourceCodes,
   updateStudySourceCodeLanguage,
 } from "@/lib/study/api";
 
@@ -25,7 +24,6 @@ import {
   createStudyWorkspace,
   isProblemSource,
   isSourceTemplate,
-  sourceProblems,
   sourceTemplate,
   type CodeLanguage,
 } from "@/lib/study/workspace";
@@ -85,6 +83,7 @@ export function Workspace({
   documents,
   initialSourceCodes,
   currentUser,
+  initialCurrentWeekStart,
 }: {
   studyGroupId: number;
   studyGroupName: string;
@@ -93,6 +92,7 @@ export function Workspace({
   documents: StudyGroupDocument[];
   initialSourceCodes: StudySourceCodeSummary[];
   currentUser: CurrentUser | null;
+  initialCurrentWeekStart: string;
 }) {
   const initialSchedule =
     documents.find((document) => document.key === "SCHEDULE")?.content ?? "";
@@ -219,29 +219,11 @@ export function Workspace({
     window.history.pushState(null, "", url);
   }, []);
 
-  const problems = useMemo(
-    () => sourceProblems(scheduleSource),
-    [scheduleSource],
-  );
-  const serializedProblems = JSON.stringify(problems);
-
-  useEffect(() => {
-    let cancelled = false;
-    const problemsToSync = JSON.parse(serializedProblems) as typeof problems;
-    const timer = window.setTimeout(() => {
-      void syncStudySourceCodes(studyGroupId, problemsToSync)
-        .then(({ sourceCodes: syncedSourceCodes }) => {
-          if (cancelled) return;
-          setSourceCodes(syncedSourceCodes);
-        })
-        .catch(() => undefined);
-    }, 500);
-
-    return () => {
-      cancelled = true;
-      window.clearTimeout(timer);
-    };
-  }, [serializedProblems, studyGroupId]);
+  const refreshSourceCodes = useCallback(() => {
+    void getStudySourceCodes(studyGroupId)
+      .then(({ sourceCodes: nextSourceCodes }) => setSourceCodes(nextSourceCodes))
+      .catch(() => undefined);
+  }, [studyGroupId]);
 
   const updateSourceContent = useCallback((id: string, next: string) => {
     setGitContents((current) =>
@@ -402,6 +384,8 @@ export function Workspace({
                     documentId={documentByKey.schedule.documentId}
                     initialValue={documentByKey.schedule.content}
                     onChange={setScheduleSource}
+                    onSourceCodesSynced={refreshSourceCodes}
+                    initialCurrentWeekStart={initialCurrentWeekStart}
                     studyGroupName={studyGroupName}
                     user={collaborationUser}
                   />

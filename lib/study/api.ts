@@ -105,17 +105,9 @@ export async function createSourceCodeComment(
   );
 }
 
-export async function syncStudySourceCodes(
-  studyGroupId: number,
-  problems: { problemKey: string; problemTitle: string }[],
-) {
+export async function getStudySourceCodes(studyGroupId: number) {
   return request<{ sourceCodes: StudySourceCodeSummary[] }>(
-    `/api/study-groups/${studyGroupId}/source-codes/sync`,
-    {
-      method: "POST",
-      headers: { ...(await csrfHeader()), "Content-Type": "application/json" },
-      body: JSON.stringify({ problems }),
-    },
+    `/api/study-groups/${studyGroupId}/source-codes`,
   );
 }
 

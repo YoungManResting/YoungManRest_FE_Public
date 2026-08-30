@@ -108,6 +108,8 @@ export function CollaborativeSchedule({
   studyGroupName,
   user,
   onChange,
+  onSourceCodesSynced,
+  initialCurrentWeekStart,
 }: {
   studyGroupId: number;
   documentId: number;
@@ -115,8 +117,23 @@ export function CollaborativeSchedule({
   studyGroupName: string;
   user: CollaborationUser;
   onChange: (next: string) => void;
+  onSourceCodesSynced: () => void;
+  initialCurrentWeekStart: string;
 }) {
-  const { room } = useCollaborationRoom({ studyGroupId, documentId, user });
+  const { room } = useCollaborationRoom({
+    studyGroupId,
+    documentId,
+    user,
+    onStateless: (payload) => {
+      try {
+        if (JSON.parse(payload).type === "source-codes-synced") {
+          onSourceCodesSynced();
+        }
+      } catch {
+        // 다른 협업 메시지는 일정 화면에서 무시한다.
+      }
+    },
+  });
   const [value, setValue] = useState(initialValue);
   const sharedText = useMemo(() => room?.document.getText("content"), [room]);
 
@@ -150,6 +167,7 @@ export function CollaborativeSchedule({
         value={value}
         onChange={update}
         studyGroupName={studyGroupName}
+        initialCurrentWeekStart={initialCurrentWeekStart}
       />
     </div>
   );
