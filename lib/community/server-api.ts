@@ -13,6 +13,8 @@ export type CommunityPost = {
   boardSlug: string;
   boardName: string;
   title: string;
+  seoSlug: string | null;
+  sourceUrl: string | null;
   authorNickname: string;
   anonymous: boolean;
   thumbnailUrl: string | null;
@@ -22,6 +24,15 @@ export type CommunityPost = {
 
 export type CommunityPostDetail = CommunityPost & {
   content: JSONContent;
+  primaryKeywords: string[] | null;
+  metaDescription: string | null;
+  faqs: CommunityPostFaq[] | null;
+  aiSummary: string | null;
+};
+
+export type CommunityPostFaq = {
+  question: string;
+  answer: string;
 };
 
 export type CommunityComment = {

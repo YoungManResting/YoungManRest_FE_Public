@@ -1,4 +1,4 @@
-import { ChevronDown, ChevronRight } from "lucide-react";
+import { ChevronDown, ChevronRight, Link as LinkIcon } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import type { Metadata } from "next";
@@ -13,6 +13,7 @@ import {
   getCommunityPosts,
 } from "@/lib/community/server-api";
 import { getSessionUser } from "@/lib/session";
+import { SITE_ORIGIN } from "@/lib/site";
 
 const CATEGORY_LABELS: Record<string, string> = {
   it: "IT이슈",
@@ -33,23 +34,6 @@ const POST_TITLES: Record<string, string> = {
   "이번-주-개발-아티클": "이번 주에 읽어볼 만한 개발 아티클 다섯 편",
 };
 
-const FAQS = [
-  {
-    question: "커뮤니티 글은 누구나 작성할 수 있나요?",
-    answer:
-      "로그인한 회원이라면 관심 있는 카테고리를 선택해 자유롭게 글을 작성할 수 있습니다.",
-  },
-  {
-    question: "게시글에 댓글을 남기려면 어떻게 하나요?",
-    answer: "로그인 후 게시글 하단의 댓글 입력란에서 의견을 남길 수 있습니다.",
-  },
-  {
-    question: "커뮤니티 이용 시 지켜야 할 규칙이 있나요?",
-    answer:
-      "서로를 존중하는 대화를 부탁드립니다. 광고성·혐오성 콘텐츠는 운영 정책에 따라 제한될 수 있습니다.",
-  },
-];
-
 function titleFromSlug(slug: string) {
   return POST_TITLES[slug] ?? slug.replaceAll("-", " ");
 }
@@ -69,10 +53,34 @@ export async function generateMetadata({
   params: Promise<{ category: string; slug: string }>;
 }): Promise<Metadata> {
   const { slug } = await params;
-  const { title } = parseCommunityPostSlug(slug);
+  const { postId, title: postSlug } = parseCommunityPostSlug(slug);
+  const post = postId ? await getCommunityPost(postId) : null;
+  const title = post?.title ?? titleFromSlug(postSlug);
+  const description = post?.metaDescription ?? undefined;
+  const canonical = post ? communityPostHref(post, "/community") : undefined;
 
   return {
-    title: `${titleFromSlug(title)} - 쉬었음.com`,
+    title: `${title} - 쉬었음.com`,
+    description,
+    keywords: post?.primaryKeywords ?? undefined,
+    alternates: canonical ? { canonical } : undefined,
+    openGraph: description
+      ? {
+          type: "article",
+          title,
+          description,
+          url: canonical,
+          images: post?.thumbnailUrl ? [post.thumbnailUrl] : undefined,
+        }
+      : undefined,
+    twitter: description
+      ? {
+          card: "summary_large_image",
+          title,
+          description,
+          images: post?.thumbnailUrl ? [post.thumbnailUrl] : undefined,
+        }
+      : undefined,
   };
 }
 
@@ -97,9 +105,44 @@ export default async function CommunityDetailPage({
   const title = post?.title ?? titleFromSlug(postSlug);
   const authorName = post?.anonymous ? "익명" : (post?.authorNickname ?? "알 수 없음");
   const uploadedAt = post?.createdAt ? formatPostDate(post.createdAt) : "날짜 정보 없음";
+  const keywords = post?.primaryKeywords ?? [];
+  const faqs = post?.faqs ?? [];
+  const canonicalUrl = post ? `${SITE_ORIGIN}${communityPostHref(post, "/community")}` : null;
+  const structuredData = post && canonicalUrl
+    ? {
+        "@context": "https://schema.org",
+        "@graph": [
+          {
+            "@type": "DiscussionForumPosting",
+            headline: post.title,
+            datePublished: post.createdAt,
+            author: { "@type": "Person", name: authorName },
+            keywords,
+            url: canonicalUrl,
+            ...(post.thumbnailUrl ? { image: post.thumbnailUrl } : {}),
+          },
+          ...(faqs.length > 0
+            ? [{
+                "@type": "FAQPage",
+                mainEntity: faqs.map((faq) => ({
+                  "@type": "Question",
+                  name: faq.question,
+                  acceptedAnswer: { "@type": "Answer", text: faq.answer },
+                })),
+              }]
+            : []),
+        ],
+      }
+    : null;
 
   return (
     <article className="min-h-full overflow-x-hidden bg-white text-[#333d4b]">
+      {structuredData && (
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData).replace(/</g, "\\u003c") }}
+        />
+      )}
       <CommunityPostViewTracker postId={postId} />
       <nav aria-label="브레드크럼" className="mb-8">
         <ol className="flex flex-wrap items-center gap-1.5 text-sm font-semibold text-[#6b7684]">
@@ -157,18 +200,28 @@ export default async function CommunityDetailPage({
           <span className="rounded-lg bg-[#f2f4f6] px-2.5 py-1 text-[#6b7684]">
             {uploadedAt}
           </span>
-          <span className="rounded-lg bg-[#f2f4f6] px-2.5 py-1 text-[#6b7684]">
-            개발 이야기
-          </span>
-          <span className="rounded-lg bg-[#f2f4f6] px-2.5 py-1 text-[#6b7684]">
-            커뮤니티
-          </span>
+          {post?.sourceUrl && (
+            <a
+              className="inline-flex items-center gap-1 rounded-lg bg-[#f2f4f6] px-2.5 py-1 text-[#6b7684] transition-colors hover:bg-[#e5e8eb]"
+              href={post.sourceUrl}
+              rel="noreferrer"
+              target="_blank"
+            >
+              출처
+              <LinkIcon aria-hidden="true" className="size-3.5" />
+            </a>
+          )}
+          {keywords.map((keyword) => (
+            <span className="rounded-lg bg-[#f2f4f6] px-2.5 py-1 text-[#6b7684]" key={keyword}>
+              {keyword}
+            </span>
+          ))}
         </div>
-        <div className="mt-5">
-          <AiSummary>
-            여러분은 요즘 어떤 방식으로 공부와 일을 꾸준히 이어가고 있나요?
-          </AiSummary>
-        </div>
+        {post?.aiSummary && (
+          <div className="mt-5">
+            <AiSummary>{post.aiSummary}</AiSummary>
+          </div>
+        )}
       </header>
 
       {post?.content && <CommunityPostContent content={post.content} />}
@@ -221,30 +274,32 @@ export default async function CommunityDetailPage({
         </section>
       )}
 
-      <section aria-labelledby="faq-title" className="mt-10 bg-white">
-        <h2
-          className="text-xl font-bold leading-[1.35] text-[#111827]"
-          id="faq-title"
-        >
-          자주 묻는 질문
-        </h2>
-        <div className="mt-4">
-          {FAQS.map((faq) => (
-            <details className="group" key={faq.question}>
-              <summary className="m-0 flex cursor-pointer list-none items-center justify-between gap-3 break-keep px-0.5 py-4 text-[15px] font-semibold leading-normal text-[#26313f] transition-colors hover:text-[#3182f6] group-open:text-[#3182f6] [&::-webkit-details-marker]:hidden md:py-[18px] md:text-base">
-                <span>{faq.question}</span>
-                <ChevronDown
-                  aria-hidden="true"
-                  className="size-5 shrink-0 text-[#adb5bd] transition-[transform,color] duration-200 group-open:rotate-180 group-open:text-[#3182f6]"
-                />
-              </summary>
-              <p className="px-0.5 pb-[18px] text-sm font-medium leading-[1.7] text-[#4e5968] md:text-[15px]">
-                {faq.answer}
-              </p>
-            </details>
-          ))}
-        </div>
-      </section>
+      {faqs.length > 0 && (
+        <section aria-labelledby="faq-title" className="mt-10 bg-white">
+          <h2
+            className="text-xl font-bold leading-[1.35] text-[#111827]"
+            id="faq-title"
+          >
+            자주 묻는 질문
+          </h2>
+          <div className="mt-4">
+            {faqs.map((faq) => (
+              <details className="group" key={faq.question}>
+                <summary className="m-0 flex cursor-pointer list-none items-center justify-between gap-3 break-keep px-0.5 py-4 text-[15px] font-semibold leading-normal text-[#26313f] transition-colors hover:text-[#3182f6] group-open:text-[#3182f6] [&::-webkit-details-marker]:hidden md:py-[18px] md:text-base">
+                  <span>{faq.question}</span>
+                  <ChevronDown
+                    aria-hidden="true"
+                    className="size-5 shrink-0 text-[#adb5bd] transition-[transform,color] duration-200 group-open:rotate-180 group-open:text-[#3182f6]"
+                  />
+                </summary>
+                <p className="px-0.5 pb-[18px] text-sm font-medium leading-[1.7] text-[#4e5968] md:text-[15px]">
+                  {faq.answer}
+                </p>
+              </details>
+            ))}
+          </div>
+        </section>
+      )}
     </article>
   );
 }

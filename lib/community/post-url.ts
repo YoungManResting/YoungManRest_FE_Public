@@ -11,7 +11,7 @@ export function communityPostSlug(title: string, postId: number) {
 }
 
 export function communityPostHref(post: CommunityPost, communityPath: string) {
-  return `${communityPath}/${post.boardSlug}/${communityPostSlug(post.title, post.id)}`;
+  return `${communityPath}/${post.boardSlug}/${communityPostSlug(post.seoSlug ?? post.title, post.id)}`;
 }
 
 export function parseCommunityPostSlug(slug: string) {
