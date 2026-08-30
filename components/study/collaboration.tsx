@@ -1,12 +1,13 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { HocuspocusProvider } from "@hocuspocus/provider";
 import * as Y from "yjs";
 
 import {
   createCollaborationTicket,
   createSourceCodeCollaborationTicket,
+  createSourceCodeCommentCollaborationTicket,
 } from "@/lib/study/api";
 
 import { ScheduleView } from "./schedule-view";
@@ -22,29 +23,46 @@ export type CollaborationRoom = {
 };
 
 type CollaborationTarget =
-  | { documentId: number; sourceCodeId?: never }
-  | { documentId?: never; sourceCodeId: number };
+  | { documentId: number; sourceCodeId?: never; commentSourceCodeId?: never }
+  | { documentId?: never; sourceCodeId: number; commentSourceCodeId?: never }
+  | { documentId?: never; sourceCodeId?: never; commentSourceCodeId: number };
 
 export function useCollaborationRoom({
   studyGroupId,
   documentId,
   sourceCodeId,
+  commentSourceCodeId,
   user,
+  onStateless,
 }: {
   studyGroupId: number;
-  user: CollaborationUser;
+  user: CollaborationUser | null;
+  onStateless?: (payload: string) => void;
 } & CollaborationTarget) {
   const [room, setRoom] = useState<CollaborationRoom | null>(null);
+  const onStatelessRef = useRef(onStateless);
+  const userId = user?.userId;
+  const userNickname = user?.nickname;
 
   useEffect(() => {
+    onStatelessRef.current = onStateless;
+  }, [onStateless]);
+
+  useEffect(() => {
+    if (!userId || userNickname === undefined) return;
     const document = new Y.Doc();
     let provider: HocuspocusProvider | undefined;
     let mounted = true;
 
     const createTicket = () =>
-      sourceCodeId !== undefined
-        ? createSourceCodeCollaborationTicket(studyGroupId, sourceCodeId)
-        : createCollaborationTicket(studyGroupId, documentId);
+      commentSourceCodeId !== undefined
+        ? createSourceCodeCommentCollaborationTicket(
+            studyGroupId,
+            commentSourceCodeId,
+          )
+        : sourceCodeId !== undefined
+          ? createSourceCodeCollaborationTicket(studyGroupId, sourceCodeId)
+          : createCollaborationTicket(studyGroupId, documentId!);
 
     void createTicket()
       .then((ticket) => {
@@ -55,11 +73,12 @@ export function useCollaborationRoom({
           name: ticket.documentName,
           document,
           token: async () => (await createTicket()).token,
+          onStateless: ({ payload }) => onStatelessRef.current?.(payload),
         });
         provider.awareness?.setLocalStateField("user", {
-          id: user.userId,
-          name: user.nickname,
-          color: colorFor(user.userId),
+          id: userId,
+          name: userNickname,
+          color: colorFor(userId),
         });
         setRoom({ document, provider });
       })
@@ -70,7 +89,14 @@ export function useCollaborationRoom({
       provider?.destroy();
       document.destroy();
     };
-  }, [documentId, sourceCodeId, studyGroupId, user.nickname, user.userId]);
+  }, [
+    commentSourceCodeId,
+    documentId,
+    sourceCodeId,
+    studyGroupId,
+    userId,
+    userNickname,
+  ]);
 
   return { room };
 }
@@ -134,7 +160,11 @@ export function replaceSharedText(sharedText: Y.Text, next: string) {
   if (current === next) return;
 
   let start = 0;
-  while (start < current.length && start < next.length && current[start] === next[start]) {
+  while (
+    start < current.length &&
+    start < next.length &&
+    current[start] === next[start]
+  ) {
     start += 1;
   }
 

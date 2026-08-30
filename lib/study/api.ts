@@ -4,6 +4,7 @@ import type {
   CodeExecutionResult,
   CollaborationTicket,
   ScheduleAgentWeek,
+  SourceCodeComment,
   SourceCodeMemo,
   StudyGroupCreateInput,
   StudyGroupCreateResponse,
@@ -63,6 +64,43 @@ export async function createSourceCodeCollaborationTicket(
     {
       method: "POST",
       headers: await csrfHeader(),
+    },
+  );
+}
+
+export async function createSourceCodeCommentCollaborationTicket(
+  studyGroupId: number,
+  sourceCodeId: number,
+) {
+  return request<CollaborationTicket>(
+    `/api/study-groups/${studyGroupId}/source-codes/${sourceCodeId}/comment-collaboration-ticket`,
+    {
+      method: "POST",
+      headers: await csrfHeader(),
+    },
+  );
+}
+
+export async function getSourceCodeComments(
+  studyGroupId: number,
+  sourceCodeId: number,
+) {
+  return request<{ comments: SourceCodeComment[] }>(
+    `/api/study-groups/${studyGroupId}/source-codes/${sourceCodeId}/comments`,
+  );
+}
+
+export async function createSourceCodeComment(
+  studyGroupId: number,
+  sourceCodeId: number,
+  content: string,
+) {
+  return request<SourceCodeComment>(
+    `/api/study-groups/${studyGroupId}/source-codes/${sourceCodeId}/comments`,
+    {
+      method: "POST",
+      headers: { ...(await csrfHeader()), "Content-Type": "application/json" },
+      body: JSON.stringify({ content }),
     },
   );
 }
@@ -195,7 +233,10 @@ export function getSentStudyGroupInvitations(studyGroupId: number) {
   );
 }
 
-export async function inviteToStudyGroup(studyGroupId: number, nickname: string) {
+export async function inviteToStudyGroup(
+  studyGroupId: number,
+  nickname: string,
+) {
   return request<void>(`/api/study-groups/${studyGroupId}/invitations`, {
     method: "POST",
     headers: { ...(await csrfHeader()), "Content-Type": "application/json" },
@@ -207,8 +248,11 @@ export async function respondToStudyGroupInvitation(
   invitationId: number,
   response: "accept" | "reject",
 ) {
-  return request<void>(`/api/study-group-invitations/${invitationId}/${response}`, {
-    method: "POST",
-    headers: await csrfHeader(),
-  });
+  return request<void>(
+    `/api/study-group-invitations/${invitationId}/${response}`,
+    {
+      method: "POST",
+      headers: await csrfHeader(),
+    },
+  );
 }

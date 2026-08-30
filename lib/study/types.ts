@@ -45,6 +45,15 @@ export type SourceCodeMemo = {
   keyIdea: string;
 };
 
+export type SourceCodeComment = {
+  id: number;
+  authorId: number;
+  authorNickname: string;
+  content: string;
+  createdAt: string;
+  updatedAt: string;
+};
+
 export type StudyGroupCreateInput = {
   name: string;
   description: string;
