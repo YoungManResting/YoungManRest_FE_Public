@@ -32,6 +32,7 @@ import {
 import { GitSyncModal, type GitSyncMode } from "./git-sync-modal";
 import { Explorer } from "./sidebar";
 import { CollaborativeSchedule } from "./collaboration";
+import { SourceCodeCompletion } from "./source-code-completion";
 import { SourceCodeMemo } from "./source-code-memo";
 import { StudyShell } from "./study-shell";
 import type { CurrentUser } from "@/lib/auth/api";
@@ -106,9 +107,6 @@ export function Workspace({
     useState<CodeExecutionResult | null>(null);
   const [executionError, setExecutionError] = useState<string | null>(null);
   const [isExecuting, setIsExecuting] = useState(false);
-  const [sourceSaveStatus, setSourceSaveStatus] = useState<
-    "saving" | "saved" | null
-  >(null);
   const headerActionsTarget = useSyncExternalStore(
     subscribeToHeaderActions,
     () => document.getElementById("study-source-actions"),
@@ -384,53 +382,6 @@ export function Workspace({
 
         {activeFile ? (
           <>
-            {isProblemSource(activeFile) && (
-              <div className="relative flex min-h-9 shrink-0 items-center gap-2 px-4 font-mono text-[14px] text-code-faint">
-                <div className="flex min-w-0 flex-1 items-center gap-1.5 overflow-hidden">
-                {sourceBreadcrumbs.map((crumb, i) => (
-                  <span
-                    key={`${crumb}-${i}`}
-                    className="flex items-center gap-1.5"
-                  >
-                    {i > 0 && <span className="text-code-line">›</span>}
-                    <span
-                      className={
-                        i === sourceBreadcrumbs.length - 1
-                          ? "text-code-dim"
-                          : ""
-                      }
-                    >
-                      {crumb}
-                    </span>
-                  </span>
-                ))}
-                {canEditActiveSource && (
-                  <button
-                    type="button"
-                    onClick={() =>
-                      void changeLanguage(
-                        activeFile.language === "java" ? "python" : "java",
-                      )
-                    }
-                    disabled={
-                      !hasActiveSourceContent ||
-                      updatingLanguageId === activeFile.sourceCodeId
-                    }
-                    className="inline-flex h-7 shrink-0 items-center justify-center rounded-full border border-code-border bg-code-raised px-3 font-sans text-[12px] font-semibold text-code-dim transition-colors hover:bg-code-hover hover:text-code-fg disabled:cursor-not-allowed disabled:opacity-40"
-                  >
-                    언어변경
-                  </button>
-                )}
-                </div>
-                {canEditActiveSource && sourceSaveStatus && (
-                  <span className="shrink-0 font-sans text-[10px] text-code-faint">
-                    {sourceSaveStatus === "saving" ? "저장 중" : "저장 됨"}
-                  </span>
-                )}
-
-              </div>
-            )}
-
             {activeFile.kind === "schedule" ? (
               documentByKey.schedule && collaborationUser ? (
                 <CollaborativeSchedule
@@ -468,26 +419,80 @@ export function Workspace({
                   <Panel
                     defaultSize="70%"
                     minSize={240}
-                    className="relative flex min-w-0"
+                    className="relative flex min-w-0 flex-col"
                   >
-                    <CodeEditor
-                      key={activeFile.id}
-                      studyGroupId={studyGroupId}
-                      sourceCodeId={activeFile.sourceCodeId}
-                      initialValue={sourceContents[activeFile.id] ?? activeFile.content}
-                      language={activeFile.language}
-                      editable={canEditActiveSource}
-                      user={collaborationUser}
-                      replacement={
-                        sourceReplacement?.fileId === activeFile.id
-                          ? sourceReplacement
-                          : undefined
-                      }
-                      onReplacementApplied={() => setSourceReplacement(undefined)}
-                      onChange={(next) => updateSourceContent(activeFile.id, next)}
-                      onStatusChange={setSourceSaveStatus}
-                      label={`${activeFile.name} 코드 편집기`}
-                    />
+                    <header className="flex min-h-9 shrink-0 items-center gap-2 border-b border-code-border bg-code-panel px-4 font-mono text-[14px] text-code-faint">
+                      <div className="flex min-w-0 flex-1 items-center gap-1.5 overflow-hidden">
+                        {sourceBreadcrumbs.map((crumb, i) => (
+                          <span
+                            key={`${crumb}-${i}`}
+                            className="flex items-center gap-1.5"
+                          >
+                            {i > 0 && <span className="text-code-line">›</span>}
+                            <span
+                              className={
+                                i === sourceBreadcrumbs.length - 1
+                                  ? "text-code-dim"
+                                  : ""
+                              }
+                            >
+                              {crumb}
+                            </span>
+                          </span>
+                        ))}
+                        {canEditActiveSource && (
+                          <button
+                            type="button"
+                            onClick={() =>
+                              void changeLanguage(
+                                activeFile.language === "java" ? "python" : "java",
+                              )
+                            }
+                            disabled={
+                              !hasActiveSourceContent ||
+                              updatingLanguageId === activeFile.sourceCodeId
+                            }
+                            className="inline-flex h-7 shrink-0 items-center justify-center rounded-full border border-code-border bg-code-raised px-3 font-sans text-[12px] font-semibold text-code-dim transition-colors hover:bg-code-hover hover:text-code-fg disabled:cursor-not-allowed disabled:opacity-40"
+                          >
+                            언어변경
+                          </button>
+                        )}
+                      </div>
+                      <SourceCodeCompletion
+                        studyGroupId={studyGroupId}
+                        sourceCodeId={activeFile.sourceCodeId}
+                        completed={activeFile.completed ?? false}
+                        editable={canEditActiveSource}
+                        onCompletedChange={(completed) =>
+                          setSourceCodes((current) =>
+                            current.map((sourceCode) =>
+                              sourceCode.sourceCodeId === activeFile.sourceCodeId
+                                ? { ...sourceCode, completed }
+                                : sourceCode,
+                            ),
+                          )
+                        }
+                      />
+                    </header>
+                    <div className="flex min-h-0 min-w-0 flex-1">
+                      <CodeEditor
+                        key={activeFile.id}
+                        studyGroupId={studyGroupId}
+                        sourceCodeId={activeFile.sourceCodeId}
+                        initialValue={sourceContents[activeFile.id] ?? activeFile.content}
+                        language={activeFile.language}
+                        editable={canEditActiveSource}
+                        user={collaborationUser}
+                        replacement={
+                          sourceReplacement?.fileId === activeFile.id
+                            ? sourceReplacement
+                            : undefined
+                        }
+                        onReplacementApplied={() => setSourceReplacement(undefined)}
+                        onChange={(next) => updateSourceContent(activeFile.id, next)}
+                        label={`${activeFile.name} 코드 편집기`}
+                      />
+                    </div>
                     {canEditActiveSource && (
                       <button
                         type="button"
@@ -510,15 +515,6 @@ export function Workspace({
                         studyGroupId={studyGroupId}
                         sourceCodeId={activeFile.sourceCodeId}
                         editable={canEditActiveSource}
-                        onCompletedChange={(completed) =>
-                          setSourceCodes((current) =>
-                            current.map((sourceCode) =>
-                              sourceCode.sourceCodeId === activeFile.sourceCodeId
-                                ? { ...sourceCode, completed }
-                                : sourceCode,
-                            ),
-                          )
-                        }
                       />
                     </section>
                   </Panel>

@@ -39,7 +39,6 @@ export type StudySourceCodeSummary = {
 };
 
 export type SourceCodeMemo = {
-  completed: boolean;
   timeComplexity: string;
   spaceComplexity: string;
   approach: string;

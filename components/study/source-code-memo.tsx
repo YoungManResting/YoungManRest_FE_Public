@@ -1,13 +1,12 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { Circle, CircleCheck } from "lucide-react";
+import { File } from "lucide-react";
 
 import { getSourceCodeMemo, updateSourceCodeMemo } from "@/lib/study/api";
 import type { SourceCodeMemo as SourceCodeMemoValue } from "@/lib/study/types";
 
 const EMPTY_MEMO: SourceCodeMemoValue = {
-  completed: false,
   timeComplexity: "",
   spaceComplexity: "",
   approach: "",
@@ -18,12 +17,10 @@ export function SourceCodeMemo({
   studyGroupId,
   sourceCodeId,
   editable,
-  onCompletedChange,
 }: {
   studyGroupId: number;
   sourceCodeId: number;
   editable: boolean;
-  onCompletedChange: (completed: boolean) => void;
 }) {
   const [memo, setMemo] = useState<SourceCodeMemoValue>(EMPTY_MEMO);
   const [isLoading, setIsLoading] = useState(true);
@@ -78,7 +75,6 @@ export function SourceCodeMemo({
         latestMemo.current = savedMemo;
         setMemo(savedMemo);
       }
-      onCompletedChange(savedMemo.completed);
     } catch {
       isDirty.current = true;
       setSaveError(true);
@@ -87,26 +83,9 @@ export function SourceCodeMemo({
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
-      <div className="flex h-9 shrink-0 items-center justify-between px-3 text-[14px] font-medium text-code-dim">
-        <span>메모</span>
-        <button
-          type="button"
-          aria-label="메모 완료"
-          aria-pressed={memo.completed}
-          disabled={!editable || isLoading}
-          onClick={() => {
-            const nextMemo = updateMemo({ completed: !memo.completed });
-            void saveMemo(nextMemo);
-          }}
-          className="inline-flex size-7 items-center justify-center rounded-full bg-code-raised text-code-dim transition-colors hover:bg-code-hover hover:text-code-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-soft disabled:cursor-not-allowed disabled:opacity-40"
-        >
-          {memo.completed ? (
-            <CircleCheck aria-hidden="true" className="size-5" />
-          ) : (
-            <Circle aria-hidden="true" className="size-5" />
-          )}
-        </button>
-      </div>
+      <header className="flex h-9 shrink-0 items-center border-b border-code-border bg-code-panel px-3 text-code-dim">
+        <File aria-label="메모" className="size-4" />
+      </header>
 
       {isLoading ? (
         <div className="flex min-h-0 flex-1 items-center justify-center text-[13px] text-code-faint">
@@ -115,42 +94,42 @@ export function SourceCodeMemo({
       ) : (
         <div className="min-h-0 overflow-y-auto p-3">
           <table className="w-full table-fixed border-collapse border border-code-border text-left font-sans text-[13px]">
-        <thead>
-          <tr className="border-y border-code-border text-code-dim">
-            <th scope="col" className="px-3 py-2 font-medium">
-              시간 복잡도
-            </th>
-            <th scope="col" className="border-l border-code-border px-3 py-2 font-medium">
-              공간 복잡도
-            </th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr>
-            <td className="px-3 py-2">
-              <input
-                aria-label="시간 복잡도"
-                value={memo.timeComplexity}
-                disabled={!editable}
-                onChange={(event) => updateMemo({ timeComplexity: event.target.value })}
-                onBlur={() => void saveMemo()}
-                placeholder="예: O(n)"
-                className="w-full bg-transparent font-mono text-code-fg outline-none placeholder:text-code-line disabled:cursor-not-allowed disabled:opacity-60"
-              />
-            </td>
-            <td className="border-l border-code-border px-3 py-2">
-              <input
-                aria-label="공간 복잡도"
-                value={memo.spaceComplexity}
-                disabled={!editable}
-                onChange={(event) => updateMemo({ spaceComplexity: event.target.value })}
-                onBlur={() => void saveMemo()}
-                placeholder="예: O(1)"
-                className="w-full bg-transparent font-mono text-code-fg outline-none placeholder:text-code-line disabled:cursor-not-allowed disabled:opacity-60"
-              />
-            </td>
-          </tr>
-        </tbody>
+            <thead>
+              <tr className="border-y border-code-border text-code-dim">
+                <th scope="col" className="px-3 py-2 font-medium">
+                  시간 복잡도
+                </th>
+                <th scope="col" className="border-l border-code-border px-3 py-2 font-medium">
+                  공간 복잡도
+                </th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td className="px-3 py-2">
+                  <input
+                    aria-label="시간 복잡도"
+                    value={memo.timeComplexity}
+                    disabled={!editable}
+                    onChange={(event) => updateMemo({ timeComplexity: event.target.value })}
+                    onBlur={() => void saveMemo()}
+                    placeholder="예: O(n)"
+                    className="w-full bg-transparent font-mono text-code-fg outline-none placeholder:text-code-line disabled:cursor-not-allowed disabled:opacity-60"
+                  />
+                </td>
+                <td className="border-l border-code-border px-3 py-2">
+                  <input
+                    aria-label="공간 복잡도"
+                    value={memo.spaceComplexity}
+                    disabled={!editable}
+                    onChange={(event) => updateMemo({ spaceComplexity: event.target.value })}
+                    onBlur={() => void saveMemo()}
+                    placeholder="예: O(1)"
+                    className="w-full bg-transparent font-mono text-code-fg outline-none placeholder:text-code-line disabled:cursor-not-allowed disabled:opacity-60"
+                  />
+                </td>
+              </tr>
+            </tbody>
           </table>
 
           <MemoField

@@ -21,8 +21,6 @@ export type CollaborationRoom = {
   provider: HocuspocusProvider;
 };
 
-type SaveStatus = "saving" | "saved";
-
 type CollaborationTarget =
   | { documentId: number; sourceCodeId?: never }
   | { documentId?: never; sourceCodeId: number };
@@ -37,7 +35,6 @@ export function useCollaborationRoom({
   user: CollaborationUser;
 } & CollaborationTarget) {
   const [room, setRoom] = useState<CollaborationRoom | null>(null);
-  const [status, setStatus] = useState<SaveStatus | null>("saving");
 
   useEffect(() => {
     const document = new Y.Doc();
@@ -58,14 +55,6 @@ export function useCollaborationRoom({
           name: ticket.documentName,
           document,
           token: async () => (await createTicket()).token,
-          onStatus: ({ status: nextStatus }) => {
-            if (mounted) {
-              setStatus(nextStatus === "connected" ? "saved" : "saving");
-            }
-          },
-          onAuthenticationFailed: () => {
-            if (mounted) setStatus(null);
-          },
         });
         provider.awareness?.setLocalStateField("user", {
           id: user.userId,
@@ -74,9 +63,7 @@ export function useCollaborationRoom({
         });
         setRoom({ document, provider });
       })
-      .catch(() => {
-        if (mounted) setStatus(null);
-      });
+      .catch(() => undefined);
 
     return () => {
       mounted = false;
@@ -85,7 +72,7 @@ export function useCollaborationRoom({
     };
   }, [documentId, sourceCodeId, studyGroupId, user.nickname, user.userId]);
 
-  return { room, status };
+  return { room };
 }
 
 export function CollaborativeSchedule({
@@ -103,7 +90,7 @@ export function CollaborativeSchedule({
   user: CollaborationUser;
   onChange: (next: string) => void;
 }) {
-  const { room, status } = useCollaborationRoom({ studyGroupId, documentId, user });
+  const { room } = useCollaborationRoom({ studyGroupId, documentId, user });
   const [value, setValue] = useState(initialValue);
   const sharedText = useMemo(() => room?.document.getText("content"), [room]);
 
@@ -131,8 +118,7 @@ export function CollaborativeSchedule({
   };
 
   return (
-    <div className="relative flex min-h-0 min-w-0 flex-1">
-      <ConnectionStatus status={status} />
+    <div className="flex min-h-0 min-w-0 flex-1">
       <ScheduleView
         studyGroupId={studyGroupId}
         value={value}
@@ -140,22 +126,6 @@ export function CollaborativeSchedule({
         studyGroupName={studyGroupName}
       />
     </div>
-  );
-}
-
-export function ConnectionStatus({
-  status,
-  readOnly = false,
-}: {
-  status: SaveStatus | null;
-  readOnly?: boolean;
-}) {
-  if (readOnly || status === null) return null;
-
-  return (
-    <span className="absolute bottom-3 right-4 z-10 rounded bg-code-raised px-2 py-1 text-[10px] text-code-faint">
-      {status === "saving" ? "저장 중" : "저장 됨"}
-    </span>
   );
 }
 

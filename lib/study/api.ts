@@ -96,6 +96,21 @@ export async function updateStudySourceCodeLanguage(
   );
 }
 
+export async function updateStudySourceCodeCompletion(
+  studyGroupId: number,
+  sourceCodeId: number,
+  completed: boolean,
+) {
+  return request<void>(
+    `/api/study-groups/${studyGroupId}/source-codes/${sourceCodeId}/completion`,
+    {
+      method: "PATCH",
+      headers: { ...(await csrfHeader()), "Content-Type": "application/json" },
+      body: JSON.stringify({ completed }),
+    },
+  );
+}
+
 export async function getSourceCodeMemo(
   studyGroupId: number,
   sourceCodeId: number,
