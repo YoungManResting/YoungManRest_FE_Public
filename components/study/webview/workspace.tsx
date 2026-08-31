@@ -10,6 +10,7 @@ import dynamic from "next/dynamic";
 import { ChevronDown, ChevronUp, Play } from "lucide-react";
 
 import { ApiError } from "@/lib/api-client";
+import { codeExecutionPayloadError, utf8ByteLength } from "@/lib/study/code-execution";
 import type { CurrentUser } from "@/lib/auth/api";
 import {
   executeStudyCode,
@@ -310,6 +311,15 @@ export function Workspace({
   const executeCode = async () => {
     if (!activeFile || !isProblemSource(activeFile)) return;
 
+    const sourceCode = sourceContents[activeFile.id] ?? activeFile.content;
+    const payloadError = codeExecutionPayloadError({ sourceCode, standardInput });
+    if (payloadError) {
+      setExecutionResult(null);
+      setExecutionError(payloadError);
+      setIsConsoleOpen(true);
+      return;
+    }
+
     setIsExecuting(true);
     setIsConsoleOpen(true);
     setExecutionResult(null);
@@ -318,7 +328,7 @@ export function Workspace({
     try {
       const result = await executeStudyCode(studyGroupId, {
         language: activeFile.language === "java" ? "JAVA" : "PYTHON",
-        sourceCode: sourceContents[activeFile.id] ?? activeFile.content,
+        sourceCode,
         standardInput,
       });
       setExecutionResult(result);
@@ -556,6 +566,9 @@ export function Workspace({
                       placeholder="프로그램에 전달할 입력값을 작성하세요."
                       className={`${CARD} w-full resize-none px-3.5 py-3 font-mono text-[14px] leading-6 text-[#333d4b] outline-none placeholder:font-sans placeholder:text-[#b0b8c1] focus:border-[#3182f6] disabled:bg-[#f9fafb]`}
                     />
+                    <p className="mt-1 text-right text-[11px] text-[#8b95a1]">
+                      {utf8ByteLength(standardInput).toLocaleString()} / 262,144 bytes
+                    </p>
                   </div>
 
                   <div aria-live="polite">
