@@ -86,8 +86,13 @@ export function TextType({
   }, [characterIndex, initialDelay, onComplete, text, typingSpeed]);
 
   return (
-    <h1 className={`inline-block whitespace-pre-wrap ${className}`}>
-      {displayedText}
+    <h1 className={`inline-block ${className}`}>
+      {displayedText.split("\n").map((line, index) => (
+        <span key={`${line}-${index}`} className="whitespace-nowrap">
+          {index > 0 && <br />}
+          {line}
+        </span>
+      ))}
       {showCursor && (
         <span
           ref={cursorRef}

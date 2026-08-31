@@ -7,6 +7,7 @@ export type AdminUserSummary = {
 export type AdminUser = {
   userId: number;
   nickname: string | null;
+  oauthProvider: "GOOGLE" | "APPLE" | "GITHUB" | null;
   createdAt: string;
   lastActiveAt: string | null;
 };
