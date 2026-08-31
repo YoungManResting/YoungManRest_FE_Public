@@ -1,13 +1,17 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { File, MessageCircleMore } from "lucide-react";
+import { File, GitFork, MessageCircleMore } from "lucide-react";
+import type { CodeLanguage } from "@/lib/study/workspace";
 
 import { getSourceCodeMemo, updateSourceCodeMemo } from "@/lib/study/api";
 import type { SourceCodeMemo as SourceCodeMemoValue } from "@/lib/study/types";
 
 import type { CollaborationUser } from "./collaboration";
 import { SourceCodeComments } from "./source-code-comments";
+import { SourceCodeVisualization } from "./source-code-visualization";
+
+type SourcePanelTab = "memo" | "messages" | "visualization";
 
 const EMPTY_MEMO: SourceCodeMemoValue = {
   timeComplexity: "",
@@ -23,13 +27,19 @@ export function SourceCodeMemo({
   activeTab,
   onActiveTabChange,
   user,
+  sourceCode,
+  language,
+  fileName,
 }: {
   studyGroupId: number;
   sourceCodeId: number;
   editable: boolean;
-  activeTab: "memo" | "messages";
-  onActiveTabChange: (tab: "memo" | "messages") => void;
+  activeTab: SourcePanelTab;
+  onActiveTabChange: (tab: SourcePanelTab) => void;
   user: CollaborationUser | null;
+  sourceCode: string;
+  language: CodeLanguage;
+  fileName: string;
 }) {
   return (
     <div className="flex min-h-0 flex-1 flex-col">
@@ -48,8 +58,24 @@ export function SourceCodeMemo({
         >
           <MessageCircleMore aria-hidden="true" className="size-4" />
         </TabButton>
+        <TabButton
+          label="AI 코드 시각화"
+          active={activeTab === "visualization"}
+          onClick={() => onActiveTabChange("visualization")}
+        >
+          <GitFork aria-hidden="true" className="size-4" />
+        </TabButton>
       </header>
-      {activeTab === "messages" ? (
+      {activeTab === "visualization" ? (
+        <SourceCodeVisualization
+          studyGroupId={studyGroupId}
+          sourceCodeId={sourceCodeId}
+          sourceCode={sourceCode}
+          language={language}
+          fileName={fileName}
+          editable={editable}
+        />
+      ) : activeTab === "messages" ? (
         <SourceCodeComments
           studyGroupId={studyGroupId}
           sourceCodeId={sourceCodeId}
