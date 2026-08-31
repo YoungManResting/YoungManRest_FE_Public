@@ -1,0 +1,132 @@
+.backdrop {
+  animation: backdrop 0.22s ease-out both;
+}
+
+.card {
+  animation: card 0.34s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.handLeft {
+  animation: hand-left 0.86s cubic-bezier(0.3, 1.2, 0.4, 1) both;
+}
+
+.handRight {
+  animation: hand-right 0.86s cubic-bezier(0.3, 1.2, 0.4, 1) both;
+}
+
+.burst {
+  animation: burst 0.9s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.spark {
+  animation: spark 1s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.caption {
+  animation: caption 0.5s cubic-bezier(0.22, 1, 0.36, 1) 0.52s both;
+}
+
+@keyframes backdrop {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes card {
+  from {
+    opacity: 0;
+    transform: translateY(-16px) scale(0.94);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes hand-left {
+  0% {
+    opacity: 0;
+    transform: translate(-170%, 14%) rotate(-40deg);
+  }
+  38% {
+    opacity: 1;
+    transform: translate(2%, 0) rotate(-8deg);
+  }
+  52% {
+    transform: translate(-22%, -5%) rotate(-24deg);
+  }
+  72% {
+    transform: translate(-6%, 0) rotate(-12deg);
+  }
+  100% {
+    opacity: 1;
+    transform: translate(-9%, 0) rotate(-14deg);
+  }
+}
+
+@keyframes hand-right {
+  0% {
+    opacity: 0;
+    transform: translate(170%, 14%) rotate(40deg);
+  }
+  38% {
+    opacity: 1;
+    transform: translate(-2%, 0) rotate(8deg);
+  }
+  52% {
+    transform: translate(22%, -5%) rotate(24deg);
+  }
+  72% {
+    transform: translate(6%, 0) rotate(12deg);
+  }
+  100% {
+    opacity: 1;
+    transform: translate(9%, 0) rotate(14deg);
+  }
+}
+
+@keyframes burst {
+  0%,
+  34% {
+    opacity: 0;
+    transform: scale(0.35);
+  }
+  44% {
+    opacity: 0.55;
+    transform: scale(0.8);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.7);
+  }
+}
+
+@keyframes spark {
+  0%,
+  36% {
+    opacity: 0;
+    transform: rotate(var(--spark-angle)) translateY(-12px) scale(0.4);
+  }
+  52% {
+    opacity: 1;
+    transform: rotate(var(--spark-angle)) translateY(-40px) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: rotate(var(--spark-angle)) translateY(-64px) scale(0.5);
+  }
+}
+
+@keyframes caption {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}

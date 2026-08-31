@@ -1,5 +1,6 @@
-.study-theme-2026 {
+.workspace {
   color-scheme: dark;
+  --font-mono: var(--font-study-code), ui-monospace, monospace;
 
   /* VS Code Dark 2026 workbench surfaces */
   --color-code-bg: #121314;
@@ -35,31 +36,22 @@
   color: var(--color-code-fg);
 }
 
-.study-theme-2026 ::selection {
+.workspace ::selection {
   background-color: #276782dd;
   color: #ededed;
 }
 
-:where(
-  .study-theme-2026 .thin-scroll,
-  .study-theme-2026 .cm-scroller,
-  .study-theme-2026 .md-doc pre
-) {
+.workspace :global(.cm-scroller),
+.workspace [data-markdown-document] pre {
   scrollbar-color: #a8a9aa85 transparent;
 }
 
-:where(
-  .study-theme-2026 .thin-scroll,
-  .study-theme-2026 .cm-scroller,
-  .study-theme-2026 .md-doc pre
-)::-webkit-scrollbar-thumb {
+.workspace :global(.cm-scroller)::-webkit-scrollbar-thumb,
+.workspace [data-markdown-document] pre::-webkit-scrollbar-thumb {
   background-color: #a8a9aa85;
 }
 
-:where(
-  .study-theme-2026 .thin-scroll,
-  .study-theme-2026 .cm-scroller,
-  .study-theme-2026 .md-doc pre
-)::-webkit-scrollbar-thumb:hover {
+.workspace :global(.cm-scroller)::-webkit-scrollbar-thumb:hover,
+.workspace [data-markdown-document] pre::-webkit-scrollbar-thumb:hover {
   background-color: #a8a9aa90;
 }

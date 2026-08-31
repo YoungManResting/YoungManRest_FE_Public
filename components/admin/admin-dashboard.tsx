@@ -22,7 +22,6 @@ const DASHBOARD_METRIC_VALUE_CLASS_NAME = "min-h-[1.1em] whitespace-nowrap text-
 const DASHBOARD_METRIC_META_CLASS_NAME = "block min-h-[1.35em] text-base font-medium leading-5 text-white/80";
 const DASHBOARD_EMPTY_META_CLASS_NAME = `${DASHBOARD_METRIC_META_CLASS_NAME} invisible`;
 const USER_TABLE_CLASS_NAME = "w-full min-w-full border-separate border-spacing-0 text-base text-slate-900 [&_th]:border-0 [&_th]:border-b [&_th]:border-slate-200 [&_th]:px-4 [&_th]:py-2.5 [&_th]:text-left [&_th]:align-top [&_th]:font-semibold [&_th]:text-slate-700 [&_td]:border-0 [&_td]:border-b [&_td]:border-slate-200 [&_td]:px-4 [&_td]:py-2.5 [&_td]:align-top [&_td]:break-words [&_td]:whitespace-normal [&_tbody_tr:last-child_td]:border-b-0 [&_thead_th]:sticky [&_thead_th]:top-0 [&_thead_th]:z-0 [&_thead_th]:bg-slate-50 [&_tbody_tr:nth-child(even)]:bg-slate-50/70 [&_tbody_tr:hover]:bg-blue-50/50 max-sm:[&_thead]:hidden max-sm:[&_td]:flex max-sm:[&_td]:items-start max-sm:[&_td]:gap-3 max-sm:[&_td]:border-0 max-sm:[&_td]:p-0 max-sm:[&_td]:text-base max-sm:[&_td::before]:shrink-0 max-sm:[&_td::before]:basis-[40%] max-sm:[&_td::before]:font-semibold max-sm:[&_td::before]:content-[attr(data-label)] max-sm:[&_tbody_tr]:grid max-sm:[&_tbody_tr]:grid-cols-[minmax(0,1fr)] max-sm:[&_tbody_tr]:gap-3 max-sm:[&_tbody_tr]:border-b max-sm:[&_tbody_tr]:border-slate-200 max-sm:[&_tbody_tr]:bg-white max-sm:[&_tbody_tr]:p-4 max-sm:[&_tbody_tr:last-child]:border-b-0 max-sm:[&_tbody_tr:nth-child(even)]:bg-white";
-const ADMIN_ID_COLUMN_CLASS_NAME = "w-[1%] whitespace-nowrap tabular-nums supports-[width:fit-content]:w-fit supports-[width:fit-content]:max-w-fit max-sm:w-full max-sm:whitespace-normal";
 
 const revenueMetrics: Metric[] = [
   { label: "오늘", value: "0원", meta: "US$0" },
@@ -107,7 +106,7 @@ export async function AdminDashboard() {
         <table className={USER_TABLE_CLASS_NAME}>
           <thead>
             <tr>
-              <th scope="col" className={ADMIN_ID_COLUMN_CLASS_NAME}>사용자 ID</th>
+              <th scope="col">사용자 ID</th>
               <th scope="col">닉네임</th>
               <th scope="col">가입일</th>
               <th scope="col">최근 활동</th>
@@ -121,7 +120,7 @@ export async function AdminDashboard() {
             ) : (
               usersByRecentActivity.map((user) => (
                 <tr key={user.userId}>
-                  <td className={ADMIN_ID_COLUMN_CLASS_NAME} data-label="사용자 ID">{user.userId}</td>
+                  <td data-label="사용자 ID">{user.userId}</td>
                   <td data-label="닉네임">{user.nickname ?? "-"}</td>
                   <td data-label="가입일">{formatDateTime(user.createdAt)}</td>
                   <td data-label="최근 활동">{user.lastActiveAt ? formatDateTime(user.lastActiveAt) : "-"}</td>

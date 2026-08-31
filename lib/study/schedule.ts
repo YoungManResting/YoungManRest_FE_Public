@@ -146,7 +146,7 @@ function splitTableRow(line: string) {
 const isDividerRow = (cells: string[]) =>
   cells.length > 0 && cells.every((cell) => /^:?-{3,}:?$/.test(cell));
 
-/** 마크다운 → 주간 목록 (최신 주가 앞). */
+/** 마크다운 → 주간 목록 (과거 주가 앞). */
 export function parseSchedule(source: string): ScheduleWeek[] {
   const weeks: ScheduleWeek[] = [];
   let current: ScheduleWeek | undefined;
@@ -181,9 +181,9 @@ export function parseSchedule(source: string): ScheduleWeek[] {
   }));
 }
 
-/** 최신 주가 앞으로. */
+/** 과거 주가 앞으로. */
 export function sortWeeks(weeks: ScheduleWeek[]) {
-  return [...weeks].sort((a, b) => b.start.localeCompare(a.start));
+  return [...weeks].sort((a, b) => a.start.localeCompare(b.start));
 }
 
 /** 날짜가 있는 문제를 오름차순으로, 날짜 미정 행은 마지막으로 둔다. */
