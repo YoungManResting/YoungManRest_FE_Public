@@ -1,4 +1,5 @@
 import { ChevronDown } from "lucide-react";
+import Image from "next/image";
 import Link from "next/link";
 
 const services = [
@@ -6,30 +7,40 @@ const services = [
     name: "스터디",
     description: "함께 문제를 풀고, 일정과 자료를 한 공간에서 관리하는 온라인 스터디",
     href: "/study",
+    image: "/images/landing/service-previews/study.webp",
+    imageAlt: "알고리즘 집중 스터디의 문제 일정 화면",
     className: "bg-[#eafcf2]",
   },
   {
     name: "Todo",
     description: "오늘 해야 할 일을 정리하고 꾸준한 흐름을 만들어가는 할 일 관리",
     href: "/todolist",
+    image: "/images/landing/service-previews/todo-content.webp",
+    imageAlt: "오늘의 할 일 목록 화면",
     className: "bg-[#f1eeff]",
   },
   {
     name: "만다라트",
     description: "목표를 81칸으로 나누어, 지금 할 수 있는 작은 실천으로 연결하는 계획표",
     href: "/mandalart",
+    image: "/images/landing/service-previews/mandalart-content.webp",
+    imageAlt: "꾸준한 성장을 위한 만다라트 계획표 화면",
     className: "bg-[#e5f4ff]",
   },
   {
     name: "커뮤니티",
     description: "공부와 취업의 고민, 경험을 나누며 함께 답을 찾아가는 커뮤니티",
     href: "/community",
+    image: "/images/landing/service-previews/community-content.webp",
+    imageAlt: "알고리즘 스터디 경험을 나눈 커뮤니티 화면",
     className: "bg-[#e6f9fc]",
   },
   {
     name: "포트폴리오",
     description: "나의 성장 과정과 결과물을 한눈에 보여주는 나만의 소개 페이지",
     href: "/portfolio",
+    image: "/images/landing/service-previews/portfolio-content.webp",
+    imageAlt: "알고리즘 문제 해결 포트폴리오 편집 화면",
     className: "bg-[#fff1ed]",
   },
 ] as const;
@@ -82,17 +93,28 @@ export function ServiceShowcase() {
         <div className="mt-14 flex flex-col">
           {services.map((service) => (
             <Link
-            key={service.href}
-            href={service.href}
-            className={`flex min-h-[280px] w-full items-start px-6 py-10 text-[#202124] no-underline min-[1296px]:px-[calc((100vw-1248px)/2)] ${service.className}`}
-          >
-            <div>
-              <h3 className="m-0 text-2xl font-bold tracking-[-0.04em]">{service.name}</h3>
-              <p className="mt-2 text-[16px] font-normal leading-[26px] tracking-[-0.5px]">
-                {service.description}
-              </p>
-            </div>
-          </Link>
+              key={service.href}
+              href={service.href}
+              className={`grid w-full overflow-hidden text-[#202124] no-underline md:min-h-[360px] md:grid-cols-[minmax(0,0.48fr)_minmax(0,0.52fr)] ${service.className}`}
+            >
+              <div className="flex min-h-[220px] items-start px-6 py-10 min-[1296px]:pl-[calc((100vw-1248px)/2)] min-[1296px]:pr-16 md:items-center">
+                <div className="max-w-[440px]">
+                  <h3 className="m-0 text-2xl font-bold tracking-[-0.04em]">{service.name}</h3>
+                  <p className="mt-2 text-[16px] font-normal leading-[26px] tracking-[-0.5px]">
+                    {service.description}
+                  </p>
+                </div>
+              </div>
+              <div className="relative min-h-[250px] md:min-h-full">
+                <Image
+                  src={service.image}
+                  alt={service.imageAlt}
+                  fill
+                  sizes="(max-width: 767px) 100vw, 52vw"
+                  className="object-cover object-top"
+                />
+              </div>
+            </Link>
           ))}
         </div>
       </section>
