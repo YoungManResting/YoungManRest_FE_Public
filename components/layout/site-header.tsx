@@ -5,6 +5,8 @@ import type { ReactNode } from "react";
 
 import { getSessionUser } from "@/lib/session";
 
+import { SiteMobileMenu } from "./site-mobile-menu";
+
 type MenuItem = {
   label: string;
   href: string;
@@ -147,8 +149,18 @@ function SiteHeaderContent({
         )}
       </div>
 
-      {rightAction}
-      {loggedIn ? <SiteAccountActions dark={dark} /> : <SiteLoginButton dark={dark} />}
+      <div className="hidden items-center gap-1 min-[840px]:contents">
+        {rightAction}
+        {loggedIn ? <SiteAccountActions dark={dark} /> : <SiteLoginButton dark={dark} />}
+      </div>
+      {rightAction && <div className="min-[840px]:hidden">{rightAction}</div>}
+      {showNavigation && (
+        <SiteMobileMenu
+          dark={dark}
+          loggedIn={loggedIn}
+          navigationItems={menus}
+        />
+      )}
     </>
   );
 }

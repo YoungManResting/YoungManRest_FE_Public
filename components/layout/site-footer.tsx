@@ -27,14 +27,23 @@ const SECTIONS: FooterSection[] = [
   {
     title: "정보",
     links: [
-      {
-        label: "App Store",
-        href: "https://apps.apple.com/kr/app/id6799632631",
-        external: true,
-      },
-      { label: "Google Play", href: "/" },
       { label: "문의하기", href: "/form/support" },
       { label: "사이트맵", href: "/sitemap.xml" },
+    ],
+  },
+  {
+    title: "기여",
+    links: [
+      {
+        label: "김원석",
+        href: "https://github.com/dnjstjt1297",
+        external: true,
+      },
+      {
+        label: "정지혁",
+        href: "https://github.com/jihyukboin",
+        external: true,
+      },
     ],
   },
 ];
@@ -53,7 +62,7 @@ export function SiteFooter({ dark = false }: { dark?: boolean }) {
       <div className="mx-auto flex w-full max-w-[900px] min-w-0 flex-col gap-7 text-left">
         <nav
           aria-label="사이트 주요 정보"
-          className="grid grid-cols-2 gap-6 max-[800px]:gap-x-6 max-[800px]:gap-y-7 max-[480px]:gap-x-4 max-[480px]:gap-y-6"
+          className="grid grid-cols-3 gap-6 max-[800px]:grid-cols-2 max-[800px]:gap-x-6 max-[800px]:gap-y-7 max-[480px]:gap-x-4 max-[480px]:gap-y-6"
         >
           {SECTIONS.map((section) => (
             <section

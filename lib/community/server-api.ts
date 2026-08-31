@@ -69,6 +69,13 @@ export async function getCommunityBoards(): Promise<CommunityBoard[]> {
   }
 }
 
+/** slug에 해당하는 활성 게시판을 조회한다. */
+export async function getCommunityBoard(boardSlug: string): Promise<CommunityBoard | null> {
+  const boards = await getCommunityBoards();
+
+  return boards.find((board) => board.slug === boardSlug) ?? null;
+}
+
 /** 커뮤니티 목록과 게시판별 최신 게시글을 읽는다. */
 export async function getCommunityPosts(boardSlug?: string): Promise<CommunityPost[]> {
   const query = boardSlug ? `?boardSlug=${encodeURIComponent(boardSlug)}` : "";

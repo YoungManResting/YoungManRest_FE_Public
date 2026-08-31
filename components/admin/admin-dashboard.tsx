@@ -29,6 +29,12 @@ const revenueMetrics: Metric[] = [
   { label: "누적", value: "0원", meta: "US$0" },
 ];
 
+const OAUTH_PROVIDER_LABELS = {
+  GOOGLE: "Google",
+  APPLE: "Apple",
+  GITHUB: "GitHub",
+} as const;
+
 const dateTimeFormatter = new Intl.DateTimeFormat("ko-KR", {
   timeZone: BUSINESS_TIME_ZONE,
   year: "2-digit",
@@ -109,13 +115,14 @@ export async function AdminDashboard() {
               <th scope="col">사용자 ID</th>
               <th scope="col">닉네임</th>
               <th scope="col">가입일</th>
+              <th scope="col">가입 경로</th>
               <th scope="col">최근 활동</th>
             </tr>
           </thead>
           <tbody>
             {usersByRecentActivity.length === 0 ? (
               <tr>
-                <td className="border px-3 py-2 text-center" colSpan={4}>표시할 사용자가 없습니다.</td>
+                <td className="border px-3 py-2 text-center" colSpan={5}>표시할 사용자가 없습니다.</td>
               </tr>
             ) : (
               usersByRecentActivity.map((user) => (
@@ -123,6 +130,9 @@ export async function AdminDashboard() {
                   <td data-label="사용자 ID">{user.userId}</td>
                   <td data-label="닉네임">{user.nickname ?? "-"}</td>
                   <td data-label="가입일">{formatDateTime(user.createdAt)}</td>
+                  <td data-label="가입 경로">
+                    {user.oauthProvider ? OAUTH_PROVIDER_LABELS[user.oauthProvider] : "-"}
+                  </td>
                   <td data-label="최근 활동">{user.lastActiveAt ? formatDateTime(user.lastActiveAt) : "-"}</td>
                 </tr>
               ))

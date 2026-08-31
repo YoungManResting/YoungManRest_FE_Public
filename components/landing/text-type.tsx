@@ -26,10 +26,11 @@ export function TextType({
   showCursor = true,
   typingSpeed = 50,
 }: TextTypeProps) {
-  const [displayedText, setDisplayedText] = useState("");
-  const [characterIndex, setCharacterIndex] = useState(0);
+  const [displayedText, setDisplayedText] = useState(text);
+  const [characterIndex, setCharacterIndex] = useState(() => Array.from(text).length);
   const cursorRef = useRef<HTMLSpanElement>(null);
   const completedRef = useRef(false);
+  const animationStartedRef = useRef(false);
 
   useEffect(() => {
     if (!showCursor || !cursorRef.current) return;
@@ -68,6 +69,13 @@ export function TextType({
       return () => window.cancelAnimationFrame(frame);
     }
 
+    if (!animationStartedRef.current) {
+      animationStartedRef.current = true;
+      setDisplayedText("");
+      setCharacterIndex(0);
+      return;
+    }
+
     if (characterIndex >= characters.length) {
       if (!completedRef.current) {
         completedRef.current = true;
@@ -86,8 +94,13 @@ export function TextType({
   }, [characterIndex, initialDelay, onComplete, text, typingSpeed]);
 
   return (
-    <h1 className={`inline-block whitespace-pre-wrap ${className}`}>
-      {displayedText}
+    <h1 className={`inline-block ${className}`}>
+      {displayedText.split("\n").map((line, index) => (
+        <span key={`${line}-${index}`} className="whitespace-nowrap">
+          {index > 0 && <br />}
+          {line}
+        </span>
+      ))}
       {showCursor && (
         <span
           ref={cursorRef}

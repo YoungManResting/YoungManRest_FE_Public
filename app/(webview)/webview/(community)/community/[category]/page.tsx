@@ -6,11 +6,6 @@ import {
   getPopularCommunityPosts,
 } from "@/lib/community/server-api";
 
-const CATEGORY_LABELS: Record<string, string> = {
-  it: "IT이슈",
-  team: "팀 찾기",
-};
-
 export default async function WebviewCommunityCategoryPage({
   params,
 }: {
@@ -18,8 +13,6 @@ export default async function WebviewCommunityCategoryPage({
 }) {
   const { category } = await params;
   const categoryPath = decodeURIComponent(category);
-  const categoryLabel =
-    CATEGORY_LABELS[categoryPath] ?? categoryPath.replaceAll("-", " ");
   const [boards, posts, popularPosts] = await Promise.all([
     getCommunityBoards(),
     getCommunityPosts(categoryPath),
@@ -29,7 +22,7 @@ export default async function WebviewCommunityCategoryPage({
   return (
     <CommunityShell boards={boards} latestPost={posts[0] ?? null}>
       <CommunityPostSections
-        categoryLabel={categoryLabel}
+        categoryLabel={boards.find((board) => board.slug === categoryPath)?.name ?? categoryPath}
         posts={posts}
         popularPosts={popularPosts}
         communityPath="/webview/community"

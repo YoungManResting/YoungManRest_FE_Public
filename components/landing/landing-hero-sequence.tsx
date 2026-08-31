@@ -14,8 +14,8 @@ export function LandingHeroSequence() {
     <div className="mx-auto w-full max-w-[1000px] text-center">
       <TextType
         text={"쉬었음.com\n알고리즘이 쉬워졌음."}
-        className="text-[clamp(2.4rem,6vw,4.5rem)] font-extrabold leading-[1.15] tracking-[-0.055em] text-[#1d1d1f]"
-        typingSpeed={100}
+        className="min-h-[2.3em] text-[36px] min-[480px]:text-[44px] min-[640px]:text-[56px] font-extrabold leading-[1.15] tracking-[-0.055em] text-[#1d1d1f]"
+        typingSpeed={77}
         initialDelay={250}
         onComplete={showPrimaryAction}
       />
