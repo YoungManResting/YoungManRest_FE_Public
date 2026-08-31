@@ -1,0 +1,76 @@
+.study {
+  --color-code-bg: #ffffff;
+  --color-code-panel: #ffffff;
+  --color-code-raised: #f9fafb;
+  --color-code-hover: #f2f4f6;
+  --color-code-border: #e5e8eb;
+  --color-code-fg: #333d4b;
+  --color-code-dim: #6b7684;
+  --color-code-faint: #8b95a1;
+  --color-code-line: #d1d6db;
+  --color-code-active: #e8f3ff;
+  --color-accent: #3182f6;
+  --color-accent-soft: #1b64da;
+  --color-syn-comment: #8b95a1;
+  --color-syn-key: #0550ae;
+  --color-syn-str: #0a7c53;
+  --color-syn-fn: #8250df;
+  --color-syn-type: #953800;
+  --color-syn-num: #0550ae;
+  --color-syn-var: #24292f;
+  --color-syn-const: #0550ae;
+  --color-syn-punct: #57606a;
+  --color-diff-add: #e7f8ec;
+  --color-diff-del: #fdecee;
+  color: var(--color-code-fg);
+}
+
+.study h1:global(.text-white),
+.study [data-markdown-document] h1,
+.study [data-markdown-document] h2,
+.study [data-markdown-document] h3,
+.study [data-markdown-document] h4,
+.study [data-markdown-document] h5,
+.study [data-markdown-document] h6,
+.study [data-markdown-document] strong {
+  color: #191f28;
+}
+
+.study [data-markdown-document] td {
+  color: var(--color-code-dim);
+}
+.study :global(.cm-editor.cm-editor) {
+  font-size: 14.5px;
+}
+.study :global(.cm-editor.cm-editor .cm-content) {
+  caret-color: #333d4b;
+}
+.study :global(.cm-editor.cm-editor .cm-cursor),
+.study :global(.cm-editor.cm-editor .cm-dropCursor) {
+  border-left-color: #333d4b;
+}
+.study :global(.cm-editor.cm-editor .cm-activeLine) {
+  background-color: #f5f7fa;
+}
+.study :global(.cm-editor.cm-editor .cm-selectionMatch),
+.study :global(.cm-editor.cm-editor .cm-matchingBracket) {
+  background-color: #eef1f4;
+  outline: none;
+}
+.study :global(.cm-scroller),
+.study :global(.thin-scroll) {
+  scrollbar-color: #d1d6db transparent;
+  scrollbar-width: thin;
+}
+.study :global(.cm-scroller)::-webkit-scrollbar,
+.study :global(.thin-scroll)::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+.study :global(.cm-scroller)::-webkit-scrollbar-thumb,
+.study :global(.thin-scroll)::-webkit-scrollbar-thumb {
+  background-clip: content-box;
+  background-color: #d1d6db;
+  border: 2px solid transparent;
+  border-radius: 999px;
+}

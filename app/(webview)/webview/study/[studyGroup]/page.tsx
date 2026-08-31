@@ -9,6 +9,7 @@ import {
 } from "@/lib/study/server-api";
 import { getSessionUser } from "@/lib/session";
 import { currentWeekStart } from "@/lib/study/schedule";
+import styles from "./study.module.css";
 
 async function findStudyGroup(studyGroup: string) {
   const studyGroupId = Number(studyGroup);
@@ -55,7 +56,9 @@ export default async function WebviewStudyGroupPage({
   if (!studyGroup) notFound();
 
   return (
-    <div className="webview-content webview-study flex h-dvh w-full flex-col overflow-hidden bg-white">
+    <div
+      className={`webview-content ${styles.study} flex h-dvh w-full flex-col overflow-hidden bg-white`}
+    >
       <Workspace
         studyGroupId={studyGroup.studyGroupId}
         studyGroupName={studyGroup.studyGroupName}

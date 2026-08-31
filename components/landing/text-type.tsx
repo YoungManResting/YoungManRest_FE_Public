@@ -1,9 +1,6 @@
 "use client";
 
-import { gsap } from "gsap";
 import { useEffect, useRef, useState } from "react";
-
-import styles from "./text-type.module.css";
 
 type TextTypeProps = {
   text: string;
@@ -36,23 +33,28 @@ export function TextType({
 
   useEffect(() => {
     if (!showCursor || !cursorRef.current) return;
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
 
-    const cursorAnimation = gsap.to(cursorRef.current, {
-      duration: cursorBlinkDuration,
-      ease: "power2.inOut",
-      opacity: 0,
-      repeat: -1,
-      yoyo: true,
-    });
+    const cursorAnimation = cursorRef.current.animate(
+      [{ opacity: 1 }, { opacity: 0 }],
+      {
+        duration: cursorBlinkDuration * 1_000,
+        direction: "alternate",
+        easing: "ease-in-out",
+        iterations: Infinity,
+      },
+    );
 
     return () => {
-      cursorAnimation.kill();
+      cursorAnimation.cancel();
     };
   }, [cursorBlinkDuration, showCursor]);
 
   useEffect(() => {
     const characters = Array.from(text);
-    const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const reducedMotion = window.matchMedia(
+      "(prefers-reduced-motion: reduce)",
+    ).matches;
     if (reducedMotion) {
       const frame = window.requestAnimationFrame(() => {
         setDisplayedText(text);
@@ -84,10 +86,13 @@ export function TextType({
   }, [characterIndex, initialDelay, onComplete, text, typingSpeed]);
 
   return (
-    <h1 className={`${styles.textType} ${className}`}>
+    <h1 className={`inline-block whitespace-pre-wrap ${className}`}>
       {displayedText}
       {showCursor && (
-        <span ref={cursorRef} className={`${styles.cursor} ${cursorClassName}`}>
+        <span
+          ref={cursorRef}
+          className={`ml-[0.18em] inline-block ${cursorClassName}`}
+        >
           {cursorCharacter}
         </span>
       )}
