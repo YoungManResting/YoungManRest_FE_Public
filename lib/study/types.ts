@@ -45,6 +45,19 @@ export type SourceCodeMemo = {
   keyIdea: string;
 };
 
+export type SourceCodeAnalysis = {
+  analysisId: number;
+  version: number;
+  versionLabel: string;
+  model: string;
+  title: string;
+  summary: string;
+  timeComplexity: string;
+  spaceComplexity: string;
+  mermaidCode: string;
+  createdAt: string;
+};
+
 export type SourceCodeComment = {
   id: number;
   authorId: number;

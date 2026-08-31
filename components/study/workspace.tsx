@@ -64,7 +64,7 @@ type SourceReplacement = {
   value: string;
 };
 
-type SourcePanelTab = "memo" | "messages";
+type SourcePanelTab = "memo" | "messages" | "visualization";
 
 const SOURCE_PANEL_LAYOUT = {
   source: 70,
@@ -128,8 +128,11 @@ export function Workspace({
   );
   const searchParams = useSearchParams();
   const requestedFileId = searchParams.get("file");
+  const requestedSourceTab = searchParams.get("tab");
   const activeSourceTab: SourcePanelTab =
-    searchParams.get("tab") === "messages" ? "messages" : "memo";
+    requestedSourceTab === "messages" || requestedSourceTab === "visualization"
+      ? requestedSourceTab
+      : "memo";
   const activeId =
     requestedFileId && fileMap[requestedFileId]
       ? requestedFileId
@@ -211,7 +214,7 @@ export function Workspace({
 
   const selectSourceTab = useCallback((tab: SourcePanelTab) => {
     const url = new URL(window.location.href);
-    if (tab === "messages") {
+    if (tab !== "memo") {
       url.searchParams.set("tab", tab);
     } else {
       url.searchParams.delete("tab");
@@ -543,6 +546,11 @@ export function Workspace({
                             activeTab={activeSourceTab}
                             onActiveTabChange={selectSourceTab}
                             user={collaborationUser}
+                            sourceCode={
+                              sourceContents[activeFile.id] ?? activeFile.content
+                            }
+                            language={activeFile.language}
+                            fileName={activeFile.name}
                           />
                         </section>
                       </Panel>
