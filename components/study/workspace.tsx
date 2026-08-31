@@ -13,6 +13,7 @@ import { Group, Panel, Separator } from "react-resizable-panels";
 
 import { GithubIcon } from "@/components/ui/icons";
 import { ApiError } from "@/lib/api-client";
+import { codeExecutionPayloadError } from "@/lib/study/code-execution";
 import {
   executeStudyCode,
   getStudySourceCodes,
@@ -316,6 +317,14 @@ export function Workspace({
   async function executeCode() {
     if (!activeFile || !isProblemSource(activeFile)) return;
 
+    const sourceCode = sourceContents[activeFile.id] ?? activeFile.content;
+    const payloadError = codeExecutionPayloadError({ sourceCode, standardInput });
+    if (payloadError) {
+      setExecutionResult(null);
+      setExecutionError(payloadError);
+      return;
+    }
+
     setIsExecuting(true);
     setExecutionResult(null);
     setExecutionError(null);
@@ -323,7 +332,7 @@ export function Workspace({
     try {
       const result = await executeStudyCode(studyGroupId, {
         language: activeFile.language === "java" ? "JAVA" : "PYTHON",
-        sourceCode: sourceContents[activeFile.id] ?? activeFile.content,
+        sourceCode,
         standardInput,
       });
       setExecutionResult(result);
