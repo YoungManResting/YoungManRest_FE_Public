@@ -134,7 +134,7 @@ export function PortfolioEditor({ initialPortfolio }: { initialPortfolio: Portfo
           <button className="rounded-lg px-3 py-2 text-left text-sm hover:bg-[#f3f4f6]" onClick={insertDivider} type="button">구분선 <span className="ml-2 text-[#9ca3af]">내용 나누기</span></button>
         </div>
       ) : null}
-      <EditorContent className="portfolio-editor mt-8 text-[17px] leading-8 text-[#37352f] [&_.tiptap>p]:my-5 [&_.tiptap>h2]:mb-4 [&_.tiptap>h2]:mt-12 [&_.tiptap>h2]:text-2xl [&_.tiptap>h2]:font-bold [&_.tiptap>ul]:my-5 [&_.tiptap>ul]:list-disc [&_.tiptap>ul]:pl-6 [&_.tiptap>blockquote]:my-6 [&_.tiptap>blockquote]:border-l-4 [&_.tiptap>blockquote]:border-[#0071e3] [&_.tiptap>blockquote]:pl-4 [&_.tiptap>hr]:my-10 [&_.tiptap>hr]:border-[#e5e7eb]" editor={editor} />
+      <EditorContent className="mt-8 text-[17px] leading-8 text-[#37352f] [&_.tiptap>p]:my-5 [&_.tiptap>h2]:mb-4 [&_.tiptap>h2]:mt-12 [&_.tiptap>h2]:text-2xl [&_.tiptap>h2]:font-bold [&_.tiptap>ul]:my-5 [&_.tiptap>ul]:list-disc [&_.tiptap>ul]:pl-6 [&_.tiptap>blockquote]:my-6 [&_.tiptap>blockquote]:border-l-4 [&_.tiptap>blockquote]:border-[#0071e3] [&_.tiptap>blockquote]:pl-4 [&_.tiptap>hr]:my-10 [&_.tiptap>hr]:border-[#e5e7eb]" editor={editor} />
     </div>
   );
 }

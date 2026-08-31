@@ -11,11 +11,10 @@ export function LoginContent({
         <h1 className="text-[30px] font-normal leading-9">
           로그인 또는 회원가입
         </h1>
-        <p className="mt-3 text-[16px] font-normal leading-6 text-[rgba(0,12,30,0.68)]">
-          개발자 취준생을 위한 알고리즘 스터디 서비스
-        </p>
 
-        <OAuthLoginButtons mobileAuthQuery={mobileAuthQuery} />
+        <div className="mt-8">
+          <OAuthLoginButtons mobileAuthQuery={mobileAuthQuery} />
+        </div>
       </section>
     </div>
   );

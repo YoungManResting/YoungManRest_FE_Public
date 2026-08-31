@@ -26,7 +26,7 @@ import { StudyContentHeader } from "./study-content-header";
 import "@milkdown/kit/prose/view/style/prosemirror.css";
 import "@milkdown/kit/prose/tables/style/tables.css";
 import "@milkdown/kit/prose/gapcursor/style/gapcursor.css";
-import "./milkdown.css";
+import styles from "./milkdown.module.css";
 
 function CollaborativeMilkdownEditor({
   label,
@@ -51,7 +51,11 @@ function CollaborativeMilkdownEditor({
           configureMarkdownFormat(ctx);
           ctx.update(editorViewOptionsCtx, (prev) => ({
             ...prev,
-            attributes: { class: "md-doc", "aria-label": label },
+            attributes: {
+              class: styles.document,
+              "aria-label": label,
+              "data-markdown-document": "",
+            },
           }));
           ctx.get(listenerCtx).markdownUpdated((_, markdown, previous) => {
             if (markdown !== previous) onChangeRef.current(markdown);
@@ -86,13 +90,7 @@ function CollaborativeMilkdownEditor({
   return <Milkdown />;
 }
 
-function MarkdownSnapshot({
-  label,
-  value,
-}: {
-  label: string;
-  value: string;
-}) {
+function MarkdownSnapshot({ label, value }: { label: string; value: string }) {
   useEditor(
     (root) =>
       Editor.make()
@@ -103,7 +101,11 @@ function MarkdownSnapshot({
           ctx.update(editorViewOptionsCtx, (prev) => ({
             ...prev,
             editable: () => false,
-            attributes: { class: "md-doc", "aria-label": label },
+            attributes: {
+              class: styles.document,
+              "aria-label": label,
+              "data-markdown-document": "",
+            },
           }));
         })
         .use(commonmark)

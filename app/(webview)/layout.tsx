@@ -24,7 +24,7 @@ export default function WebviewLayout({
   return (
     <html lang="ko" className="h-full antialiased">
       <body className="flex min-h-full flex-col bg-desk">
-        <div className="webview-layout flex min-h-full flex-1 flex-col bg-white">
+        <div className="flex min-h-full flex-1 flex-col bg-white">
           {children}
         </div>
       </body>

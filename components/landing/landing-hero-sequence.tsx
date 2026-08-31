@@ -20,7 +20,10 @@ export function LandingHeroSequence() {
         onComplete={showPrimaryAction}
       />
 
-      <div className="reveal mt-8 flex justify-center" data-shown={showCta}>
+      <div
+        className="mt-8 flex translate-y-[18px] justify-center opacity-0 transition-[opacity,transform] duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] data-[shown=true]:translate-y-0 data-[shown=true]:opacity-100 motion-reduce:translate-y-0 motion-reduce:opacity-100 motion-reduce:transition-none"
+        data-shown={showCta}
+      >
         <Link
           href="/study"
           className="inline-flex min-h-[52px] items-center justify-center rounded-full bg-[#0071e3] px-7 text-[17px] font-semibold leading-none tracking-[-0.01em] text-white no-underline transition-[background-color,transform] duration-200 ease-out hover:bg-[#0077ed] active:scale-[0.985]"
