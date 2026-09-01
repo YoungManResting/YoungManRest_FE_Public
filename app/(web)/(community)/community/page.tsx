@@ -16,6 +16,6 @@ export default async function CommunityPage() {
   ]);
 
   return (
-    <CommunityPostSections categoryLabel="전체" posts={posts} popularPosts={popularPosts} />
+    <CommunityPostSections categoryLabel="전체" posts={posts} popularPosts={popularPosts} showWriteAction />
   );
 }

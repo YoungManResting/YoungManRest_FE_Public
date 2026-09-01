@@ -1,6 +1,6 @@
 import Image from "next/image";
 import Link from "next/link";
-import { Clock, Eye, Hash, MessageCircle, User } from "lucide-react";
+import { Clock, Eye, Hash, MessageCircle, Search, User } from "lucide-react";
 
 import { formatCommunityPostListDate } from "@/lib/community/date";
 import type { CommunityPost } from "@/lib/community/server-api";
@@ -64,15 +64,42 @@ export function CommunityPostSections({
   posts,
   popularPosts,
   communityPath = "/community",
+  showWriteAction = false,
 }: {
   categoryLabel: string;
   posts: CommunityPost[];
   popularPosts?: CommunityPost[];
   communityPath?: string;
+  showWriteAction?: boolean;
 }) {
   return (
     <div className="w-full pb-28">
       <h1 className="sr-only">{categoryLabel} 게시글</h1>
+      <div className="mb-10 flex gap-3">
+        <div className="relative min-w-0 flex-1" role="search">
+          <label className="sr-only" htmlFor="community-post-search">
+            게시글 검색
+          </label>
+          <input
+            id="community-post-search"
+            type="search"
+            placeholder="게시글을 검색해 보세요."
+            className="h-8 w-full rounded-full border border-[#e5e8eb] bg-white px-3 pr-10 text-sm text-[#333d4b] outline-none placeholder:text-[#8b95a1] focus:border-[#3182f6]"
+          />
+          <Search
+            aria-hidden="true"
+            className="pointer-events-none absolute right-3 top-1/2 size-4 -translate-y-1/2 text-[#6b7684]"
+          />
+        </div>
+        {showWriteAction && (
+          <Link
+            href="/community/write"
+            className="inline-flex h-8 shrink-0 items-center justify-center rounded-full bg-[#3182f6] px-3 text-sm font-semibold leading-4 text-white transition-colors hover:bg-[#2272e5]"
+          >
+            글쓰기
+          </Link>
+        )}
+      </div>
       {popularPosts && (
         <section aria-labelledby="popular-posts-heading">
           <h2 id="popular-posts-heading" className="text-[32px] font-bold tracking-[-0.03em] text-[#191f28]">

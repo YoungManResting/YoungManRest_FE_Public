@@ -40,6 +40,7 @@ export default async function CommunityCategoryPage({
     <CommunityPostSections
       categoryLabel={board.name}
       posts={posts}
+      showWriteAction
     />
   );
 }

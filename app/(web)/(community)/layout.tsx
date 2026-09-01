@@ -1,5 +1,3 @@
-import Link from "next/link";
-
 import { SiteFooter } from "@/components/layout/site-footer";
 import { SiteHeader } from "@/components/layout/site-header";
 import { getCommunityBoards } from "@/lib/community/server-api";
@@ -23,14 +21,6 @@ export default async function CommunityLayout({
     <div className="flex min-h-full flex-1 flex-col break-keep bg-white [overflow-wrap:anywhere]">
       <SiteHeader
         navigationItems={navigationItems}
-        rightAction={
-          <Link
-            href="/community/write"
-            className="inline-flex min-h-8 cursor-pointer items-center justify-center whitespace-nowrap rounded-lg border-0 bg-[#3182f6] px-3 py-1.5 text-sm font-semibold leading-4 text-white"
-          >
-            글쓰기
-          </Link>
-        }
       />
       <main className="mx-auto w-full max-w-[740px] flex-1 px-5 pt-10">
         {children}
