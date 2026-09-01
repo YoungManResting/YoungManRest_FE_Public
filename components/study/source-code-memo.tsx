@@ -95,7 +95,6 @@ export function SourceCodeMemo({
           sourceCode={sourceCode}
           language={language}
           fileName={fileName}
-          editable={editable}
           initialVisualization={initialVisualization}
         />
       ) : activeTab === "messages" ? (

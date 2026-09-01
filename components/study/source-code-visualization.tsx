@@ -7,13 +7,12 @@ import { createSourceCodeAnalysisAction } from "@/lib/study/source-code-analysis
 import type { SourceCodeAnalysis, SourceCodeAnalysisUsage } from "@/lib/study/types";
 import type { CodeLanguage } from "@/lib/study/workspace";
 
-export function SourceCodeVisualization({ studyGroupId, sourceCodeId, sourceCode, editable, initialVisualization }: {
+export function SourceCodeVisualization({ studyGroupId, sourceCodeId, sourceCode, initialVisualization }: {
   studyGroupId: number;
   sourceCodeId: number;
   sourceCode: string;
   language: CodeLanguage;
   fileName: string;
-  editable: boolean;
   initialVisualization?: {
     analysis: SourceCodeAnalysis | undefined;
     sourceCodeId: number;
@@ -26,7 +25,7 @@ export function SourceCodeVisualization({ studyGroupId, sourceCodeId, sourceCode
   const [error, setError] = useState<string>();
 
   const analyze = async () => {
-    if (!editable || !sourceCode.trim()) return;
+    if (!sourceCode.trim()) return;
     setIsAnalyzing(true);
     setError(undefined);
     try {
@@ -55,11 +54,9 @@ export function SourceCodeVisualization({ studyGroupId, sourceCodeId, sourceCode
           <span>코드 흐름</span>
           {usage && <UsageIndicator remaining={usage.remaining} limit={usage.limit} />}
         </div>
-        {editable && (
-          <button type="button" aria-label={analysis ? "다시 시각화" : "시각화 만들기"} title={analysis ? "다시 시각화" : "시각화 만들기"} onClick={() => void analyze()} disabled={isAnalyzing || !sourceCode.trim() || usage?.remaining === 0} className="inline-flex size-8 items-center justify-center rounded-lg bg-accent text-white transition hover:bg-accent-soft disabled:cursor-not-allowed disabled:opacity-50">
-            {isAnalyzing ? <LoaderCircle className="size-3.5 animate-spin" /> : <Play className="size-3.5 fill-current" />}
-          </button>
-        )}
+        <button type="button" aria-label={analysis ? "다시 시각화" : "시각화 만들기"} title={analysis ? "다시 시각화" : "시각화 만들기"} onClick={() => void analyze()} disabled={isAnalyzing || !sourceCode.trim() || usage?.remaining === 0} className="inline-flex size-8 items-center justify-center rounded-lg bg-accent text-white transition hover:bg-accent-soft disabled:cursor-not-allowed disabled:opacity-50">
+          {isAnalyzing ? <LoaderCircle className="size-3.5 animate-spin" /> : <Play className="size-3.5 fill-current" />}
+        </button>
       </div>
       {error && <p className="shrink-0 border-b border-code-border px-3 py-2 text-[11px] text-red-400">{error}</p>}
       {analysis ? <MermaidDiagram chart={analysis.mermaidCode} /> : (

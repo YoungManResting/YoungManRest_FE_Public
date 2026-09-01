@@ -4,7 +4,6 @@ import type { ReactNode } from "react";
 import { Group, Panel, Separator } from "react-resizable-panels";
 
 import type { CodeExecutionResult } from "@/lib/study/types";
-import { utf8ByteLength } from "@/lib/study/code-execution";
 
 const TERMINAL_PANEL_LAYOUT = {
   input: 70,
@@ -49,8 +48,6 @@ export function BottomPanel({
   const output = result
     ? [result.stdout, result.stderr].filter(Boolean).join("\n")
     : "";
-  const standardInputBytes = utf8ByteLength(standardInput);
-
   return (
     <section
       aria-label="터미널"
@@ -65,12 +62,7 @@ export function BottomPanel({
         <Panel id="input" className="min-w-0">
           <PanelSection
             heading={
-              <>
-                <label htmlFor="standard-input">표준 입력</label>
-                <span className="ml-auto text-[11px]">
-                  {standardInputBytes.toLocaleString()} / 262,144 bytes
-                </span>
-              </>
+              <label htmlFor="standard-input">표준 입력</label>
             }
           >
             <textarea
