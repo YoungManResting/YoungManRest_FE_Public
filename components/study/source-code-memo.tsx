@@ -152,7 +152,14 @@ function GitHubPanel({ studyGroupName }: { studyGroupName: string }) {
         <button
           type="button"
           onClick={() => setConnected(true)}
-          className="mt-3 inline-flex h-9 items-center rounded-full bg-accent px-5 text-[12.5px] font-semibold text-white transition-colors hover:bg-accent-soft"
+          className="mt-3 inline-flex h-9 items-center justify-center rounded-full bg-accent px-5 text-[12.5px] font-semibold text-white transition-colors hover:bg-accent-soft"
+        >
+          레포지토리 생성
+        </button>
+        <button
+          type="button"
+          onClick={() => setConnected(true)}
+          className="inline-flex h-9 items-center justify-center rounded-full border border-code-border bg-code-raised px-5 text-[12.5px] font-semibold text-code-fg transition-colors hover:bg-code-hover"
         >
           연동하기
         </button>
