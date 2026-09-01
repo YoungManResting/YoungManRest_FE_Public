@@ -58,6 +58,11 @@ export type SourceCodeAnalysis = {
   createdAt: string;
 };
 
+export type SourceCodeAnalysisUsage = {
+  remaining: number;
+  limit: number;
+};
+
 export type SourceCodeComment = {
   id: number;
   authorId: number;

@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { File, GitFork, MessageCircleMore } from "lucide-react";
+import { GithubIcon } from "@/components/ui/icons";
 import type { CodeLanguage } from "@/lib/study/workspace";
 
 import { getSourceCodeMemo, updateSourceCodeMemo } from "@/lib/study/api";
@@ -11,7 +12,7 @@ import type { CollaborationUser } from "./collaboration";
 import { SourceCodeComments } from "./source-code-comments";
 import { SourceCodeVisualization } from "./source-code-visualization";
 
-type SourcePanelTab = "memo" | "messages" | "visualization";
+type SourcePanelTab = "memo" | "messages" | "visualization" | "github";
 
 const EMPTY_MEMO: SourceCodeMemoValue = {
   timeComplexity: "",
@@ -65,8 +66,17 @@ export function SourceCodeMemo({
         >
           <GitFork aria-hidden="true" className="size-4" />
         </TabButton>
+        <TabButton
+          label="GitHub"
+          active={activeTab === "github"}
+          onClick={() => onActiveTabChange("github")}
+        >
+          <GithubIcon className="size-4" />
+        </TabButton>
       </header>
-      {activeTab === "visualization" ? (
+      {activeTab === "github" ? (
+        <GitHubPanel />
+      ) : activeTab === "visualization" ? (
         <SourceCodeVisualization
           studyGroupId={studyGroupId}
           sourceCodeId={sourceCodeId}
@@ -88,6 +98,18 @@ export function SourceCodeMemo({
           editable={editable}
         />
       )}
+    </div>
+  );
+}
+
+function GitHubPanel() {
+  return (
+    <div className="flex min-h-0 flex-1 flex-col items-center justify-center gap-3 px-6 text-center">
+      <GithubIcon className="size-7 text-code-faint" />
+      <div>
+        <h2 className="text-[14px] font-semibold text-code-fg">GitHub 연동</h2>
+        <p className="mt-1 text-[12px] text-code-faint">GitHub 연동 기능을 준비하고 있습니다.</p>
+      </div>
     </div>
   );
 }

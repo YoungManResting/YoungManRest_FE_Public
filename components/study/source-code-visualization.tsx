@@ -1,11 +1,11 @@
 "use client";
 
-import { useEffect, useId, useRef, useState } from "react";
-import { GitFork, LoaderCircle, Play, RotateCcw, ZoomIn, ZoomOut } from "lucide-react";
+import { type PointerEvent as ReactPointerEvent, useEffect, useId, useRef, useState } from "react";
+import { GitFork, LoaderCircle, Play } from "lucide-react";
 
 import { ApiError } from "@/lib/api-client";
-import { createSourceCodeAnalysis, getSourceCodeAnalyses } from "@/lib/study/api";
-import type { SourceCodeAnalysis } from "@/lib/study/types";
+import { createSourceCodeAnalysis, getSourceCodeAnalyses, getSourceCodeAnalysisUsage } from "@/lib/study/api";
+import type { SourceCodeAnalysis, SourceCodeAnalysisUsage } from "@/lib/study/types";
 import type { CodeLanguage } from "@/lib/study/workspace";
 
 export function SourceCodeVisualization({ studyGroupId, sourceCodeId, sourceCode, editable }: {
@@ -17,15 +17,19 @@ export function SourceCodeVisualization({ studyGroupId, sourceCodeId, sourceCode
   editable: boolean;
 }) {
   const [analysis, setAnalysis] = useState<SourceCodeAnalysis>();
+  const [usage, setUsage] = useState<SourceCodeAnalysisUsage>();
   const [isLoading, setIsLoading] = useState(true);
   const [isAnalyzing, setIsAnalyzing] = useState(false);
   const [error, setError] = useState<string>();
 
   useEffect(() => {
     let active = true;
-    void getSourceCodeAnalyses(studyGroupId, sourceCodeId)
-      .then(({ analyses }) => {
-        if (active) setAnalysis(analyses[0]);
+    void Promise.all([getSourceCodeAnalyses(studyGroupId, sourceCodeId), getSourceCodeAnalysisUsage(studyGroupId)])
+      .then(([{ analyses }, analysisUsage]) => {
+        if (active) {
+          setAnalysis(analyses[0]);
+          setUsage(analysisUsage);
+        }
       })
       .catch(() => {
         if (active) setError("저장된 시각화를 불러오지 못했습니다.");
@@ -42,6 +46,7 @@ export function SourceCodeVisualization({ studyGroupId, sourceCodeId, sourceCode
     setError(undefined);
     try {
       setAnalysis(await createSourceCodeAnalysis(studyGroupId, sourceCodeId, sourceCode));
+      setUsage(await getSourceCodeAnalysisUsage(studyGroupId));
     } catch (caughtError) {
       setError(caughtError instanceof ApiError ? caughtError.message : "코드 시각화를 완료하지 못했습니다.");
     } finally {
@@ -56,9 +61,12 @@ export function SourceCodeVisualization({ studyGroupId, sourceCodeId, sourceCode
   return (
     <div className="flex min-h-0 flex-1 flex-col font-sans">
       <div className="flex h-12 shrink-0 items-center justify-between border-b border-code-border bg-code-panel/40 px-3">
-        <div className="flex items-center gap-2 text-[12px] font-semibold text-code-fg"><GitFork className="size-4 text-accent-soft" /> 코드 흐름</div>
+        <div className="flex flex-col gap-0.5 text-[12px] font-semibold text-code-fg">
+          <span>코드 흐름</span>
+          {usage && <UsageIndicator remaining={usage.remaining} limit={usage.limit} />}
+        </div>
         {editable && (
-          <button type="button" aria-label={analysis ? "다시 시각화" : "시각화 만들기"} title={analysis ? "다시 시각화" : "시각화 만들기"} onClick={() => void analyze()} disabled={isAnalyzing || !sourceCode.trim()} className="inline-flex size-8 items-center justify-center rounded-lg bg-accent text-white transition hover:bg-accent-soft disabled:cursor-not-allowed disabled:opacity-50">
+          <button type="button" aria-label={analysis ? "다시 시각화" : "시각화 만들기"} title={analysis ? "다시 시각화" : "시각화 만들기"} onClick={() => void analyze()} disabled={isAnalyzing || !sourceCode.trim() || usage?.remaining === 0} className="inline-flex size-8 items-center justify-center rounded-lg bg-accent text-white transition hover:bg-accent-soft disabled:cursor-not-allowed disabled:opacity-50">
             {isAnalyzing ? <LoaderCircle className="size-3.5 animate-spin" /> : <Play className="size-3.5 fill-current" />}
           </button>
         )}
@@ -75,11 +83,61 @@ export function SourceCodeVisualization({ studyGroupId, sourceCodeId, sourceCode
   );
 }
 
+function UsageIndicator({ remaining, limit }: SourceCodeAnalysisUsage) {
+  const percentage = limit > 0 ? Math.max(0, Math.min(100, (remaining / limit) * 100)) : 0;
+
+  return (
+    <span aria-label={`오늘 남은 코드 시각화 사용량 ${remaining}/${limit}`} title={`오늘 남은 사용량 ${remaining}/${limit}`} className="inline-flex items-center gap-1.5 !text-[14px] font-medium text-code-faint">
+      <span>사용량</span>
+      <span className="h-1.5 w-10 overflow-hidden rounded-full bg-code-raised">
+        <span className="block h-full rounded-full bg-accent transition-[width]" style={{ width: `${percentage}%` }} />
+      </span>
+      <span>{remaining}/{limit}</span>
+    </span>
+  );
+}
+
 function MermaidDiagram({ chart }: { chart: string }) {
   const id = useId().replaceAll(":", "");
   const hostRef = useRef<HTMLDivElement>(null);
+  const dragRef = useRef<{ pointerId: number; clientX: number; clientY: number; offsetX: number; offsetY: number } | null>(null);
   const [error, setError] = useState(false);
   const [scale, setScale] = useState(1);
+  const [offset, setOffset] = useState({ x: 0, y: 0 });
+  const [isPanning, setIsPanning] = useState(false);
+
+  const startPanning = (event: ReactPointerEvent<HTMLDivElement>) => {
+    if (event.button !== 0 || event.target instanceof Element && event.target.closest("button")) return;
+    dragRef.current = {
+      pointerId: event.pointerId,
+      clientX: event.clientX,
+      clientY: event.clientY,
+      offsetX: offset.x,
+      offsetY: offset.y,
+    };
+    event.currentTarget.setPointerCapture(event.pointerId);
+    setIsPanning(true);
+  };
+
+  const pan = (event: ReactPointerEvent<HTMLDivElement>) => {
+    const drag = dragRef.current;
+    if (!drag || drag.pointerId !== event.pointerId) return;
+    setOffset({
+      x: drag.offsetX + event.clientX - drag.clientX,
+      y: drag.offsetY + event.clientY - drag.clientY,
+    });
+  };
+
+  const stopPanning = (event: ReactPointerEvent<HTMLDivElement>) => {
+    if (dragRef.current?.pointerId !== event.pointerId) return;
+    dragRef.current = null;
+    setIsPanning(false);
+  };
+
+  const zoomWithWheel = (event: React.WheelEvent<HTMLDivElement>) => {
+    event.preventDefault();
+    setScale((value) => Math.max(0.1, Math.min(3, value + (event.deltaY < 0 ? 0.25 : -0.25))));
+  };
 
   useEffect(() => {
     let active = true;
@@ -108,6 +166,7 @@ function MermaidDiagram({ chart }: { chart: string }) {
         }
         setError(false);
         setScale(1);
+        setOffset({ x: 0, y: 0 });
       } catch {
         if (active) setError(true);
       }
@@ -116,21 +175,20 @@ function MermaidDiagram({ chart }: { chart: string }) {
   }, [chart, id]);
 
   return (
-    <div className="min-h-0 flex-1 p-3">
-    <div className="relative size-full min-h-0 overflow-hidden rounded-xl border border-code-border bg-[#151719]">
-      {!error && (
-        <div className="absolute right-2 top-2 z-10 flex items-center rounded-lg border border-code-border bg-code-panel/95 p-1 shadow-lg backdrop-blur">
-          <ZoomButton label="축소" disabled={scale <= 0.5} onClick={() => setScale((value) => Math.max(0.5, value - 0.25))}><ZoomOut className="size-3.5" /></ZoomButton>
-          <button type="button" aria-label="확대 비율 초기화" title="100%로 초기화" onClick={() => setScale(1)} className="mx-0.5 min-w-10 rounded px-1.5 py-1 text-[9px] font-semibold text-code-dim transition hover:bg-code-raised hover:text-code-fg">{Math.round(scale * 100)}%</button>
-          <ZoomButton label="확대" disabled={scale >= 2} onClick={() => setScale((value) => Math.min(2, value + 0.25))}><ZoomIn className="size-3.5" /></ZoomButton>
-          <ZoomButton label="초기화" disabled={scale === 1} onClick={() => setScale(1)}><RotateCcw className="size-3.5" /></ZoomButton>
-        </div>
-      )}
-      <div className="thin-scroll h-full min-h-0 overflow-auto p-4 pt-12">
+    <div className="min-h-0 flex-1">
+    <div className="relative size-full min-h-0 overflow-hidden rounded-xl">
+      <div
+        onPointerDown={startPanning}
+        onPointerMove={pan}
+        onPointerUp={stopPanning}
+        onPointerCancel={stopPanning}
+        onWheel={zoomWithWheel}
+        className={`h-full min-h-0 overflow-hidden p-4 pt-12 select-none touch-none ${isPanning ? "cursor-grabbing" : "cursor-grab"}`}
+      >
         {error ? (
           <p className="text-[11px] text-red-400">다이어그램을 렌더링하지 못했습니다.</p>
         ) : (
-          <div style={{ width: `${scale * 100}%`, height: `${scale * 100}%` }} className="mx-auto flex min-h-full min-w-full items-center justify-center transition-[width,height] duration-150">
+          <div style={{ width: `${scale * 100}%`, height: `${scale * 100}%`, transform: `translate(${offset.x}px, ${offset.y}px)` }} className={`mx-auto flex min-h-full min-w-full items-center justify-center transition-[width,height] ${isPanning ? "" : "transition-transform duration-150"}`}>
             <div ref={hostRef} className="mermaid-canvas size-full" />
           </div>
         )}
@@ -138,10 +196,6 @@ function MermaidDiagram({ chart }: { chart: string }) {
     </div>
     </div>
   );
-}
-
-function ZoomButton({ label, disabled, onClick, children }: { label: string; disabled: boolean; onClick: () => void; children: React.ReactNode }) {
-  return <button type="button" aria-label={label} title={label} disabled={disabled} onClick={onClick} className="flex size-7 items-center justify-center rounded text-code-dim transition hover:bg-code-raised hover:text-code-fg disabled:cursor-not-allowed disabled:opacity-30">{children}</button>;
 }
 
 function normalizeMermaid(value: string) {

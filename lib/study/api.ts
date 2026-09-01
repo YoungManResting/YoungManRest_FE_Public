@@ -6,6 +6,7 @@ import type {
   ScheduleAgentWeek,
   SourceCodeComment,
   SourceCodeAnalysis,
+  SourceCodeAnalysisUsage,
   SourceCodeMemo,
   StudyGroupCreateInput,
   StudyGroupCreateResponse,
@@ -187,6 +188,12 @@ export async function createSourceCodeAnalysis(
       headers: { ...(await csrfHeader()), "Content-Type": "application/json" },
       body: JSON.stringify({ sourceCode }),
     },
+  );
+}
+
+export async function getSourceCodeAnalysisUsage(studyGroupId: number) {
+  return request<SourceCodeAnalysisUsage>(
+    `/api/study-groups/${studyGroupId}/source-code-analysis-usage`,
   );
 }
 

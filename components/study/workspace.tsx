@@ -4,14 +4,11 @@ import {
   useCallback,
   useMemo,
   useState,
-  useSyncExternalStore,
 } from "react";
-import { createPortal } from "react-dom";
 import dynamic from "next/dynamic";
 import { useSearchParams } from "next/navigation";
 import { Group, Panel, Separator } from "react-resizable-panels";
 
-import { GithubIcon } from "@/components/ui/icons";
 import { ApiError } from "@/lib/api-client";
 import { codeExecutionPayloadError } from "@/lib/study/code-execution";
 import {
@@ -28,7 +25,6 @@ import {
   sourceTemplate,
   type CodeLanguage,
 } from "@/lib/study/workspace";
-import { GitSyncModal, type GitSyncMode } from "./git-sync-modal";
 import { Explorer } from "./sidebar";
 import { CollaborativeSchedule } from "./collaboration";
 import { SourceCodeCompletion } from "./source-code-completion";
@@ -65,16 +61,12 @@ type SourceReplacement = {
   value: string;
 };
 
-type SourcePanelTab = "memo" | "messages" | "visualization";
+type SourcePanelTab = "memo" | "messages" | "visualization" | "github";
 
 const SOURCE_PANEL_LAYOUT = {
   source: 70,
   memo: 30,
 };
-
-function subscribeToHeaderActions() {
-  return () => {};
-}
 
 export function Workspace({
   studyGroupId,
@@ -103,9 +95,7 @@ export function Workspace({
   const [sourceContents, setSourceContents] = useState<Record<string, string>>(
     {},
   );
-  const [gitContents, setGitContents] = useState<Record<string, string>>({});
   const [updatingLanguageId, setUpdatingLanguageId] = useState<number>();
-  const [syncMode, setSyncMode] = useState<GitSyncMode | null>(null);
   const [sourceReplacement, setSourceReplacement] =
     useState<SourceReplacement>();
   const [standardInput, setStandardInput] = useState("");
@@ -113,11 +103,6 @@ export function Workspace({
     useState<CodeExecutionResult | null>(null);
   const [executionError, setExecutionError] = useState<string | null>(null);
   const [isExecuting, setIsExecuting] = useState(false);
-  const headerActionsTarget = useSyncExternalStore(
-    subscribeToHeaderActions,
-    () => document.getElementById("study-source-actions"),
-    () => null,
-  );
   const studyWorkspace = useMemo(
     () => createStudyWorkspace(scheduleSource, sourceCodes),
     [scheduleSource, sourceCodes],
@@ -131,7 +116,7 @@ export function Workspace({
   const requestedFileId = searchParams.get("file");
   const requestedSourceTab = searchParams.get("tab");
   const activeSourceTab: SourcePanelTab =
-    requestedSourceTab === "messages" || requestedSourceTab === "visualization"
+    requestedSourceTab === "messages" || requestedSourceTab === "visualization" || requestedSourceTab === "github"
       ? requestedSourceTab
       : "memo";
   const activeId =
@@ -146,29 +131,6 @@ export function Workspace({
   const canEditActiveSource = Boolean(
     activeFile?.ownerUserId && activeFile.ownerUserId === currentUser?.userId,
   );
-  const sourceHeaderActions =
-    activeFile && isProblemSource(activeFile) && canEditActiveSource ? (
-      <div className="flex shrink-0 items-center gap-1.5 font-sans">
-        <button
-          type="button"
-          onClick={() => setSyncMode("push")}
-          disabled={!hasActiveSourceContent}
-          className="flex h-8 shrink-0 items-center gap-1.5 rounded-full bg-accent px-4 text-[12px] font-semibold text-white transition-colors hover:bg-accent-soft focus:outline-none disabled:cursor-not-allowed disabled:opacity-40"
-        >
-          <GithubIcon className="size-4" />
-          Git에 저장하기
-        </button>
-        <button
-          type="button"
-          onClick={() => setSyncMode("pull")}
-          disabled={!hasActiveSourceContent}
-          className="flex h-8 shrink-0 items-center gap-1.5 rounded-full bg-accent px-4 text-[12px] font-semibold text-white transition-colors hover:bg-accent-soft focus:outline-none disabled:cursor-not-allowed disabled:opacity-40"
-        >
-          <GithubIcon className="size-4" />
-          Git에서 불러오기
-        </button>
-      </div>
-    ) : null;
   const sourceBreadcrumbs =
     activeFile && isProblemSource(activeFile)
       ? [
@@ -176,24 +138,6 @@ export function Workspace({
           `Solution.${activeFile.language === "java" ? "java" : "py"}`,
         ]
       : [];
-  const modalLocalContents = useMemo(
-    () =>
-      Object.fromEntries(
-        studyWorkspace.files
-          .filter(isProblemSource)
-          .map((file) => [file.id, sourceContents[file.id] ?? file.content]),
-      ),
-    [sourceContents, studyWorkspace.files],
-  );
-  const modalGitContents = useMemo(
-    () =>
-      Object.fromEntries(
-        studyWorkspace.files
-          .filter(isProblemSource)
-          .map((file) => [file.id, gitContents[file.id] ?? file.content]),
-      ),
-    [gitContents, studyWorkspace.files],
-  );
 
   const openFile = useCallback(
     (id: string) => {
@@ -230,31 +174,10 @@ export function Workspace({
   }, [studyGroupId]);
 
   const updateSourceContent = useCallback((id: string, next: string) => {
-    setGitContents((current) =>
-      Object.hasOwn(current, id) ? current : { ...current, [id]: next },
-    );
     setSourceContents((current) =>
       current[id] === next ? current : { ...current, [id]: next },
     );
   }, []);
-
-  const confirmSync = useCallback(() => {
-    if (!activeFile || !isProblemSource(activeFile)) return;
-
-    if (syncMode === "push") {
-      setGitContents((current) => ({
-        ...current,
-        [activeFile.id]: sourceContents[activeFile.id] ?? activeFile.content,
-      }));
-    } else if (syncMode === "pull" && canEditActiveSource) {
-      setSourceReplacement({
-        fileId: activeFile.id,
-        value: gitContents[activeFile.id] ?? activeFile.content,
-      });
-    }
-
-    setSyncMode(null);
-  }, [activeFile, canEditActiveSource, gitContents, sourceContents, syncMode]);
 
   const documentByKey = useMemo(
     () =>
@@ -349,9 +272,6 @@ export function Workspace({
 
   return (
     <>
-      {headerActionsTarget && sourceHeaderActions
-        ? createPortal(sourceHeaderActions, headerActionsTarget)
-        : null}
       <StudyShell
         frameContent={false}
         sidebar={
@@ -600,16 +520,6 @@ export function Workspace({
         </div>
       </StudyShell>
 
-      <GitSyncModal
-        open={syncMode !== null}
-        mode={syncMode ?? "push"}
-        fileId={activeId}
-        fileName={activeFile?.name}
-        local={modalLocalContents}
-        remote={modalGitContents}
-        onConfirm={confirmSync}
-        onClose={() => setSyncMode(null)}
-      />
     </>
   );
 }
