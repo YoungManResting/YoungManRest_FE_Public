@@ -14,6 +14,7 @@ export type CommunityPost = {
   boardName: string;
   title: string;
   seoSlug: string | null;
+  primaryKeywords: string[];
   sourceUrl: string | null;
   authorNickname: string;
   anonymous: boolean;
@@ -25,7 +26,6 @@ export type CommunityPost = {
 
 export type CommunityPostDetail = CommunityPost & {
   content: JSONContent;
-  primaryKeywords: string[] | null;
   metaDescription: string | null;
   faqs: CommunityPostFaq[] | null;
   aiSummary: string | null;
