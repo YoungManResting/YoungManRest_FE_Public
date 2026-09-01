@@ -5,8 +5,6 @@ import type {
   CollaborationTicket,
   ScheduleAgentWeek,
   SourceCodeComment,
-  SourceCodeAnalysis,
-  SourceCodeAnalysisUsage,
   SourceCodeMemo,
   StudyGroupCreateInput,
   StudyGroupCreateResponse,
@@ -164,36 +162,6 @@ export async function updateSourceCodeMemo(
       headers: { ...(await csrfHeader()), "Content-Type": "application/json" },
       body: JSON.stringify(memo),
     },
-  );
-}
-
-export async function getSourceCodeAnalyses(
-  studyGroupId: number,
-  sourceCodeId: number,
-) {
-  return request<{ analyses: SourceCodeAnalysis[] }>(
-    `/api/study-groups/${studyGroupId}/source-codes/${sourceCodeId}/analyses`,
-  );
-}
-
-export async function createSourceCodeAnalysis(
-  studyGroupId: number,
-  sourceCodeId: number,
-  sourceCode: string,
-) {
-  return request<SourceCodeAnalysis>(
-    `/api/study-groups/${studyGroupId}/source-codes/${sourceCodeId}/analyses`,
-    {
-      method: "POST",
-      headers: { ...(await csrfHeader()), "Content-Type": "application/json" },
-      body: JSON.stringify({ sourceCode }),
-    },
-  );
-}
-
-export async function getSourceCodeAnalysisUsage(studyGroupId: number) {
-  return request<SourceCodeAnalysisUsage>(
-    `/api/study-groups/${studyGroupId}/source-code-analysis-usage`,
   );
 }
 

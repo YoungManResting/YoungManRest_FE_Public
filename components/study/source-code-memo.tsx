@@ -6,7 +6,11 @@ import { GithubIcon } from "@/components/ui/icons";
 import type { CodeLanguage } from "@/lib/study/workspace";
 
 import { getSourceCodeMemo, updateSourceCodeMemo } from "@/lib/study/api";
-import type { SourceCodeMemo as SourceCodeMemoValue } from "@/lib/study/types";
+import type {
+  SourceCodeAnalysis,
+  SourceCodeAnalysisUsage,
+  SourceCodeMemo as SourceCodeMemoValue,
+} from "@/lib/study/types";
 
 import type { CollaborationUser } from "./collaboration";
 import { SourceCodeComments } from "./source-code-comments";
@@ -32,6 +36,7 @@ export function SourceCodeMemo({
   language,
   fileName,
   studyGroupName,
+  initialVisualization,
 }: {
   studyGroupId: number;
   sourceCodeId: number;
@@ -43,6 +48,11 @@ export function SourceCodeMemo({
   language: CodeLanguage;
   fileName: string;
   studyGroupName: string;
+  initialVisualization?: {
+    analysis: SourceCodeAnalysis | undefined;
+    sourceCodeId: number;
+    usage: SourceCodeAnalysisUsage;
+  };
 }) {
   return (
     <div className="flex min-h-0 flex-1 flex-col">
@@ -86,6 +96,7 @@ export function SourceCodeMemo({
           language={language}
           fileName={fileName}
           editable={editable}
+          initialVisualization={initialVisualization}
         />
       ) : activeTab === "messages" ? (
         <SourceCodeComments

@@ -3,60 +3,50 @@
 import { type PointerEvent as ReactPointerEvent, useEffect, useId, useRef, useState } from "react";
 import { GitFork, LoaderCircle, Play } from "lucide-react";
 
-import { ApiError } from "@/lib/api-client";
-import { createSourceCodeAnalysis, getSourceCodeAnalyses, getSourceCodeAnalysisUsage } from "@/lib/study/api";
+import { createSourceCodeAnalysisAction } from "@/lib/study/source-code-analysis-actions";
 import type { SourceCodeAnalysis, SourceCodeAnalysisUsage } from "@/lib/study/types";
 import type { CodeLanguage } from "@/lib/study/workspace";
 
-export function SourceCodeVisualization({ studyGroupId, sourceCodeId, sourceCode, editable }: {
+export function SourceCodeVisualization({ studyGroupId, sourceCodeId, sourceCode, editable, initialVisualization }: {
   studyGroupId: number;
   sourceCodeId: number;
   sourceCode: string;
   language: CodeLanguage;
   fileName: string;
   editable: boolean;
+  initialVisualization?: {
+    analysis: SourceCodeAnalysis | undefined;
+    sourceCodeId: number;
+    usage: SourceCodeAnalysisUsage;
+  };
 }) {
-  const [analysis, setAnalysis] = useState<SourceCodeAnalysis>();
-  const [usage, setUsage] = useState<SourceCodeAnalysisUsage>();
-  const [isLoading, setIsLoading] = useState(true);
+  const [analysis, setAnalysis] = useState(initialVisualization?.analysis);
+  const [usage, setUsage] = useState(initialVisualization?.usage);
   const [isAnalyzing, setIsAnalyzing] = useState(false);
   const [error, setError] = useState<string>();
-
-  useEffect(() => {
-    let active = true;
-    void Promise.all([getSourceCodeAnalyses(studyGroupId, sourceCodeId), getSourceCodeAnalysisUsage(studyGroupId)])
-      .then(([{ analyses }, analysisUsage]) => {
-        if (active) {
-          setAnalysis(analyses[0]);
-          setUsage(analysisUsage);
-        }
-      })
-      .catch(() => {
-        if (active) setError("저장된 시각화를 불러오지 못했습니다.");
-      })
-      .finally(() => {
-        if (active) setIsLoading(false);
-      });
-    return () => { active = false; };
-  }, [sourceCodeId, studyGroupId]);
 
   const analyze = async () => {
     if (!editable || !sourceCode.trim()) return;
     setIsAnalyzing(true);
     setError(undefined);
     try {
-      setAnalysis(await createSourceCodeAnalysis(studyGroupId, sourceCodeId, sourceCode));
-      setUsage(await getSourceCodeAnalysisUsage(studyGroupId));
-    } catch (caughtError) {
-      setError(caughtError instanceof ApiError ? caughtError.message : "코드 시각화를 완료하지 못했습니다.");
+      const result = await createSourceCodeAnalysisAction(
+        studyGroupId,
+        sourceCodeId,
+        sourceCode,
+      );
+      if (!result.ok) {
+        setError(result.message);
+        return;
+      }
+      setAnalysis(result.analysis);
+      setUsage(result.usage);
+    } catch {
+      setError("코드 시각화를 완료하지 못했습니다.");
     } finally {
       setIsAnalyzing(false);
     }
   };
-
-  if (isLoading) {
-    return <div className="flex min-h-0 flex-1 items-center justify-center gap-2 text-[12px] text-code-faint"><LoaderCircle className="size-4 animate-spin" /> 시각화를 불러오는 중...</div>;
-  }
 
   return (
     <div className="flex min-h-0 flex-1 flex-col font-sans">
@@ -140,21 +130,32 @@ function MermaidDiagram({ chart }: { chart: string }) {
   };
 
   useEffect(() => {
+    const host = hostRef.current;
+    if (!host) return;
+
     let active = true;
-    void import("mermaid").then(async ({ default: mermaid }) => {
-      mermaid.initialize({
-        startOnLoad: false,
-        securityLevel: "strict",
-        theme: "base",
-        themeVariables: { darkMode: true, background: "#121314", primaryColor: "#202a30", primaryTextColor: "#d6d6d6", primaryBorderColor: "#3994bc", lineColor: "#65747c", secondaryColor: "#202122", tertiaryColor: "#191a1b", fontFamily: "Pretendard, sans-serif" },
-        flowchart: { curve: "basis", htmlLabels: true },
-      });
+
+    const renderDiagram = async () => {
       try {
-        const { svg, bindFunctions } = await mermaid.render(`mermaid-${id}`, normalizeMermaid(chart));
-        if (!active || !hostRef.current) return;
-        hostRef.current.innerHTML = svg;
-        bindFunctions?.(hostRef.current);
-        const svgElement = hostRef.current.querySelector("svg");
+        const { default: mermaid } = await import("mermaid");
+        mermaid.initialize({
+          startOnLoad: false,
+          securityLevel: "strict",
+          theme: "base",
+          themeVariables: { darkMode: true, background: "#121314", primaryColor: "#202a30", primaryTextColor: "#d6d6d6", primaryBorderColor: "#3994bc", lineColor: "#65747c", secondaryColor: "#202122", tertiaryColor: "#191a1b", fontFamily: "Pretendard, sans-serif" },
+          flowchart: { curve: "basis", htmlLabels: true },
+        });
+        const { svg, bindFunctions } = await mermaid.render(
+          `mermaid-${id}`,
+          normalizeMermaid(chart),
+          host,
+        );
+
+        if (!active) return;
+
+        host.innerHTML = svg;
+        bindFunctions?.(host);
+        const svgElement = host.querySelector("svg");
         if (svgElement) {
           svgElement.removeAttribute("width");
           svgElement.removeAttribute("height");
@@ -170,8 +171,13 @@ function MermaidDiagram({ chart }: { chart: string }) {
       } catch {
         if (active) setError(true);
       }
-    });
-    return () => { active = false; };
+    };
+
+    void renderDiagram();
+
+    return () => {
+      active = false;
+    };
   }, [chart, id]);
 
   return (

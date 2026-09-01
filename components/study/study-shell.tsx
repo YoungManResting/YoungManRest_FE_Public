@@ -28,14 +28,13 @@ export function StudyShell({
       >
         <Panel
           defaultSize={240}
-          minSize={180}
           maxSize={420}
           className="hidden overflow-hidden rounded-md border border-code-border bg-code-panel md:block"
         >
           {sidebar}
         </Panel>
         <Separator className="relative hidden w-2 shrink-0 cursor-col-resize md:block before:absolute before:inset-y-0 before:left-1/2 before:w-px before:-translate-x-1/2 before:bg-transparent hover:before:bg-accent-soft focus-visible:before:bg-accent-soft active:before:bg-accent-soft" />
-        <Panel minSize={320} className="min-w-0 overflow-hidden">
+        <Panel className="min-w-0 overflow-hidden">
           <main
             className={`flex size-full min-w-0 flex-col overflow-hidden ${
               frameContent

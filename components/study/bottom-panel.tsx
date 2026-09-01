@@ -62,7 +62,7 @@ export function BottomPanel({
         defaultLayout={TERMINAL_PANEL_LAYOUT}
         orientation="horizontal"
       >
-        <Panel id="input" minSize={160} className="min-w-0">
+        <Panel id="input" className="min-w-0">
           <PanelSection
             heading={
               <>
@@ -87,7 +87,7 @@ export function BottomPanel({
 
         <Separator className="relative w-2 shrink-0 cursor-col-resize before:absolute before:inset-y-0 before:left-1/2 before:w-px before:-translate-x-1/2 before:bg-transparent hover:before:bg-accent-soft focus-visible:before:bg-accent-soft active:before:bg-accent-soft" />
 
-        <Panel id="output" minSize={160} className="min-w-0">
+        <Panel id="output" className="min-w-0">
           <PanelSection
             live
             heading={

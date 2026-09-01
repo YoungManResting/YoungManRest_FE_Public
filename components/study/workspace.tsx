@@ -6,7 +6,7 @@ import {
   useState,
 } from "react";
 import dynamic from "next/dynamic";
-import { useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { Group, Panel, Separator } from "react-resizable-panels";
 
 import { ApiError } from "@/lib/api-client";
@@ -33,6 +33,8 @@ import { StudyShell } from "./study-shell";
 import type { CurrentUser } from "@/lib/auth/api";
 import type {
   CodeExecutionResult,
+  SourceCodeAnalysis,
+  SourceCodeAnalysisUsage,
   StudyGroupDocument,
   StudyGroupMember,
   StudySourceCodeSummary,
@@ -77,6 +79,7 @@ export function Workspace({
   initialSourceCodes,
   currentUser,
   initialCurrentWeekStart,
+  initialVisualization,
 }: {
   studyGroupId: number;
   studyGroupName: string;
@@ -86,6 +89,11 @@ export function Workspace({
   initialSourceCodes: StudySourceCodeSummary[];
   currentUser: CurrentUser | null;
   initialCurrentWeekStart: string;
+  initialVisualization?: {
+    analysis: SourceCodeAnalysis | undefined;
+    sourceCodeId: number;
+    usage: SourceCodeAnalysisUsage;
+  };
 }) {
   const initialSchedule =
     documents.find((document) => document.key === "SCHEDULE")?.content ?? "";
@@ -113,6 +121,7 @@ export function Workspace({
     [studyWorkspace.files],
   );
   const searchParams = useSearchParams();
+  const router = useRouter();
   const requestedFileId = searchParams.get("file");
   const requestedSourceTab = searchParams.get("tab");
   const activeSourceTab: SourcePanelTab =
@@ -145,9 +154,9 @@ export function Workspace({
 
       const url = new URL(window.location.href);
       url.searchParams.set("file", id);
-      window.history.pushState(null, "", url);
+      router.push(`${url.pathname}${url.search}`);
     },
-    [activeId],
+    [activeId, router],
   );
 
   const openFiles = useCallback(
@@ -164,8 +173,8 @@ export function Workspace({
     } else {
       url.searchParams.delete("tab");
     }
-    window.history.pushState(null, "", url);
-  }, []);
+    router.push(`${url.pathname}${url.search}`);
+  }, [router]);
 
   const refreshSourceCodes = useCallback(() => {
     void getStudySourceCodes(studyGroupId)
@@ -351,7 +360,7 @@ export function Workspace({
                   className="min-h-0 flex-1"
                   orientation="vertical"
                 >
-                  <Panel id="editor" minSize={240} className="min-h-0">
+                  <Panel id="editor" className="min-h-0">
                     <Group
                       id="study-source-layout"
                       className="min-h-0 flex-1"
@@ -360,15 +369,14 @@ export function Workspace({
                     >
                       <Panel
                         id="source"
-                        minSize={240}
                         className="relative flex min-w-0 flex-col md:overflow-hidden md:rounded-md md:border md:border-code-border md:bg-code-bg"
                       >
-                        <header className="flex min-h-9 shrink-0 items-center gap-2 border-b border-code-border bg-code-panel px-4 font-mono text-[14px] text-code-faint">
+                        <header className="flex min-h-9 shrink-0 items-center gap-2 border-b border-code-border bg-code-panel px-4 text-[14px] text-code-faint">
                           <div className="flex min-w-0 flex-1 items-center gap-1.5 overflow-hidden">
                             {sourceBreadcrumbs.map((crumb, i) => (
                               <span
                                 key={`${crumb}-${i}`}
-                                className="flex items-center gap-1.5"
+                                className="flex min-w-0 items-center gap-1.5"
                               >
                                 {i > 0 && (
                                   <span className="text-code-line">›</span>
@@ -376,8 +384,8 @@ export function Workspace({
                                 <span
                                   className={
                                     i === sourceBreadcrumbs.length - 1
-                                      ? "text-code-dim"
-                                      : ""
+                                      ? "truncate font-medium text-code-dim"
+                                      : "truncate font-medium"
                                   }
                                 >
                                   {crumb}
@@ -461,7 +469,6 @@ export function Workspace({
                       <Separator className="relative w-2 shrink-0 cursor-col-resize before:absolute before:inset-y-0 before:left-1/2 before:w-px before:-translate-x-1/2 before:bg-transparent hover:before:bg-accent-soft focus-visible:before:bg-accent-soft active:before:bg-accent-soft" />
                       <Panel
                         id="memo"
-                        minSize={240}
                         className="flex min-w-0 md:overflow-hidden md:rounded-md md:border md:border-code-border md:bg-code-bg"
                       >
                         <section
@@ -482,6 +489,12 @@ export function Workspace({
                             language={activeFile.language}
                             fileName={activeFile.name}
                             studyGroupName={studyGroupName}
+                            initialVisualization={
+                              initialVisualization?.sourceCodeId ===
+                              activeFile.sourceCodeId
+                                ? initialVisualization
+                                : undefined
+                            }
                           />
                         </section>
                       </Panel>
@@ -491,7 +504,6 @@ export function Workspace({
                   <Panel
                     id="terminal"
                     defaultSize={220}
-                    minSize={160}
                     className="min-h-0"
                   >
                     <BottomPanel

@@ -1,6 +1,8 @@
 import { cookies } from "next/headers";
 
 import type {
+  SourceCodeAnalysis,
+  SourceCodeAnalysisUsage,
   StudyGroupDocument,
   StudyGroupInvitation,
   StudyGroupListItem,
@@ -30,6 +32,10 @@ type StudySourceCodeListResponse = {
   sourceCodes: StudySourceCodeSummary[];
 };
 
+type SourceCodeAnalysisListResponse = {
+  analyses: SourceCodeAnalysis[];
+};
+
 export class StudyGroupApiError extends Error {
   constructor(public readonly status: number) {
     super(
@@ -49,6 +55,34 @@ async function get<T>(path: string): Promise<T> {
   const cookie = (await cookies()).toString();
   const response = await fetch(`${API_BASE_URL}${path}`, {
     headers: cookie ? { cookie } : undefined,
+    cache: "no-store",
+  });
+
+  if (!response.ok) throw new StudyGroupApiError(response.status);
+  return response.json() as Promise<T>;
+}
+
+async function post<T>(path: string, body: unknown): Promise<T> {
+  const cookie = (await cookies()).toString();
+  const csrfResponse = await fetch(`${API_BASE_URL}/api/auth/csrf`, {
+    headers: cookie ? { cookie } : undefined,
+    cache: "no-store",
+  });
+
+  if (!csrfResponse.ok) throw new StudyGroupApiError(csrfResponse.status);
+
+  const { headerName, token } = (await csrfResponse.json()) as {
+    headerName: string;
+    token: string;
+  };
+  const response = await fetch(`${API_BASE_URL}${path}`, {
+    method: "POST",
+    headers: {
+      ...(cookie ? { cookie } : undefined),
+      [headerName]: token,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify(body),
     cache: "no-store",
   });
 
@@ -94,6 +128,35 @@ export async function getStudySourceCodes(
     `/api/study-groups/${studyGroupId}/source-codes`,
   );
   return sourceCodes;
+}
+
+export async function getSourceCodeAnalyses(
+  studyGroupId: number,
+  sourceCodeId: number,
+): Promise<SourceCodeAnalysis[]> {
+  const { analyses } = await get<SourceCodeAnalysisListResponse>(
+    `/api/study-groups/${studyGroupId}/source-codes/${sourceCodeId}/analyses`,
+  );
+  return analyses;
+}
+
+export function getSourceCodeAnalysisUsage(
+  studyGroupId: number,
+): Promise<SourceCodeAnalysisUsage> {
+  return get<SourceCodeAnalysisUsage>(
+    `/api/study-groups/${studyGroupId}/source-code-analysis-usage`,
+  );
+}
+
+export function createSourceCodeAnalysis(
+  studyGroupId: number,
+  sourceCodeId: number,
+  sourceCode: string,
+): Promise<SourceCodeAnalysis> {
+  return post<SourceCodeAnalysis>(
+    `/api/study-groups/${studyGroupId}/source-codes/${sourceCodeId}/analyses`,
+    { sourceCode },
+  );
 }
 
 export async function getReceivedStudyGroupInvitations(): Promise<
