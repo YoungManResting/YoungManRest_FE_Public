@@ -105,14 +105,16 @@ export function ServiceShowcase() {
                   </p>
                 </div>
               </div>
-              <div className="relative min-h-[250px] md:min-h-full">
-                <Image
-                  src={service.image}
-                  alt={service.imageAlt}
-                  fill
-                  sizes="(max-width: 767px) 100vw, 52vw"
-                  className="object-cover object-top"
-                />
+              <div className="flex items-center justify-end px-6 pb-10 md:py-10 md:pl-0 md:pr-6 min-[1296px]:pr-[calc((100vw-1248px)/2)]">
+                <div className="relative aspect-[16/10] w-full max-w-[520px] overflow-hidden rounded-2xl ring-1 ring-black/5 shadow-[0_10px_30px_rgba(0,0,0,0.08)]">
+                  <Image
+                    src={service.image}
+                    alt={service.imageAlt}
+                    fill
+                    sizes="(max-width: 767px) calc(100vw - 48px), 520px"
+                    className="object-cover object-top"
+                  />
+                </div>
               </div>
             </Link>
           ))}
