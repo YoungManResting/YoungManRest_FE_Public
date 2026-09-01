@@ -65,36 +65,47 @@ export function CommunityPostSections({
   popularPosts,
   communityPath = "/community",
   showWriteAction = false,
+  searchQuery = "",
+  isSearching = false,
 }: {
   categoryLabel: string;
   posts: CommunityPost[];
   popularPosts?: CommunityPost[];
   communityPath?: string;
   showWriteAction?: boolean;
+  searchQuery?: string;
+  isSearching?: boolean;
 }) {
   return (
     <div className="w-full pb-28">
-      <h1 className="sr-only">{categoryLabel} 게시글</h1>
+      <h1 className="sr-only">{isSearching ? "검색결과" : `${categoryLabel} 게시글`}</h1>
       <div className="mb-10 flex gap-3">
-        <div className="relative min-w-0 flex-1" role="search">
+        <form action="" className="relative min-w-0 flex-1" method="get" role="search">
           <label className="sr-only" htmlFor="community-post-search">
             게시글 검색
           </label>
           <input
             id="community-post-search"
-            type="search"
+            name="q"
+            type="text"
+            defaultValue={searchQuery}
+            enterKeyHint="search"
+            maxLength={100}
             placeholder="게시글을 검색해 보세요."
-            className="h-8 w-full rounded-full border border-[#e5e8eb] bg-white px-3 pr-10 text-sm text-[#333d4b] outline-none placeholder:text-[#8b95a1] focus:border-[#3182f6]"
+            className="h-9 w-full rounded-full border border-[#e5e8eb] bg-white px-3 pr-10 text-sm text-[#333d4b] outline-none placeholder:text-[#8b95a1] focus:border-[#3182f6]"
           />
-          <Search
-            aria-hidden="true"
-            className="pointer-events-none absolute right-3 top-1/2 size-4 -translate-y-1/2 text-[#6b7684]"
-          />
-        </div>
+          <button
+            type="submit"
+            aria-label="게시글 검색"
+            className="absolute right-3 top-1/2 inline-flex size-5 -translate-y-1/2 cursor-pointer items-center justify-center text-[#6b7684]"
+          >
+            <Search aria-hidden="true" className="size-5" />
+          </button>
+        </form>
         {showWriteAction && (
           <Link
             href="/community/write"
-            className="inline-flex h-8 shrink-0 items-center justify-center rounded-full bg-[#3182f6] px-3 text-sm font-semibold leading-4 text-white transition-colors hover:bg-[#2272e5]"
+            className="inline-flex h-9 shrink-0 items-center justify-center rounded-full bg-[#3182f6] px-3 text-sm font-semibold leading-4 text-white transition-colors hover:bg-[#2272e5]"
           >
             글쓰기
           </Link>
@@ -121,14 +132,16 @@ export function CommunityPostSections({
         className={popularPosts ? "pt-24" : ""}
       >
         <h2 id="category-posts-heading" className="text-[32px] font-bold tracking-[-0.03em] text-[#191f28]">
-          {categoryLabel} 게시글
+          {isSearching ? "검색결과" : `${categoryLabel} 게시글`}
         </h2>
         <ul className="mt-5 list-none p-0">
           {posts.map((post) => (
             <PostItem key={post.id} post={post} communityPath={communityPath} />
           ))}
           {posts.length === 0 && (
-            <li className="py-7 text-sm font-medium text-[#8b95a1]">등록된 게시글이 없습니다.</li>
+            <li className="py-7 text-sm font-medium text-[#8b95a1]">
+              {isSearching ? "검색 결과가 없습니다." : "등록된 게시글이 없습니다."}
+            </li>
           )}
         </ul>
       </section>

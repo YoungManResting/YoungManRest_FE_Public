@@ -80,8 +80,11 @@ export async function getCommunityBoard(boardSlug: string): Promise<CommunityBoa
 }
 
 /** 커뮤니티 목록과 게시판별 최신 게시글을 읽는다. */
-export async function getCommunityPosts(boardSlug?: string): Promise<CommunityPost[]> {
-  const query = boardSlug ? `?boardSlug=${encodeURIComponent(boardSlug)}` : "";
+export async function getCommunityPosts(boardSlug?: string, searchQuery?: string): Promise<CommunityPost[]> {
+  const parameters = new URLSearchParams();
+  if (boardSlug) parameters.set("boardSlug", boardSlug);
+  if (searchQuery?.trim()) parameters.set("q", searchQuery.trim());
+  const query = parameters.size > 0 ? `?${parameters}` : "";
 
   return (await getCommunityData<CommunityPostListResponse>(`/api/community/posts${query}`))?.posts ?? [];
 }

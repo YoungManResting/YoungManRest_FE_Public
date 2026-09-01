@@ -8,14 +8,17 @@ import { notFound } from "next/navigation";
 
 export default async function WebviewCommunityCategoryPage({
   params,
+  searchParams,
 }: {
   params: Promise<{ category: string }>;
+  searchParams: Promise<{ q?: string }>;
 }) {
   const { category } = await params;
   const categoryPath = decodeURIComponent(category);
+  const searchQuery = (await searchParams).q?.trim() ?? "";
   const [boards, posts] = await Promise.all([
     getCommunityBoards(),
-    getCommunityPosts(categoryPath),
+    getCommunityPosts(categoryPath, searchQuery),
   ]);
   const board = boards.find((candidate) => candidate.slug === categoryPath);
   if (!board) notFound();
@@ -26,6 +29,8 @@ export default async function WebviewCommunityCategoryPage({
         categoryLabel={board.name}
         posts={posts}
         communityPath="/webview/community"
+        searchQuery={searchQuery}
+        isSearching={Boolean(searchQuery)}
       />
     </CommunityShell>
   );
