@@ -282,6 +282,7 @@ export function Workspace({
             studyGroupId={studyGroupId}
             studyGroupName={studyGroupName}
             isOwner={isOwner}
+            currentUserNickname={currentUser?.nickname ?? null}
             studyGroupMembers={studyGroupMembers}
             tree={studyWorkspace.tree}
             files={fileMap}
@@ -480,6 +481,7 @@ export function Workspace({
                             }
                             language={activeFile.language}
                             fileName={activeFile.name}
+                            studyGroupName={studyGroupName}
                           />
                         </section>
                       </Panel>
