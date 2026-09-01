@@ -1,12 +1,15 @@
 import { ChevronDown, ChevronRight, Link as LinkIcon } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
+import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import { AiSummary } from "@/components/community/ai-summary";
 import { CommunityComments } from "@/components/community/community-comments";
 import { CommunityPostContent } from "@/components/community/community-post-content";
 import { CommunityPostViewTracker } from "@/components/community/community-post-view-tracker";
+import { formatCommunityPostDate } from "@/lib/community/date";
 import { communityPostHref, parseCommunityPostSlug } from "@/lib/community/post-url";
+import { communityPostDescription } from "@/lib/community/seo";
 import {
   getCommunityComments,
   getCommunityPost,
@@ -15,72 +18,39 @@ import {
 import { getSessionUser } from "@/lib/session";
 import { SITE_ORIGIN } from "@/lib/site";
 
-const CATEGORY_LABELS: Record<string, string> = {
-  it: "IT이슈",
-  team: "팀 찾기",
-};
-
-const POST_TITLES: Record<string, string> = {
-  "오래-성장하는-개발자의-습관":
-    "개발자가 번아웃 없이 오래 성장하기 위해 지키는 습관",
-  "첫-이직에서-배운-것": "첫 개발자 이직에서 포트폴리오보다 중요했던 것",
-  "사이드-프로젝트를-완성하는-규칙":
-    "사이드 프로젝트를 출시까지 이끈 작은 규칙들",
-  "꾸준히-공부하는-방법": "요즘 개발 공부를 꾸준히 이어가는 나만의 방법",
-  "주니어-개발자-면접-질문":
-    "주니어 개발자 면접에서 자주 받았던 질문을 정리했습니다",
-  "팀원을-찾기-전에-정할-것": "함께 만들 사람을 찾을 때 먼저 정해야 하는 것들",
-  "석-달간-운영한-후기": "알고리즘 스터디를 석 달 동안 운영하며 배운 점",
-  "이번-주-개발-아티클": "이번 주에 읽어볼 만한 개발 아티클 다섯 편",
-};
-
-function titleFromSlug(slug: string) {
-  return POST_TITLES[slug] ?? slug.replaceAll("-", " ");
-}
-
-function formatPostDate(createdAt: string) {
-  return new Intl.DateTimeFormat("ko-KR", {
-    year: "numeric",
-    month: "long",
-    day: "numeric",
-    timeZone: "Asia/Seoul",
-  }).format(new Date(createdAt));
-}
-
 export async function generateMetadata({
   params,
 }: {
   params: Promise<{ category: string; slug: string }>;
 }): Promise<Metadata> {
-  const { slug } = await params;
-  const { postId, title: postSlug } = parseCommunityPostSlug(slug);
+  const { category, slug } = await params;
+  const categoryPath = decodeURIComponent(category);
+  const { postId } = parseCommunityPostSlug(slug);
   const post = postId ? await getCommunityPost(postId) : null;
-  const title = post?.title ?? titleFromSlug(postSlug);
-  const description = post?.metaDescription ?? undefined;
-  const canonical = post ? communityPostHref(post, "/community") : undefined;
+  if (!post || post.boardSlug !== categoryPath) notFound();
+
+  const title = post.title;
+  const description = communityPostDescription(post);
+  const canonical = communityPostHref(post, "/community");
 
   return {
     title: `${title} - 쉬었음.com`,
     description,
-    keywords: post?.primaryKeywords ?? undefined,
-    alternates: canonical ? { canonical } : undefined,
-    openGraph: description
-      ? {
-          type: "article",
-          title,
-          description,
-          url: canonical,
-          images: post?.thumbnailUrl ? [post.thumbnailUrl] : undefined,
-        }
-      : undefined,
-    twitter: description
-      ? {
-          card: "summary_large_image",
-          title,
-          description,
-          images: post?.thumbnailUrl ? [post.thumbnailUrl] : undefined,
-        }
-      : undefined,
+    keywords: post.primaryKeywords ?? undefined,
+    alternates: { canonical },
+    openGraph: {
+      type: "article",
+      title,
+      description,
+      url: canonical,
+      images: post.thumbnailUrl ? [post.thumbnailUrl] : undefined,
+    },
+    twitter: {
+      card: "summary_large_image",
+      title,
+      description,
+      images: post.thumbnailUrl ? [post.thumbnailUrl] : undefined,
+    },
   };
 }
 
@@ -91,9 +61,7 @@ export default async function CommunityDetailPage({
 }) {
   const { category, slug } = await params;
   const categoryPath = decodeURIComponent(category);
-  const { postId, title: postSlug } = parseCommunityPostSlug(slug);
-  const categoryLabel =
-    CATEGORY_LABELS[categoryPath] ?? categoryPath.replaceAll("-", " ");
+  const { postId } = parseCommunityPostSlug(slug);
   const [post, relatedPosts, comments, currentUser] = await Promise.all([
     postId ? getCommunityPost(postId) : null,
     getCommunityPosts(categoryPath).then((posts) =>
@@ -102,14 +70,16 @@ export default async function CommunityDetailPage({
     postId ? getCommunityComments(postId) : [],
     getSessionUser(),
   ]);
-  const title = post?.title ?? titleFromSlug(postSlug);
-  const authorName = post?.anonymous ? "익명" : (post?.authorNickname ?? "알 수 없음");
-  const uploadedAt = post?.createdAt ? formatPostDate(post.createdAt) : "날짜 정보 없음";
-  const keywords = post?.primaryKeywords ?? [];
-  const faqs = post?.faqs ?? [];
-  const canonicalUrl = post ? `${SITE_ORIGIN}${communityPostHref(post, "/community")}` : null;
-  const structuredData = post && canonicalUrl
-    ? {
+  if (!post || post.boardSlug !== categoryPath) notFound();
+
+  const title = post.title;
+  const categoryLabel = post.boardName;
+  const authorName = post.anonymous ? "익명" : post.authorNickname;
+  const uploadedAt = formatCommunityPostDate(post.createdAt);
+  const keywords = post.primaryKeywords ?? [];
+  const faqs = post.faqs ?? [];
+  const canonicalUrl = `${SITE_ORIGIN}${communityPostHref(post, "/community")}`;
+  const structuredData = {
         "@context": "https://schema.org",
         "@graph": [
           {
@@ -117,6 +87,7 @@ export default async function CommunityDetailPage({
             headline: post.title,
             datePublished: post.createdAt,
             author: { "@type": "Person", name: authorName },
+            commentCount: post.commentCount,
             keywords,
             url: canonicalUrl,
             ...(post.thumbnailUrl ? { image: post.thumbnailUrl } : {}),
@@ -132,18 +103,15 @@ export default async function CommunityDetailPage({
               }]
             : []),
         ],
-      }
-    : null;
+      };
 
   return (
     <article className="min-h-full overflow-x-hidden bg-white text-[#333d4b]">
-      {structuredData && (
-        <script
-          type="application/ld+json"
-          dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData).replace(/</g, "\\u003c") }}
-        />
-      )}
-      <CommunityPostViewTracker postId={postId} />
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData).replace(/</g, "\\u003c") }}
+      />
+      <CommunityPostViewTracker postId={post.id} />
       <nav aria-label="브레드크럼" className="mb-8">
         <ol className="flex flex-wrap items-center gap-1.5 text-sm font-semibold text-[#6b7684]">
           <li>
@@ -178,7 +146,7 @@ export default async function CommunityDetailPage({
       </nav>
 
       <header className="mb-11">
-        {post?.thumbnailUrl && (
+        {post.thumbnailUrl && (
           <div className="relative mb-8 aspect-7/4 overflow-hidden rounded-xl">
             <Image
               alt=""
@@ -200,7 +168,7 @@ export default async function CommunityDetailPage({
           <span className="rounded-lg bg-[#f2f4f6] px-2.5 py-1 text-[#6b7684]">
             {uploadedAt}
           </span>
-          {post?.sourceUrl && (
+          {post.sourceUrl && (
             <a
               className="inline-flex items-center gap-1 rounded-lg bg-[#f2f4f6] px-2.5 py-1 text-[#6b7684] transition-colors hover:bg-[#e5e8eb]"
               href={post.sourceUrl}
@@ -217,22 +185,20 @@ export default async function CommunityDetailPage({
             </span>
           ))}
         </div>
-        {post?.aiSummary && (
+        {post.aiSummary && (
           <div className="mt-5">
             <AiSummary>{post.aiSummary}</AiSummary>
           </div>
         )}
       </header>
 
-      {post?.content && <CommunityPostContent content={post.content} />}
+      <CommunityPostContent content={post.content} />
 
-      {postId && (
-        <CommunityComments
-          currentUserId={currentUser?.userId ?? null}
-          initialComments={comments}
-          postId={postId}
-        />
-      )}
+      <CommunityComments
+        currentUserId={currentUser?.userId ?? null}
+        initialComments={comments}
+        postId={post.id}
+      />
 
       {relatedPosts.length > 0 && (
         <section

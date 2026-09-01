@@ -159,6 +159,7 @@ export function Explorer({
   studyGroupId,
   studyGroupName,
   isOwner,
+  currentUserNickname,
   studyGroupMembers,
   tree,
   files,
@@ -169,6 +170,7 @@ export function Explorer({
   studyGroupId: number;
   studyGroupName: string;
   isOwner: boolean;
+  currentUserNickname: string | null;
   studyGroupMembers: StudyGroupMember[];
   tree: TreeNode[];
   files: Record<string, WorkspaceFile>;
@@ -305,7 +307,7 @@ export function Explorer({
           <div className="flex items-center gap-3">
             <div className="min-w-0">
               <p className="truncate text-[14px] font-medium text-code-fg">
-                정지혁
+                {currentUserNickname}
               </p>
             </div>
             <button

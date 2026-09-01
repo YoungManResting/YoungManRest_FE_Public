@@ -8,11 +8,7 @@ import {
   getCommunityPosts,
 } from "@/lib/community/server-api";
 import { getSessionUser } from "@/lib/session";
-
-const CATEGORY_LABELS: Record<string, string> = {
-  it: "IT이슈",
-  team: "팀 찾기",
-};
+import { notFound } from "next/navigation";
 
 export default async function WebviewCommunityPostRoute({
   params,
@@ -21,9 +17,7 @@ export default async function WebviewCommunityPostRoute({
 }) {
   const { category, slug } = await params;
   const categoryPath = decodeURIComponent(category);
-  const categoryLabel =
-    CATEGORY_LABELS[categoryPath] ?? categoryPath.replaceAll("-", " ");
-  const { postId, title: postSlug } = parseCommunityPostSlug(slug);
+  const { postId } = parseCommunityPostSlug(slug);
   const [post, relatedPosts, comments, currentUser] = await Promise.all([
     postId ? getCommunityPost(postId) : null,
     getCommunityPosts(categoryPath).then((posts) =>
@@ -32,19 +26,17 @@ export default async function WebviewCommunityPostRoute({
     postId ? getCommunityComments(postId) : [],
     getSessionUser(),
   ]);
-  const title = post?.title ?? postSlug.replaceAll("-", " ");
+  if (!post || post.boardSlug !== categoryPath) notFound();
 
   return (
     <CommunityPostNavigation>
-      <CommunityPostViewTracker postId={postId} />
+      <CommunityPostViewTracker postId={post.id} />
       <CommunityPost
-        categoryLabel={categoryLabel}
         categoryPath={categoryPath}
         comments={comments}
         currentUserId={currentUser?.userId ?? null}
         post={post}
         relatedPosts={relatedPosts}
-        title={title}
       />
     </CommunityPostNavigation>
   );

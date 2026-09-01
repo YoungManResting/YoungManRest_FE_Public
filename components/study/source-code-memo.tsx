@@ -2,16 +2,21 @@
 
 import { useEffect, useRef, useState } from "react";
 import { File, GitFork, MessageCircleMore } from "lucide-react";
+import { GithubIcon } from "@/components/ui/icons";
 import type { CodeLanguage } from "@/lib/study/workspace";
 
 import { getSourceCodeMemo, updateSourceCodeMemo } from "@/lib/study/api";
-import type { SourceCodeMemo as SourceCodeMemoValue } from "@/lib/study/types";
+import type {
+  SourceCodeAnalysis,
+  SourceCodeAnalysisUsage,
+  SourceCodeMemo as SourceCodeMemoValue,
+} from "@/lib/study/types";
 
 import type { CollaborationUser } from "./collaboration";
 import { SourceCodeComments } from "./source-code-comments";
 import { SourceCodeVisualization } from "./source-code-visualization";
 
-type SourcePanelTab = "memo" | "messages" | "visualization";
+type SourcePanelTab = "memo" | "messages" | "visualization" | "github";
 
 const EMPTY_MEMO: SourceCodeMemoValue = {
   timeComplexity: "",
@@ -30,6 +35,8 @@ export function SourceCodeMemo({
   sourceCode,
   language,
   fileName,
+  studyGroupName,
+  initialVisualization,
 }: {
   studyGroupId: number;
   sourceCodeId: number;
@@ -40,6 +47,12 @@ export function SourceCodeMemo({
   sourceCode: string;
   language: CodeLanguage;
   fileName: string;
+  studyGroupName: string;
+  initialVisualization?: {
+    analysis: SourceCodeAnalysis | undefined;
+    sourceCodeId: number;
+    usage: SourceCodeAnalysisUsage;
+  };
 }) {
   return (
     <div className="flex min-h-0 flex-1 flex-col">
@@ -65,15 +78,24 @@ export function SourceCodeMemo({
         >
           <GitFork aria-hidden="true" className="size-4" />
         </TabButton>
+        <TabButton
+          label="GitHub"
+          active={activeTab === "github"}
+          onClick={() => onActiveTabChange("github")}
+        >
+          <GithubIcon className="size-4" />
+        </TabButton>
       </header>
-      {activeTab === "visualization" ? (
+      {activeTab === "github" ? (
+        <GitHubPanel studyGroupName={studyGroupName} />
+      ) : activeTab === "visualization" ? (
         <SourceCodeVisualization
           studyGroupId={studyGroupId}
           sourceCodeId={sourceCodeId}
           sourceCode={sourceCode}
           language={language}
           fileName={fileName}
-          editable={editable}
+          initialVisualization={initialVisualization}
         />
       ) : activeTab === "messages" ? (
         <SourceCodeComments
@@ -88,6 +110,59 @@ export function SourceCodeMemo({
           editable={editable}
         />
       )}
+    </div>
+  );
+}
+
+function GitHubPanel({ studyGroupName }: { studyGroupName: string }) {
+  const [connected, setConnected] = useState(false);
+
+  if (connected) {
+    return (
+      <div className="relative min-h-0 flex-1">
+        <header className="flex h-10 items-center gap-1.5 border-b border-code-border bg-code-panel px-3 text-[13px] text-code-dim">
+          <GithubIcon className="size-4 shrink-0 text-code-fg" />
+          <span className="truncate font-medium text-code-fg">레포지토리</span>
+          <span aria-hidden="true" className="text-code-line">
+            /
+          </span>
+          <span className="truncate">{studyGroupName}</span>
+        </header>
+        <button
+          type="button"
+          className="absolute bottom-3 right-4 z-10 inline-flex h-8 cursor-pointer items-center justify-center whitespace-nowrap rounded-full bg-accent px-4 text-[12px] font-semibold leading-5 text-white transition-colors hover:bg-accent-soft"
+        >
+          저장하기
+        </button>
+      </div>
+    );
+  }
+
+  return (
+    <div className="flex min-h-0 flex-1 flex-col items-center justify-center gap-3 px-6 text-center">
+      <GithubIcon className="size-7 text-code-faint" />
+      <div>
+        <h2 className="text-[14px] font-semibold text-code-fg">GitHub 연동</h2>
+        <p className="mt-1 text-[12px] text-code-faint">
+          GitHub 레포지토리 연결을 통해
+          <br />
+          스터디 기록을 저장해보세요.
+        </p>
+        <button
+          type="button"
+          onClick={() => setConnected(true)}
+          className="mt-3 inline-flex h-9 items-center justify-center rounded-full bg-accent px-5 text-[12.5px] font-semibold text-white transition-colors hover:bg-accent-soft"
+        >
+          레포지토리 생성
+        </button>
+        <button
+          type="button"
+          onClick={() => setConnected(true)}
+          className="inline-flex h-9 items-center justify-center rounded-full border border-code-border bg-code-raised px-5 text-[12.5px] font-semibold text-code-fg transition-colors hover:bg-code-hover"
+        >
+          연동하기
+        </button>
+      </div>
     </div>
   );
 }
