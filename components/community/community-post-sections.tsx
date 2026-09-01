@@ -30,25 +30,25 @@ function PostItem({ post, communityPath }: { post: CommunityPost; communityPath:
             className="h-[76px] w-[130px] shrink-0 rounded-xl bg-[#f2f4f6] object-cover"
           />
         )}
-        <footer className="col-span-full mt-2 flex items-center gap-3 text-sm text-[#8b95a1]">
-          <time className="flex items-center gap-1" dateTime={post.createdAt}>
+        <footer className="col-span-full mt-2 min-w-0 truncate text-sm text-[#8b95a1]">
+          <time className="mr-3 inline-flex items-center gap-1 align-middle" dateTime={post.createdAt}>
             <Clock aria-hidden="true" size={14} />
             {formatCommunityPostListDate(post.createdAt)}
           </time>
-          <span className="flex items-center gap-1">
+          <span className="mr-3 inline-flex items-center gap-1 align-middle">
             <Eye aria-hidden="true" size={14} />
             {post.viewCount}
           </span>
-          <span className="flex items-center gap-1">
+          <span className="mr-3 inline-flex items-center gap-1 align-middle">
             <MessageCircle aria-hidden="true" size={14} />
             {post.commentCount}
           </span>
-          <span className="flex items-center gap-1">
+          <span className="mr-3 inline-flex items-center gap-1 align-middle">
             <User aria-hidden="true" size={14} />
             {post.authorNickname}
           </span>
           {(post.primaryKeywords ?? []).slice(0, 3).map((keyword) => (
-            <span className="flex items-center gap-1" key={keyword}>
+            <span className="mr-3 inline-flex items-center gap-1 align-middle" key={keyword}>
               <Hash aria-hidden="true" size={14} />
               {keyword}
             </span>
