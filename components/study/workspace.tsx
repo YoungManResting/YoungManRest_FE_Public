@@ -4,14 +4,11 @@ import {
   useCallback,
   useMemo,
   useState,
-  useSyncExternalStore,
 } from "react";
-import { createPortal } from "react-dom";
 import dynamic from "next/dynamic";
-import { useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { Group, Panel, Separator } from "react-resizable-panels";
 
-import { GithubIcon } from "@/components/ui/icons";
 import { ApiError } from "@/lib/api-client";
 import { codeExecutionPayloadError } from "@/lib/study/code-execution";
 import {
@@ -28,7 +25,6 @@ import {
   sourceTemplate,
   type CodeLanguage,
 } from "@/lib/study/workspace";
-import { GitSyncModal, type GitSyncMode } from "./git-sync-modal";
 import { Explorer } from "./sidebar";
 import { CollaborativeSchedule } from "./collaboration";
 import { SourceCodeCompletion } from "./source-code-completion";
@@ -37,6 +33,8 @@ import { StudyShell } from "./study-shell";
 import type { CurrentUser } from "@/lib/auth/api";
 import type {
   CodeExecutionResult,
+  SourceCodeAnalysis,
+  SourceCodeAnalysisUsage,
   StudyGroupDocument,
   StudyGroupMember,
   StudySourceCodeSummary,
@@ -65,16 +63,12 @@ type SourceReplacement = {
   value: string;
 };
 
-type SourcePanelTab = "memo" | "messages" | "visualization";
+type SourcePanelTab = "memo" | "messages" | "visualization" | "github";
 
 const SOURCE_PANEL_LAYOUT = {
   source: 70,
   memo: 30,
 };
-
-function subscribeToHeaderActions() {
-  return () => {};
-}
 
 export function Workspace({
   studyGroupId,
@@ -85,6 +79,7 @@ export function Workspace({
   initialSourceCodes,
   currentUser,
   initialCurrentWeekStart,
+  initialVisualization,
 }: {
   studyGroupId: number;
   studyGroupName: string;
@@ -94,6 +89,11 @@ export function Workspace({
   initialSourceCodes: StudySourceCodeSummary[];
   currentUser: CurrentUser | null;
   initialCurrentWeekStart: string;
+  initialVisualization?: {
+    analysis: SourceCodeAnalysis | undefined;
+    sourceCodeId: number;
+    usage: SourceCodeAnalysisUsage;
+  };
 }) {
   const initialSchedule =
     documents.find((document) => document.key === "SCHEDULE")?.content ?? "";
@@ -103,9 +103,7 @@ export function Workspace({
   const [sourceContents, setSourceContents] = useState<Record<string, string>>(
     {},
   );
-  const [gitContents, setGitContents] = useState<Record<string, string>>({});
   const [updatingLanguageId, setUpdatingLanguageId] = useState<number>();
-  const [syncMode, setSyncMode] = useState<GitSyncMode | null>(null);
   const [sourceReplacement, setSourceReplacement] =
     useState<SourceReplacement>();
   const [standardInput, setStandardInput] = useState("");
@@ -113,11 +111,6 @@ export function Workspace({
     useState<CodeExecutionResult | null>(null);
   const [executionError, setExecutionError] = useState<string | null>(null);
   const [isExecuting, setIsExecuting] = useState(false);
-  const headerActionsTarget = useSyncExternalStore(
-    subscribeToHeaderActions,
-    () => document.getElementById("study-source-actions"),
-    () => null,
-  );
   const studyWorkspace = useMemo(
     () => createStudyWorkspace(scheduleSource, sourceCodes),
     [scheduleSource, sourceCodes],
@@ -128,10 +121,11 @@ export function Workspace({
     [studyWorkspace.files],
   );
   const searchParams = useSearchParams();
+  const router = useRouter();
   const requestedFileId = searchParams.get("file");
   const requestedSourceTab = searchParams.get("tab");
   const activeSourceTab: SourcePanelTab =
-    requestedSourceTab === "messages" || requestedSourceTab === "visualization"
+    requestedSourceTab === "messages" || requestedSourceTab === "visualization" || requestedSourceTab === "github"
       ? requestedSourceTab
       : "memo";
   const activeId =
@@ -146,29 +140,6 @@ export function Workspace({
   const canEditActiveSource = Boolean(
     activeFile?.ownerUserId && activeFile.ownerUserId === currentUser?.userId,
   );
-  const sourceHeaderActions =
-    activeFile && isProblemSource(activeFile) && canEditActiveSource ? (
-      <div className="flex shrink-0 items-center gap-1.5 font-sans">
-        <button
-          type="button"
-          onClick={() => setSyncMode("push")}
-          disabled={!hasActiveSourceContent}
-          className="flex h-8 shrink-0 items-center gap-1.5 rounded-full bg-accent px-4 text-[12px] font-semibold text-white transition-colors hover:bg-accent-soft focus:outline-none disabled:cursor-not-allowed disabled:opacity-40"
-        >
-          <GithubIcon className="size-4" />
-          Git에 저장하기
-        </button>
-        <button
-          type="button"
-          onClick={() => setSyncMode("pull")}
-          disabled={!hasActiveSourceContent}
-          className="flex h-8 shrink-0 items-center gap-1.5 rounded-full bg-accent px-4 text-[12px] font-semibold text-white transition-colors hover:bg-accent-soft focus:outline-none disabled:cursor-not-allowed disabled:opacity-40"
-        >
-          <GithubIcon className="size-4" />
-          Git에서 불러오기
-        </button>
-      </div>
-    ) : null;
   const sourceBreadcrumbs =
     activeFile && isProblemSource(activeFile)
       ? [
@@ -176,24 +147,6 @@ export function Workspace({
           `Solution.${activeFile.language === "java" ? "java" : "py"}`,
         ]
       : [];
-  const modalLocalContents = useMemo(
-    () =>
-      Object.fromEntries(
-        studyWorkspace.files
-          .filter(isProblemSource)
-          .map((file) => [file.id, sourceContents[file.id] ?? file.content]),
-      ),
-    [sourceContents, studyWorkspace.files],
-  );
-  const modalGitContents = useMemo(
-    () =>
-      Object.fromEntries(
-        studyWorkspace.files
-          .filter(isProblemSource)
-          .map((file) => [file.id, gitContents[file.id] ?? file.content]),
-      ),
-    [gitContents, studyWorkspace.files],
-  );
 
   const openFile = useCallback(
     (id: string) => {
@@ -201,9 +154,9 @@ export function Workspace({
 
       const url = new URL(window.location.href);
       url.searchParams.set("file", id);
-      window.history.pushState(null, "", url);
+      router.push(`${url.pathname}${url.search}`);
     },
-    [activeId],
+    [activeId, router],
   );
 
   const openFiles = useCallback(
@@ -220,8 +173,8 @@ export function Workspace({
     } else {
       url.searchParams.delete("tab");
     }
-    window.history.pushState(null, "", url);
-  }, []);
+    router.push(`${url.pathname}${url.search}`);
+  }, [router]);
 
   const refreshSourceCodes = useCallback(() => {
     void getStudySourceCodes(studyGroupId)
@@ -230,31 +183,10 @@ export function Workspace({
   }, [studyGroupId]);
 
   const updateSourceContent = useCallback((id: string, next: string) => {
-    setGitContents((current) =>
-      Object.hasOwn(current, id) ? current : { ...current, [id]: next },
-    );
     setSourceContents((current) =>
       current[id] === next ? current : { ...current, [id]: next },
     );
   }, []);
-
-  const confirmSync = useCallback(() => {
-    if (!activeFile || !isProblemSource(activeFile)) return;
-
-    if (syncMode === "push") {
-      setGitContents((current) => ({
-        ...current,
-        [activeFile.id]: sourceContents[activeFile.id] ?? activeFile.content,
-      }));
-    } else if (syncMode === "pull" && canEditActiveSource) {
-      setSourceReplacement({
-        fileId: activeFile.id,
-        value: gitContents[activeFile.id] ?? activeFile.content,
-      });
-    }
-
-    setSyncMode(null);
-  }, [activeFile, canEditActiveSource, gitContents, sourceContents, syncMode]);
 
   const documentByKey = useMemo(
     () =>
@@ -349,9 +281,6 @@ export function Workspace({
 
   return (
     <>
-      {headerActionsTarget && sourceHeaderActions
-        ? createPortal(sourceHeaderActions, headerActionsTarget)
-        : null}
       <StudyShell
         frameContent={false}
         sidebar={
@@ -362,6 +291,7 @@ export function Workspace({
             studyGroupId={studyGroupId}
             studyGroupName={studyGroupName}
             isOwner={isOwner}
+            currentUserNickname={currentUser?.nickname ?? null}
             studyGroupMembers={studyGroupMembers}
             tree={studyWorkspace.tree}
             files={fileMap}
@@ -430,7 +360,7 @@ export function Workspace({
                   className="min-h-0 flex-1"
                   orientation="vertical"
                 >
-                  <Panel id="editor" minSize={240} className="min-h-0">
+                  <Panel id="editor" className="min-h-0">
                     <Group
                       id="study-source-layout"
                       className="min-h-0 flex-1"
@@ -439,15 +369,14 @@ export function Workspace({
                     >
                       <Panel
                         id="source"
-                        minSize={240}
                         className="relative flex min-w-0 flex-col md:overflow-hidden md:rounded-md md:border md:border-code-border md:bg-code-bg"
                       >
-                        <header className="flex min-h-9 shrink-0 items-center gap-2 border-b border-code-border bg-code-panel px-4 font-mono text-[14px] text-code-faint">
+                        <header className="flex min-h-9 shrink-0 items-center gap-2 border-b border-code-border bg-code-panel px-4 text-[14px] text-code-faint">
                           <div className="flex min-w-0 flex-1 items-center gap-1.5 overflow-hidden">
                             {sourceBreadcrumbs.map((crumb, i) => (
                               <span
                                 key={`${crumb}-${i}`}
-                                className="flex items-center gap-1.5"
+                                className="flex min-w-0 items-center gap-1.5"
                               >
                                 {i > 0 && (
                                   <span className="text-code-line">›</span>
@@ -455,8 +384,8 @@ export function Workspace({
                                 <span
                                   className={
                                     i === sourceBreadcrumbs.length - 1
-                                      ? "text-code-dim"
-                                      : ""
+                                      ? "truncate font-medium text-code-dim"
+                                      : "truncate font-medium"
                                   }
                                 >
                                   {crumb}
@@ -540,7 +469,6 @@ export function Workspace({
                       <Separator className="relative w-2 shrink-0 cursor-col-resize before:absolute before:inset-y-0 before:left-1/2 before:w-px before:-translate-x-1/2 before:bg-transparent hover:before:bg-accent-soft focus-visible:before:bg-accent-soft active:before:bg-accent-soft" />
                       <Panel
                         id="memo"
-                        minSize={240}
                         className="flex min-w-0 md:overflow-hidden md:rounded-md md:border md:border-code-border md:bg-code-bg"
                       >
                         <section
@@ -560,6 +488,13 @@ export function Workspace({
                             }
                             language={activeFile.language}
                             fileName={activeFile.name}
+                            studyGroupName={studyGroupName}
+                            initialVisualization={
+                              initialVisualization?.sourceCodeId ===
+                              activeFile.sourceCodeId
+                                ? initialVisualization
+                                : undefined
+                            }
                           />
                         </section>
                       </Panel>
@@ -569,7 +504,6 @@ export function Workspace({
                   <Panel
                     id="terminal"
                     defaultSize={220}
-                    minSize={160}
                     className="min-h-0"
                   >
                     <BottomPanel
@@ -600,16 +534,6 @@ export function Workspace({
         </div>
       </StudyShell>
 
-      <GitSyncModal
-        open={syncMode !== null}
-        mode={syncMode ?? "push"}
-        fileId={activeId}
-        fileName={activeFile?.name}
-        local={modalLocalContents}
-        remote={modalGitContents}
-        onConfirm={confirmSync}
-        onClose={() => setSyncMode(null)}
-      />
     </>
   );
 }

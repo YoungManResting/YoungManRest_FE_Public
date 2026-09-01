@@ -12,10 +12,16 @@ import {
   getStudyGroup,
   getStudyGroupDocuments,
   getStudyGroupMembers,
+  getSourceCodeAnalyses,
+  getSourceCodeAnalysisUsage,
   getStudySourceCodes,
 } from "@/lib/study/server-api";
 import { getSessionUser } from "@/lib/session";
 import { currentWeekStart } from "@/lib/study/schedule";
+import type {
+  SourceCodeAnalysis,
+  SourceCodeAnalysisUsage,
+} from "@/lib/study/types";
 
 async function findStudyGroup(studyGroup: string) {
   const studyGroupId = Number(studyGroup);
@@ -44,10 +50,15 @@ export async function generateMetadata({
 
 export default async function StudyGroupPage({
   params,
+  searchParams,
 }: {
   params: Promise<{ studyGroup: string }>;
+  searchParams: Promise<{ file?: string; tab?: string }>;
 }) {
-  const { studyGroup: studyGroupParam } = await params;
+  const [{ studyGroup: studyGroupParam }, { file, tab }] = await Promise.all([
+    params,
+    searchParams,
+  ]);
   const studyGroupId = Number(studyGroupParam);
 
   if (!Number.isSafeInteger(studyGroupId)) notFound();
@@ -61,6 +72,36 @@ export default async function StudyGroupPage({
   ]);
 
   if (!studyGroup) notFound();
+
+  const sourceCodeId =
+    tab === "visualization" && file?.startsWith("source-")
+      ? Number(file.slice("source-".length))
+      : undefined;
+  const activeSourceCodeId =
+    sourceCodeId &&
+    Number.isSafeInteger(sourceCodeId) &&
+    sourceCodes.some((sourceCode) => sourceCode.sourceCodeId === sourceCodeId)
+      ? sourceCodeId
+      : undefined;
+  let initialVisualization:
+    | {
+        analysis: SourceCodeAnalysis | undefined;
+        sourceCodeId: number;
+        usage: SourceCodeAnalysisUsage;
+      }
+    | undefined;
+
+  if (activeSourceCodeId) {
+    const [analyses, usage] = await Promise.all([
+      getSourceCodeAnalyses(studyGroupId, activeSourceCodeId),
+      getSourceCodeAnalysisUsage(studyGroupId),
+    ]);
+    initialVisualization = {
+      analysis: analyses[0],
+      sourceCodeId: activeSourceCodeId,
+      usage,
+    };
+  }
 
   return (
     <>
@@ -80,6 +121,7 @@ export default async function StudyGroupPage({
         initialSourceCodes={sourceCodes}
         currentUser={user}
         initialCurrentWeekStart={currentWeekStart()}
+        initialVisualization={initialVisualization}
       />
     </>
   );

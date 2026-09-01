@@ -4,7 +4,6 @@ import type { ReactNode } from "react";
 import { Group, Panel, Separator } from "react-resizable-panels";
 
 import type { CodeExecutionResult } from "@/lib/study/types";
-import { utf8ByteLength } from "@/lib/study/code-execution";
 
 const TERMINAL_PANEL_LAYOUT = {
   input: 70,
@@ -49,8 +48,6 @@ export function BottomPanel({
   const output = result
     ? [result.stdout, result.stderr].filter(Boolean).join("\n")
     : "";
-  const standardInputBytes = utf8ByteLength(standardInput);
-
   return (
     <section
       aria-label="터미널"
@@ -62,15 +59,10 @@ export function BottomPanel({
         defaultLayout={TERMINAL_PANEL_LAYOUT}
         orientation="horizontal"
       >
-        <Panel id="input" minSize={160} className="min-w-0">
+        <Panel id="input" className="min-w-0">
           <PanelSection
             heading={
-              <>
-                <label htmlFor="standard-input">표준 입력</label>
-                <span className="ml-auto text-[11px]">
-                  {standardInputBytes.toLocaleString()} / 262,144 bytes
-                </span>
-              </>
+              <label htmlFor="standard-input">표준 입력</label>
             }
           >
             <textarea
@@ -87,7 +79,7 @@ export function BottomPanel({
 
         <Separator className="relative w-2 shrink-0 cursor-col-resize before:absolute before:inset-y-0 before:left-1/2 before:w-px before:-translate-x-1/2 before:bg-transparent hover:before:bg-accent-soft focus-visible:before:bg-accent-soft active:before:bg-accent-soft" />
 
-        <Panel id="output" minSize={160} className="min-w-0">
+        <Panel id="output" className="min-w-0">
           <PanelSection
             live
             heading={
