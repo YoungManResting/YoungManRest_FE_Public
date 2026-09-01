@@ -1,10 +1,10 @@
 import type { Metadata } from "next";
+import { notFound } from "next/navigation";
 
 import { CommunityPostSections } from "@/components/community/community-post-sections";
 import {
   getCommunityBoard,
   getCommunityPosts,
-  getPopularCommunityPosts,
 } from "@/lib/community/server-api";
 
 export async function generateMetadata({
@@ -14,9 +14,12 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   const { category } = await params;
   const board = await getCommunityBoard(decodeURIComponent(category));
+  if (!board) notFound();
 
   return {
-    title: board ? `커뮤니티 - ${board.name} - 쉬었음.com` : "커뮤니티 - 쉬었음.com",
+    title: `커뮤니티 - ${board.name} - 쉬었음.com`,
+    description: `${board.name} 관련 개발자 커뮤니티 게시글을 확인하세요.`,
+    alternates: { canonical: `/community/${encodeURIComponent(board.slug)}` },
   };
 }
 
@@ -27,17 +30,16 @@ export default async function CommunityCategoryPage({
 }) {
   const { category } = await params;
   const decodedCategory = decodeURIComponent(category);
-  const [board, posts, popularPosts] = await Promise.all([
+  const [board, posts] = await Promise.all([
     getCommunityBoard(decodedCategory),
     getCommunityPosts(decodedCategory),
-    getPopularCommunityPosts(),
   ]);
+  if (!board) notFound();
 
   return (
     <CommunityPostSections
-      categoryLabel={board?.name ?? decodedCategory}
+      categoryLabel={board.name}
       posts={posts}
-      popularPosts={popularPosts}
     />
   );
 }

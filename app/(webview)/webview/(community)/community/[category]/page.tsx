@@ -3,8 +3,8 @@ import { CommunityShell } from "@/components/community/webview/community-shell";
 import {
   getCommunityBoards,
   getCommunityPosts,
-  getPopularCommunityPosts,
 } from "@/lib/community/server-api";
+import { notFound } from "next/navigation";
 
 export default async function WebviewCommunityCategoryPage({
   params,
@@ -13,20 +13,19 @@ export default async function WebviewCommunityCategoryPage({
 }) {
   const { category } = await params;
   const categoryPath = decodeURIComponent(category);
-  const [boards, posts, popularPosts] = await Promise.all([
+  const [boards, posts] = await Promise.all([
     getCommunityBoards(),
     getCommunityPosts(categoryPath),
-    getPopularCommunityPosts(),
   ]);
+  const board = boards.find((candidate) => candidate.slug === categoryPath);
+  if (!board) notFound();
 
   return (
     <CommunityShell boards={boards}>
       <CommunityPostSections
-        categoryLabel={boards.find((board) => board.slug === categoryPath)?.name ?? categoryPath}
+        categoryLabel={board.name}
         posts={posts}
-        popularPosts={popularPosts}
         communityPath="/webview/community"
-        edgeToEdge
       />
     </CommunityShell>
   );

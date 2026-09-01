@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useMemo, useState } from "react";
 
 import { ApiError, csrfHeader, request } from "@/lib/api-client";
 import type { CommunityComment } from "@/lib/community/server-api";
@@ -129,9 +129,23 @@ export function CommunityComments({
     }
   };
 
-  const rootComments = comments.filter((comment) => comment.parentCommentId === null);
-  const repliesFor = (commentId: number) =>
-    comments.filter((comment) => comment.parentCommentId === commentId);
+  const { rootComments, repliesByParentId } = useMemo(() => {
+    const roots: CommunityComment[] = [];
+    const replies = new Map<number, CommunityComment[]>();
+
+    comments.forEach((comment) => {
+      if (comment.parentCommentId === null) {
+        roots.push(comment);
+        return;
+      }
+
+      const parentReplies = replies.get(comment.parentCommentId) ?? [];
+      parentReplies.push(comment);
+      replies.set(comment.parentCommentId, parentReplies);
+    });
+
+    return { rootComments: roots, repliesByParentId: replies };
+  }, [comments]);
 
   return (
     <section aria-labelledby="comments-title" className="mt-12 border-t border-[#eef0f3] pt-7">
@@ -141,7 +155,7 @@ export function CommunityComments({
       <ul className="mt-5 space-y-5">
         {rootComments.map((comment) => {
           const isMine = currentUserId === comment.authorId;
-          const replies = repliesFor(comment.id);
+          const replies = repliesByParentId.get(comment.id) ?? [];
 
           return (
             <li key={comment.id} className="border-b border-[#eef0f3] pb-5 last:border-0">

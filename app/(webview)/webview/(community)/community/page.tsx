@@ -20,7 +20,6 @@ export default async function WebviewCommunityPageRoute() {
         posts={posts}
         popularPosts={popularPosts}
         communityPath="/webview/community"
-        edgeToEdge
       />
     </CommunityShell>
   );
