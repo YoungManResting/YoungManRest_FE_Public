@@ -14,7 +14,7 @@ export default async function WebviewCommunityPageRoute() {
   ]);
 
   return (
-    <CommunityShell boards={boards} latestPost={posts[0] ?? null}>
+    <CommunityShell boards={boards}>
       <CommunityPostSections
         categoryLabel="전체"
         posts={posts}

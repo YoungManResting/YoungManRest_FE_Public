@@ -20,7 +20,7 @@ export default async function WebviewCommunityCategoryPage({
   ]);
 
   return (
-    <CommunityShell boards={boards} latestPost={posts[0] ?? null}>
+    <CommunityShell boards={boards}>
       <CommunityPostSections
         categoryLabel={boards.find((board) => board.slug === categoryPath)?.name ?? categoryPath}
         posts={posts}

@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 
-import { CommunityHero } from "@/components/community/community-hero";
 import { CommunityPostSections } from "@/components/community/community-post-sections";
 import {
   getCommunityBoard,
@@ -35,13 +34,10 @@ export default async function CommunityCategoryPage({
   ]);
 
   return (
-    <>
-      <CommunityHero post={posts[0] ?? null} />
-      <CommunityPostSections
-        categoryLabel={board?.name ?? decodedCategory}
-        posts={posts}
-        popularPosts={popularPosts}
-      />
-    </>
+    <CommunityPostSections
+      categoryLabel={board?.name ?? decodedCategory}
+      posts={posts}
+      popularPosts={popularPosts}
+    />
   );
 }

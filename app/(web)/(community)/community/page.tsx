@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 
-import { CommunityHero } from "@/components/community/community-hero";
 import { CommunityPostSections } from "@/components/community/community-post-sections";
 import { getCommunityPosts, getPopularCommunityPosts } from "@/lib/community/server-api";
 
@@ -15,9 +14,6 @@ export default async function CommunityPage() {
   ]);
 
   return (
-    <>
-      <CommunityHero post={posts[0] ?? null} />
-      <CommunityPostSections categoryLabel="전체" posts={posts} popularPosts={popularPosts} />
-    </>
+    <CommunityPostSections categoryLabel="전체" posts={posts} popularPosts={popularPosts} />
   );
 }

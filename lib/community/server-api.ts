@@ -19,6 +19,7 @@ export type CommunityPost = {
   anonymous: boolean;
   thumbnailUrl: string | null;
   viewCount: number;
+  commentCount: number;
   createdAt: string;
 };
 
