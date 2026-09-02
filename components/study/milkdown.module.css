@@ -17,7 +17,7 @@
 .document h4,
 .document h5,
 .document h6 {
-  color: #fff;
+  color: var(--color-code-heading);
   font-weight: 700;
   line-height: 1.35;
   letter-spacing: -0.01em;
@@ -47,7 +47,7 @@
   font-size: 14px;
 }
 .document strong {
-  color: #fff;
+  color: var(--color-code-heading);
   font-weight: 700;
 }
 .document em {
@@ -156,8 +156,8 @@
   cursor: pointer;
 }
 .document li[data-item-type="task"][data-checked="true"]::before {
-  border-color: #73c991;
-  background-color: #73c991;
+  border-color: var(--color-code-success);
+  background-color: var(--color-code-success);
 }
 .document li[data-item-type="task"][data-checked="true"]::after {
   position: absolute;
@@ -194,7 +194,7 @@
   font-weight: 500;
 }
 .document td {
-  color: color-mix(in srgb, #fff 65%, transparent);
+  color: var(--color-code-dim);
 }
 .document th > *,
 .document td > * {

@@ -31,27 +31,103 @@
 
   --color-diff-add: #347d3926;
   --color-diff-del: #c93c3726;
+  --color-code-cursor: #ffffff;
+  --color-code-active-line: rgb(255 255 255 / 4.5%);
+  --color-code-selection: #276782dd;
+  --color-code-selection-match: rgb(255 255 255 / 8%);
+  --color-code-bracket-match: rgb(255 255 255 / 10%);
+  --color-code-heading: #ffffff;
+  --color-code-success: #73c991;
+  --color-code-error: #f14c4c;
+  --color-code-placeholder: #8c8c8c;
+  --color-scrollbar: #a8a9aa85;
+  --color-scrollbar-hover: #a8a9aa90;
 
   background: var(--color-code-panel);
   color: var(--color-code-fg);
 }
 
+.workspace[data-theme="light"] {
+  color-scheme: light;
+
+  /* VS Code Light 2026 workbench surfaces */
+  --color-code-bg: #ffffff;
+  --color-code-panel: #fafafd;
+  --color-code-raised: #eaeaea;
+  --color-code-hover: #f2f3f4;
+  --color-code-border: #e4e5e6;
+  --color-code-fg: #202020;
+  --color-code-dim: #606060;
+  --color-code-faint: #999999;
+  --color-code-line: #606060;
+  --color-code-active: #0069cc26;
+
+  /* VS Code Light 2026 interaction and status colors */
+  --color-accent: #0069cc;
+  --color-accent-soft: #0063c1;
+
+  /* VS Code Light 2026 syntax colors */
+  --color-syn-comment: #6e7781;
+  --color-syn-key: #cf222e;
+  --color-syn-str: #0a3069;
+  --color-syn-fn: #8250df;
+  --color-syn-type: #116329;
+  --color-syn-num: #0550ae;
+  --color-syn-var: #953800;
+  --color-syn-const: #0550ae;
+  --color-syn-punct: #1f2328;
+
+  --color-diff-add: #dafbe1;
+  --color-diff-del: #ffebe9;
+  --color-code-cursor: #202020;
+  --color-code-active-line: #eaeaea40;
+  --color-code-selection: #0069cc40;
+  --color-code-selection-match: #0069cc1a;
+  --color-code-bracket-match: #0069cc40;
+  --color-code-heading: #1f2328;
+  --color-code-success: #116329;
+  --color-code-error: #ad0707;
+  --color-code-placeholder: #606060;
+  --color-scrollbar: #646464c0;
+  --color-scrollbar-hover: #646464d0;
+}
+
+.workspace[data-theme="light"] :global(.text-red-400) {
+  color: var(--color-code-error);
+}
+
+.workspace[data-theme="light"]
+  :global(.cm-editor.cm-focused > .cm-scroller > .cm-selectionLayer .cm-selectionBackground) {
+  background-color: var(--color-code-selection) !important;
+}
+
+.workspace[data-theme="light"] :global(.cm-editor .cm-content ::selection) {
+  background-color: var(--color-code-selection);
+  color: var(--color-code-fg);
+}
+
+.workspace input::placeholder,
+.workspace textarea::placeholder {
+  color: var(--color-code-placeholder);
+  opacity: 1;
+}
+
 .workspace ::selection {
-  background-color: #276782dd;
-  color: #ededed;
+  background-color: var(--color-code-selection);
+  color: var(--color-code-fg);
 }
 
 .workspace :global(.cm-scroller),
 .workspace [data-markdown-document] pre {
-  scrollbar-color: #a8a9aa85 transparent;
+  scrollbar-color: var(--color-scrollbar) transparent;
 }
 
 .workspace :global(.cm-scroller)::-webkit-scrollbar-thumb,
 .workspace [data-markdown-document] pre::-webkit-scrollbar-thumb {
-  background-color: #a8a9aa85;
+  background-color: var(--color-scrollbar);
 }
 
 .workspace :global(.cm-scroller)::-webkit-scrollbar-thumb:hover,
 .workspace [data-markdown-document] pre::-webkit-scrollbar-thumb:hover {
-  background-color: #a8a9aa90;
+  background-color: var(--color-scrollbar-hover);
 }

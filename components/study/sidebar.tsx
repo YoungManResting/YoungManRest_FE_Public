@@ -48,7 +48,7 @@ function FileRow({
       }}
       className={`flex w-full items-center gap-2 py-[3px] pr-2 text-left text-[14px] transition-colors ${
         active
-          ? "bg-white/[0.08] text-code-fg"
+          ? "bg-code-active text-code-fg"
           : "text-code-dim hover:bg-code-hover/60 hover:text-code-fg"
       }`}
     >

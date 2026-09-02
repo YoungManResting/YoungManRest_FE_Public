@@ -4,7 +4,6 @@ import { notFound } from "next/navigation";
 import { Workspace } from "@/components/study/workspace";
 import {
   SiteAccountActions,
-  SiteBrand,
   SiteLoginButton,
 } from "@/components/layout/site-header";
 import { StudyHeader } from "@/components/study/study-header";
@@ -106,7 +105,6 @@ export default async function StudyGroupPage({
   return (
     <>
       <StudyHeader
-        brand={<SiteBrand dark />}
         rightActions={
           user?.authenticated ? <SiteAccountActions dark /> : <SiteLoginButton />
         }

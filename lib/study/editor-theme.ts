@@ -20,9 +20,9 @@ const editorTheme = EditorView.theme(
       lineHeight: "1.7",
       overflow: "auto",
     },
-    ".cm-content": { padding: "12px 0", caretColor: "#ffffff" },
+    ".cm-content": { padding: "12px 0", caretColor: "var(--color-code-cursor)" },
     ".cm-line": { padding: "0 16px" },
-    ".cm-cursor, .cm-dropCursor": { borderLeftColor: "#ffffff" },
+    ".cm-cursor, .cm-dropCursor": { borderLeftColor: "var(--color-code-cursor)" },
     ".cm-gutters": {
       backgroundColor: "var(--color-code-bg)",
       color: "var(--color-code-line)",
@@ -34,21 +34,20 @@ const editorTheme = EditorView.theme(
       minWidth: "32px",
       padding: "0 4px 0 0",
     },
-    ".cm-activeLine": { backgroundColor: "rgba(255, 255, 255, 0.045)" },
+    ".cm-activeLine": { backgroundColor: "var(--color-code-active-line)" },
     ".cm-activeLineGutter": {
       backgroundColor: "transparent",
       color: "var(--color-code-fg)",
     },
-    "&.cm-focused .cm-selectionBackground, .cm-selectionBackground, .cm-content ::selection":
+    "&.cm-focused > .cm-scroller > .cm-selectionLayer .cm-selectionBackground, .cm-selectionBackground, .cm-content ::selection":
       {
-        backgroundColor:
-          "color-mix(in srgb, var(--color-accent) 45%, transparent)",
+        backgroundColor: "var(--color-code-selection)",
       },
     ".cm-selectionMatch": {
-      backgroundColor: "rgba(255, 255, 255, 0.08)",
+      backgroundColor: "var(--color-code-selection-match)",
     },
     ".cm-matchingBracket, &.cm-focused .cm-matchingBracket": {
-      backgroundColor: "rgba(255, 255, 255, 0.1)",
+      backgroundColor: "var(--color-code-bracket-match)",
       outline: "1px solid var(--color-code-line)",
     },
     ".cm-panels": {
@@ -90,11 +89,11 @@ const editorHighlight = HighlightStyle.define([
   },
   { tag: [t.punctuation, t.separator, t.bracket, t.operator], color: "var(--color-syn-punct)" },
   { tag: t.meta, color: "var(--color-syn-fn)" },
-  { tag: t.invalid, color: "#f14c4c" },
+  { tag: t.invalid, color: "var(--color-code-error)" },
 
   /* 마크다운 */
   { tag: t.heading, color: "var(--color-syn-key)", fontWeight: "600" },
-  { tag: t.strong, color: "#ffffff", fontWeight: "600" },
+  { tag: t.strong, color: "var(--color-code-heading)", fontWeight: "600" },
   { tag: t.emphasis, fontStyle: "italic" },
   { tag: t.strikethrough, textDecoration: "line-through" },
   { tag: t.quote, color: "var(--color-syn-comment)" },

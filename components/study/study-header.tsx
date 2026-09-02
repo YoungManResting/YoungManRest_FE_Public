@@ -2,12 +2,14 @@ import Link from "next/link";
 import { ChevronLeft } from "lucide-react";
 import type { ReactNode } from "react";
 
+import { StudyThemeToggle } from "./study-theme-toggle";
+
 export function StudyHeader({
   brand,
   rightActions,
   studyGroupName,
 }: {
-  brand: ReactNode;
+  brand?: ReactNode;
   rightActions: ReactNode;
   studyGroupName?: string;
 }) {
@@ -36,14 +38,10 @@ export function StudyHeader({
           brand
         )}
 
-        {studyGroupName ? (
-          <div
-            id="study-source-actions"
-            className="thin-scroll flex min-w-0 shrink overflow-x-auto py-1"
-          />
-        ) : (
-          rightActions
-        )}
+        <div className="inline-flex items-center gap-1">
+          <StudyThemeToggle />
+          {rightActions}
+        </div>
       </div>
     </header>
   );

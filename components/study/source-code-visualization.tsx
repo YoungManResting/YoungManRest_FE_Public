@@ -7,6 +7,8 @@ import { createSourceCodeAnalysisAction } from "@/lib/study/source-code-analysis
 import type { SourceCodeAnalysis, SourceCodeAnalysisUsage } from "@/lib/study/types";
 import type { CodeLanguage } from "@/lib/study/workspace";
 
+type StudyTheme = "dark" | "light";
+
 export function SourceCodeVisualization({ studyGroupId, sourceCodeId, sourceCode, initialVisualization }: {
   studyGroupId: number;
   sourceCodeId: number;
@@ -23,6 +25,20 @@ export function SourceCodeVisualization({ studyGroupId, sourceCodeId, sourceCode
   const [usage, setUsage] = useState(initialVisualization?.usage);
   const [isAnalyzing, setIsAnalyzing] = useState(false);
   const [error, setError] = useState<string>();
+  const [theme, setTheme] = useState<StudyTheme>("dark");
+
+  useEffect(() => {
+    const workspace = document.querySelector<HTMLElement>(
+      "[data-study-workspace]",
+    );
+    const updateTheme = () =>
+      setTheme(workspace?.dataset.theme === "light" ? "light" : "dark");
+
+    updateTheme();
+    document.addEventListener("study-theme-change", updateTheme);
+
+    return () => document.removeEventListener("study-theme-change", updateTheme);
+  }, []);
 
   const analyze = async () => {
     if (!sourceCode.trim()) return;
@@ -59,7 +75,7 @@ export function SourceCodeVisualization({ studyGroupId, sourceCodeId, sourceCode
         </button>
       </div>
       {error && <p className="shrink-0 border-b border-code-border px-3 py-2 text-[11px] text-red-400">{error}</p>}
-      {analysis ? <MermaidDiagram chart={analysis.mermaidCode} /> : (
+      {analysis ? <MermaidDiagram chart={analysis.mermaidCode} theme={theme} /> : (
         <div className="flex min-h-0 flex-1 flex-col items-center justify-center px-6 text-center">
           <div className="mb-4 flex size-12 items-center justify-center rounded-2xl border border-accent/30 bg-accent/10 text-accent-soft">{isAnalyzing ? <LoaderCircle className="size-5 animate-spin" /> : <GitFork className="size-5" />}</div>
           <h2 className="text-[14px] font-semibold text-code-fg">{isAnalyzing ? "소스코드 흐름을 분석하고 있습니다" : "아직 생성된 코드 흐름이 없습니다"}</h2>
@@ -84,7 +100,7 @@ function UsageIndicator({ remaining, limit }: SourceCodeAnalysisUsage) {
   );
 }
 
-function MermaidDiagram({ chart }: { chart: string }) {
+function MermaidDiagram({ chart, theme }: { chart: string; theme: StudyTheme }) {
   const id = useId().replaceAll(":", "");
   const hostRef = useRef<HTMLDivElement>(null);
   const dragRef = useRef<{ pointerId: number; clientX: number; clientY: number; offsetX: number; offsetY: number } | null>(null);
@@ -139,7 +155,30 @@ function MermaidDiagram({ chart }: { chart: string }) {
           startOnLoad: false,
           securityLevel: "strict",
           theme: "base",
-          themeVariables: { darkMode: true, background: "#121314", primaryColor: "#202a30", primaryTextColor: "#d6d6d6", primaryBorderColor: "#3994bc", lineColor: "#65747c", secondaryColor: "#202122", tertiaryColor: "#191a1b", fontFamily: "Pretendard, sans-serif" },
+          themeVariables:
+            theme === "light"
+              ? {
+                  darkMode: false,
+                  background: "#ffffff",
+                  primaryColor: "#eaeaea",
+                  primaryTextColor: "#202020",
+                  primaryBorderColor: "#0069cc",
+                  lineColor: "#606060",
+                  secondaryColor: "#fafafd",
+                  tertiaryColor: "#eef4fb",
+                  fontFamily: "Pretendard, sans-serif",
+                }
+              : {
+                  darkMode: true,
+                  background: "#121314",
+                  primaryColor: "#202a30",
+                  primaryTextColor: "#d6d6d6",
+                  primaryBorderColor: "#3994bc",
+                  lineColor: "#65747c",
+                  secondaryColor: "#202122",
+                  tertiaryColor: "#191a1b",
+                  fontFamily: "Pretendard, sans-serif",
+                },
           flowchart: { curve: "basis", htmlLabels: true },
         });
         const { svg, bindFunctions } = await mermaid.render(
@@ -175,7 +214,7 @@ function MermaidDiagram({ chart }: { chart: string }) {
     return () => {
       active = false;
     };
-  }, [chart, id]);
+  }, [chart, id, theme]);
 
   return (
     <div className="min-h-0 flex-1">
