@@ -28,8 +28,6 @@ type ErdNodeData = AdminDatabaseTable & {
 };
 type ErdFlowNode = Node<ErdNodeData, "table">;
 
-const HIDDEN_HANDLE_CLASS = "!h-px !w-px !border-0 !bg-transparent !opacity-0";
-
 function tableId(tableName: string) {
   return `table:${tableName}`;
 }
@@ -45,7 +43,7 @@ function DatabaseTableNode({ data, selected }: NodeProps<ErdFlowNode>) {
           : "border-slate-200"
       }`}
     >
-      <Handle className={HIDDEN_HANDLE_CLASS} position={Position.Left} type="target" />
+      <Handle className="!h-px !w-px !border-0 !bg-transparent !opacity-0" position={Position.Left} type="target" />
       <header className="flex items-center gap-2 border-b border-slate-200 bg-slate-50 px-3 py-2.5">
         <Database aria-hidden="true" className="size-4 text-blue-600" />
         <h2 className="min-w-0 truncate text-sm font-bold text-slate-950">{data.name}</h2>
@@ -74,7 +72,7 @@ function DatabaseTableNode({ data, selected }: NodeProps<ErdFlowNode>) {
           </li>
         ))}
       </ul>
-      <Handle className={HIDDEN_HANDLE_CLASS} position={Position.Right} type="source" />
+      <Handle className="!h-px !w-px !border-0 !bg-transparent !opacity-0" position={Position.Right} type="source" />
     </article>
   );
 }

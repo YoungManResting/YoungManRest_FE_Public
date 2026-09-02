@@ -94,8 +94,6 @@ const PROVIDER_LABELS: Record<CloudProvider, string> = {
   oci: "OCI",
   shared: "EXT",
 };
-const HIDDEN_HANDLE_CLASS = "!h-px !w-px !border-0 !bg-transparent !opacity-0";
-
 function AlbBusEdge({ markerEnd, sourceX, sourceY, style, targetX, targetY }: EdgeProps) {
   const availableWidth = Math.max(targetX - sourceX, 0);
   const busX = sourceX + Math.min(48, Math.max(28, availableWidth / 2));
@@ -139,7 +137,7 @@ function CloudResourceNode({ data, selected }: NodeProps<CloudFlowNode>) {
         </div>
         <span className="absolute bottom-0 text-xs font-bold tracking-wide text-slate-700">USER</span>
         <Handle
-          className={HIDDEN_HANDLE_CLASS}
+          className="!h-px !w-px !border-0 !bg-transparent !opacity-0"
           position={Position.Right}
           type="source"
         />
@@ -158,7 +156,7 @@ function CloudResourceNode({ data, selected }: NodeProps<CloudFlowNode>) {
       }`}
     >
       <Handle
-        className={HIDDEN_HANDLE_CLASS}
+        className="!h-px !w-px !border-0 !bg-transparent !opacity-0"
         position={Position.Left}
         type="target"
       />
@@ -180,7 +178,7 @@ function CloudResourceNode({ data, selected }: NodeProps<CloudFlowNode>) {
         </div>
       </div>
       <Handle
-        className={HIDDEN_HANDLE_CLASS}
+        className="!h-px !w-px !border-0 !bg-transparent !opacity-0"
         position={Position.Right}
         type="source"
       />

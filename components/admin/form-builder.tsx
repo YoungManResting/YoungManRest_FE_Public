@@ -4,28 +4,9 @@ import { useId, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Plus, X } from "lucide-react";
 
+import { AdminContent } from "@/components/admin/admin-content";
 import { csrfHeader, request } from "@/lib/api-client";
 import type { AdminForm } from "@/lib/admin/types";
-import {
-  CHECKBOX_CLASS_NAME,
-  CHECKBOX_LABEL_CLASS_NAME,
-  FIELD_CLASS_NAME,
-  FIELD_DESCRIPTION_CLASS_NAME,
-  FIELD_IDLE_CLASS_NAME,
-  FIELD_INPUT_CLASS_NAME,
-  FIELD_LABEL_CLASS_NAME,
-  FIELD_PAIR_CLASS_NAME,
-  FIELD_TEXTAREA_CLASS_NAME,
-  FORM_BODY_CLASS_NAME,
-  FORM_DIVIDER_CLASS_NAME,
-  FORM_SECTION_LABEL_CLASS_NAME,
-  FORM_TITLE_CLASS_NAME,
-  PRIMARY_BUTTON_CLASS_NAME,
-  PRIMARY_BUTTON_IDLE_CLASS_NAME,
-  PRIMARY_BUTTON_READY_CLASS_NAME,
-  SECONDARY_BUTTON_CLASS_NAME,
-  TEXT_BUTTON_CLASS_NAME,
-} from "@/lib/form/field-styles";
 
 type FieldDraft = {
   id: number;
@@ -38,15 +19,6 @@ type FieldDraft = {
 type FormBuilderProps = {
   initial?: AdminForm;
 };
-
-const LAYOUT_CLASS_NAME =
-  "mx-auto w-full max-w-[700px] px-5 pb-24 pt-12 max-[480px]:pb-16 max-[480px]:pt-8";
-const INPUT_CLASS_NAME = `${FIELD_INPUT_CLASS_NAME} ${FIELD_IDLE_CLASS_NAME}`;
-const TEXTAREA_CLASS_NAME = `${FIELD_TEXTAREA_CLASS_NAME} ${FIELD_IDLE_CLASS_NAME}`;
-const FIELD_GROUP_CLASS_NAME = `flex flex-col gap-5 pt-7 ${FORM_DIVIDER_CLASS_NAME}`;
-const FIELD_GROUP_HEADER_CLASS_NAME = "flex items-center justify-between gap-3";
-const CHECKBOX_ROW_CLASS_NAME = "flex flex-wrap items-center gap-6";
-const ERROR_CLASS_NAME = "text-[13px] leading-5 text-red-500";
 
 function createDraft(id: number): FieldDraft {
   return { id, title: "", description: "", placeholder: "", required: false };
@@ -154,43 +126,43 @@ export function FormBuilder({ initial }: FormBuilderProps) {
   };
 
   return (
-    <section className={LAYOUT_CLASS_NAME}>
+    <AdminContent>
       <header>
-        <h1 className={FORM_TITLE_CLASS_NAME}>
+        <h1 className="m-0 text-[34px] font-semibold leading-[1.22] tracking-[-0.015em] text-[#0d0d0d] max-[480px]:text-[27px]">
           {initial ? "폼 수정" : "폼 제작"}
         </h1>
       </header>
 
       <form
-        className={FORM_BODY_CLASS_NAME}
+        className="mt-11 flex flex-col gap-7"
         onSubmit={(e) => {
           e.preventDefault();
           save();
         }}
       >
-        <div className={FIELD_CLASS_NAME}>
-          <label className={FIELD_LABEL_CLASS_NAME} htmlFor={`${formId}-slug`}>
+        <div className="flex flex-col">
+          <label className="text-[14px] font-medium leading-5 text-[#0d0d0d] [word-break:keep-all]" htmlFor={`${formId}-slug`}>
             주소
           </label>
           <input
-            className={INPUT_CLASS_NAME}
+            className="mt-2.5 h-12 w-full rounded-lg border border-[rgba(13,13,13,0.18)] bg-white px-3.5 py-0 text-[15px] leading-6 text-[#0d0d0d] outline-0 transition-colors duration-150 placeholder:text-[rgba(13,13,13,0.34)] focus:border-[#0d0d0d]"
             id={`${formId}-slug`}
             onChange={(event) => setSlug(event.target.value)}
             placeholder="test"
             type="text"
             value={slug}
           />
-          <p className={FIELD_DESCRIPTION_CLASS_NAME}>
+          <p className="mt-1.5 text-[13px] leading-[1.55] text-[rgba(13,13,13,0.52)]">
             /form/{slug.trim() || "주소"} 로 열립니다.
           </p>
         </div>
 
-        <div className={FIELD_CLASS_NAME}>
-          <label className={FIELD_LABEL_CLASS_NAME} htmlFor={`${formId}-title`}>
+        <div className="flex flex-col">
+          <label className="text-[14px] font-medium leading-5 text-[#0d0d0d] [word-break:keep-all]" htmlFor={`${formId}-title`}>
             제목
           </label>
           <input
-            className={INPUT_CLASS_NAME}
+            className="mt-2.5 h-12 w-full rounded-lg border border-[rgba(13,13,13,0.18)] bg-white px-3.5 py-0 text-[15px] leading-6 text-[#0d0d0d] outline-0 transition-colors duration-150 placeholder:text-[rgba(13,13,13,0.34)] focus:border-[#0d0d0d]"
             id={`${formId}-title`}
             onChange={(event) => setTitle(event.target.value)}
             placeholder="폼 상단에 크게 노출되는 문구"
@@ -199,15 +171,15 @@ export function FormBuilder({ initial }: FormBuilderProps) {
           />
         </div>
 
-        <div className={FIELD_CLASS_NAME}>
+        <div className="flex flex-col">
           <label
-            className={FIELD_LABEL_CLASS_NAME}
+            className="text-[14px] font-medium leading-5 text-[#0d0d0d] [word-break:keep-all]"
             htmlFor={`${formId}-subtitle`}
           >
             부제목
           </label>
           <textarea
-            className={TEXTAREA_CLASS_NAME}
+            className="mt-2.5 min-h-[132px] w-full resize-y rounded-lg border border-[rgba(13,13,13,0.18)] bg-white px-3.5 py-3 text-[15px] leading-6 text-[#0d0d0d] outline-0 transition-colors duration-150 placeholder:text-[rgba(13,13,13,0.34)] focus:border-[#0d0d0d]"
             id={`${formId}-subtitle`}
             onChange={(event) => setSubtitle(event.target.value)}
             placeholder="제목 아래에 들어가는 안내 문구"
@@ -220,13 +192,13 @@ export function FormBuilder({ initial }: FormBuilderProps) {
           const controlId = `${formId}-field-${draft.id}`;
 
           return (
-            <div className={FIELD_GROUP_CLASS_NAME} key={draft.id}>
-              <div className={FIELD_GROUP_HEADER_CLASS_NAME}>
-                <span className={FORM_SECTION_LABEL_CLASS_NAME}>
+            <div className="flex flex-col gap-5 border-t border-[rgba(13,13,13,0.1)] pt-7" key={draft.id}>
+              <div className="flex items-center justify-between gap-3">
+                <span className="text-[13px] font-bold leading-5 text-[rgba(13,13,13,0.45)]">
                   텍스트 입력 필드 {index + 1}
                 </span>
                 <button
-                  className={TEXT_BUTTON_CLASS_NAME}
+                  className="inline-flex h-8 cursor-pointer items-center gap-1 rounded-md border-0 bg-transparent px-1.5 text-[13px] font-semibold leading-5 text-[rgba(13,13,13,0.52)] transition-colors hover:text-red-600 disabled:cursor-not-allowed disabled:text-[rgba(13,13,13,0.28)] disabled:hover:text-[rgba(13,13,13,0.28)]"
                   disabled={drafts.length === 1}
                   onClick={() => removeDraft(draft.id)}
                   type="button"
@@ -236,15 +208,15 @@ export function FormBuilder({ initial }: FormBuilderProps) {
                 </button>
               </div>
 
-              <div className={FIELD_CLASS_NAME}>
+              <div className="flex flex-col">
                 <label
-                  className={FIELD_LABEL_CLASS_NAME}
+                  className="text-[14px] font-medium leading-5 text-[#0d0d0d] [word-break:keep-all]"
                   htmlFor={`${controlId}-title`}
                 >
                   타이틀
                 </label>
                 <input
-                  className={INPUT_CLASS_NAME}
+                  className="mt-2.5 h-12 w-full rounded-lg border border-[rgba(13,13,13,0.18)] bg-white px-3.5 py-0 text-[15px] leading-6 text-[#0d0d0d] outline-0 transition-colors duration-150 placeholder:text-[rgba(13,13,13,0.34)] focus:border-[#0d0d0d]"
                   id={`${controlId}-title`}
                   onChange={(event) =>
                     updateDraft(draft.id, { title: event.target.value })
@@ -255,16 +227,16 @@ export function FormBuilder({ initial }: FormBuilderProps) {
                 />
               </div>
 
-              <div className={FIELD_PAIR_CLASS_NAME}>
-                <div className={FIELD_CLASS_NAME}>
+              <div className="grid grid-cols-2 gap-5 max-[560px]:grid-cols-1">
+                <div className="flex flex-col">
                   <label
-                    className={FIELD_LABEL_CLASS_NAME}
+                    className="text-[14px] font-medium leading-5 text-[#0d0d0d] [word-break:keep-all]"
                     htmlFor={`${controlId}-placeholder`}
                   >
                     플레이스홀더
                   </label>
                   <input
-                    className={INPUT_CLASS_NAME}
+                    className="mt-2.5 h-12 w-full rounded-lg border border-[rgba(13,13,13,0.18)] bg-white px-3.5 py-0 text-[15px] leading-6 text-[#0d0d0d] outline-0 transition-colors duration-150 placeholder:text-[rgba(13,13,13,0.34)] focus:border-[#0d0d0d]"
                     id={`${controlId}-placeholder`}
                     onChange={(event) =>
                       updateDraft(draft.id, { placeholder: event.target.value })
@@ -274,15 +246,15 @@ export function FormBuilder({ initial }: FormBuilderProps) {
                     value={draft.placeholder}
                   />
                 </div>
-                <div className={FIELD_CLASS_NAME}>
+                <div className="flex flex-col">
                   <label
-                    className={FIELD_LABEL_CLASS_NAME}
+                    className="text-[14px] font-medium leading-5 text-[#0d0d0d] [word-break:keep-all]"
                     htmlFor={`${controlId}-description`}
                   >
                     보조 설명
                   </label>
                   <input
-                    className={INPUT_CLASS_NAME}
+                    className="mt-2.5 h-12 w-full rounded-lg border border-[rgba(13,13,13,0.18)] bg-white px-3.5 py-0 text-[15px] leading-6 text-[#0d0d0d] outline-0 transition-colors duration-150 placeholder:text-[rgba(13,13,13,0.34)] focus:border-[#0d0d0d]"
                     id={`${controlId}-description`}
                     onChange={(event) =>
                       updateDraft(draft.id, { description: event.target.value })
@@ -294,11 +266,11 @@ export function FormBuilder({ initial }: FormBuilderProps) {
                 </div>
               </div>
 
-              <div className={CHECKBOX_ROW_CLASS_NAME}>
-                <label className={CHECKBOX_LABEL_CLASS_NAME}>
+              <div className="flex flex-wrap items-center gap-6">
+                <label className="inline-flex cursor-pointer items-center gap-2 text-[14px] font-medium leading-5 text-[#0d0d0d]">
                   <input
                     checked={draft.required}
-                    className={CHECKBOX_CLASS_NAME}
+                    className="size-[17px] cursor-pointer accent-[#0d0d0d]"
                     onChange={(event) =>
                       updateDraft(draft.id, { required: event.target.checked })
                     }
@@ -312,7 +284,7 @@ export function FormBuilder({ initial }: FormBuilderProps) {
         })}
 
         <button
-          className={SECONDARY_BUTTON_CLASS_NAME}
+          className="inline-flex h-11 cursor-pointer items-center justify-center gap-1.5 self-start rounded-full border border-[rgba(13,13,13,0.18)] bg-white px-6 text-[14px] font-semibold leading-5 text-[#0d0d0d] transition-colors duration-150 hover:bg-[rgba(13,13,13,0.04)]"
           onClick={addDraft}
           type="button"
         >
@@ -320,12 +292,12 @@ export function FormBuilder({ initial }: FormBuilderProps) {
           텍스트 입력 필드 추가
         </button>
 
-        <div className={`pt-7 ${FORM_DIVIDER_CLASS_NAME}`}>
-          <div className={CHECKBOX_ROW_CLASS_NAME}>
-            <label className={CHECKBOX_LABEL_CLASS_NAME}>
+        <div className="border-t border-[rgba(13,13,13,0.1)] pt-7">
+          <div className="flex flex-wrap items-center gap-6">
+            <label className="inline-flex cursor-pointer items-center gap-2 text-[14px] font-medium leading-5 text-[#0d0d0d]">
               <input
                 checked={published}
-                className={CHECKBOX_CLASS_NAME}
+                className="size-[17px] cursor-pointer accent-[#0d0d0d]"
                 onChange={(event) => setPublished(event.target.checked)}
                 type="checkbox"
               />
@@ -334,14 +306,14 @@ export function FormBuilder({ initial }: FormBuilderProps) {
           </div>
 
           {error && (
-            <p className={ERROR_CLASS_NAME} role="alert">
+            <p className="text-[13px] leading-5 text-red-500" role="alert">
               {error}
             </p>
           )}
 
           <button
             aria-disabled={!canSave}
-            className={`${PRIMARY_BUTTON_CLASS_NAME} ${canSave ? PRIMARY_BUTTON_READY_CLASS_NAME : PRIMARY_BUTTON_IDLE_CLASS_NAME}`}
+            className={`inline-flex h-12 min-w-[132px] cursor-pointer items-center justify-center self-start rounded-full border-0 px-8 text-[15px] font-semibold leading-6 text-white transition-colors duration-200 ease-out ${canSave ? "bg-[#0d0d0d] hover:bg-[#3c3c3c]" : "bg-[rgba(13,13,13,0.28)]"}`}
             disabled={!canSave || saving}
             type="submit"
           >
@@ -349,6 +321,6 @@ export function FormBuilder({ initial }: FormBuilderProps) {
           </button>
         </div>
       </form>
-    </section>
+    </AdminContent>
   );
 }
