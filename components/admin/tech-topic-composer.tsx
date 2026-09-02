@@ -8,6 +8,7 @@ type Topic = {
   id: number;
   title: string;
   createdAt: string;
+  completed: boolean;
 };
 
 const dateTimeFormatter = new Intl.DateTimeFormat("ko-KR", {
@@ -42,6 +43,7 @@ export function TechTopicComposer() {
         id: Date.now(),
         title,
         createdAt: formatDateTime(new Date()),
+        completed: false,
       },
       ...currentTopics,
     ]);
@@ -75,10 +77,14 @@ export function TechTopicComposer() {
 
       <div className="mt-10">
         <AdminDataTable
-          columns={[{ label: "토픽" }, { label: "날짜", className: "w-40 whitespace-nowrap" }]}
+          columns={[
+            { label: "토픽" },
+            { label: "날짜", className: "w-40 whitespace-nowrap" },
+            { label: "완료", className: "w-24 whitespace-nowrap" },
+          ]}
           emptyMessage="표시할 토픽이 없습니다."
           fixedLayout
-          renderCells={(item) => [item.title, item.createdAt]}
+          renderCells={(item) => [item.title, item.createdAt, item.completed ? "완료" : "미완료"]}
           rows={topics}
         />
       </div>
