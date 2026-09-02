@@ -23,8 +23,8 @@ const COPY = {
 const ROW_TONE: Record<DiffRow["kind"], { left: string; right: string }> = {
   equal: { left: "", right: "" },
   changed: { left: "bg-[#f85149]/10", right: "bg-[#3fb950]/10" },
-  removed: { left: "bg-[#f85149]/10", right: "bg-white/[0.015]" },
-  added: { left: "bg-white/[0.015]", right: "bg-[#3fb950]/10" },
+  removed: { left: "bg-[#f85149]/10", right: "bg-code-panel" },
+  added: { left: "bg-code-panel", right: "bg-[#3fb950]/10" },
 };
 
 function DiffCell({
