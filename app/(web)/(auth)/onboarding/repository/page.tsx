@@ -10,13 +10,13 @@ export const metadata: Metadata = {
 };
 
 type OnboardingRepositoryPageProps = {
-  searchParams: Promise<{ error?: string }>;
+  searchParams: Promise<{ error?: string; github?: string }>;
 };
 
 export default async function OnboardingRepositoryPage({
   searchParams,
 }: OnboardingRepositoryPageProps) {
-  const { error } = await searchParams;
+  const { error, github } = await searchParams;
   const user = await getSessionUser();
 
   if (user?.registrationPending) redirect("/onboarding/nickname");
@@ -24,8 +24,10 @@ export default async function OnboardingRepositoryPage({
   if (user.onboardingCompleted) redirect("/study");
 
   const errorMessage =
-    error === "github-installation"
-      ? "저장소를 하나만 선택한 뒤 다시 설치해 주세요."
+    github === "repository-selection"
+      ? "GitHub App 설치 화면에서 저장소를 하나만 선택해 주세요."
+      : error === "github-installation" || github === "error"
+      ? "GitHub App 설치 또는 저장소 연결을 완료하지 못했습니다. 다시 시도해 주세요."
       : undefined;
 
   return (
@@ -33,7 +35,10 @@ export default async function OnboardingRepositoryPage({
       <section className="w-full max-w-[560px]">
         <h1 className="text-[26px] font-normal leading-8">GitHub 저장소 연결</h1>
 
-        <ConnectRepositoryForm errorMessage={errorMessage} />
+        <ConnectRepositoryForm
+          errorMessage={errorMessage}
+          githubConnected={Boolean(user.githubLogin)}
+        />
       </section>
     </div>
   );
