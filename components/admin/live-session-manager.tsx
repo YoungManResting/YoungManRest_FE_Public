@@ -9,14 +9,6 @@ import { useCallback, useEffect, useRef, useState } from "react";
 
 import { csrfHeader, request } from "@/lib/api-client";
 import {
-  FIELD_CLASS_NAME,
-  FIELD_IDLE_CLASS_NAME,
-  FIELD_INPUT_CLASS_NAME,
-  FIELD_LABEL_CLASS_NAME,
-  PRIMARY_BUTTON_CLASS_NAME,
-  PRIMARY_BUTTON_READY_CLASS_NAME,
-} from "@/lib/form/field-styles";
-import {
   createMeetingSession,
   TRANSCRIPT_DATA_TOPIC,
   type LiveMeetingSession,
@@ -24,9 +16,6 @@ import {
 } from "@/lib/live/chime";
 import type { LiveSession, LiveSessionStart } from "@/lib/live/types";
 
-const INPUT_CLASS_NAME = `${FIELD_INPUT_CLASS_NAME} ${FIELD_IDLE_CLASS_NAME}`;
-const STOP_BUTTON_CLASS_NAME =
-  "inline-flex h-12 min-w-[132px] cursor-pointer items-center justify-center rounded-full border border-[rgba(13,13,13,0.18)] bg-white px-8 text-[15px] font-semibold leading-6 text-[#0d0d0d] transition-colors duration-150 hover:bg-[rgba(13,13,13,0.04)] disabled:cursor-not-allowed disabled:opacity-40";
 const MAX_TRANSCRIPT_MESSAGE_BYTES = 1_900;
 const MAX_TRANSCRIPTION_RECONNECT_ATTEMPTS = 3;
 const TRANSCRIPTION_RECONNECT_DELAY_MS = 3_000;
@@ -567,12 +556,12 @@ export function LiveSessionManager({
         void startSession();
       }}
     >
-      <div className={FIELD_CLASS_NAME}>
-        <label className={FIELD_LABEL_CLASS_NAME} htmlFor="live-session-name">
+      <div className="flex flex-col">
+        <label className="text-[14px] font-medium leading-5 text-[#0d0d0d] [word-break:keep-all]" htmlFor="live-session-name">
           라이브세션 이름
         </label>
         <input
-          className={INPUT_CLASS_NAME}
+          className="mt-2.5 h-12 w-full rounded-lg border border-[rgba(13,13,13,0.18)] bg-white px-3.5 py-0 text-[15px] leading-6 text-[#0d0d0d] outline-0 transition-colors duration-150 placeholder:text-[rgba(13,13,13,0.34)] focus:border-[#0d0d0d]"
           id="live-session-name"
           name="sessionName"
           onChange={(event) => setSessionName(event.target.value)}
@@ -580,12 +569,12 @@ export function LiveSessionManager({
           value={sessionName}
         />
       </div>
-      <div className={FIELD_CLASS_NAME}>
-        <label className={FIELD_LABEL_CLASS_NAME} htmlFor="live-presenter-name">
+      <div className="flex flex-col">
+        <label className="text-[14px] font-medium leading-5 text-[#0d0d0d] [word-break:keep-all]" htmlFor="live-presenter-name">
           발표자 이름
         </label>
         <input
-          className={INPUT_CLASS_NAME}
+          className="mt-2.5 h-12 w-full rounded-lg border border-[rgba(13,13,13,0.18)] bg-white px-3.5 py-0 text-[15px] leading-6 text-[#0d0d0d] outline-0 transition-colors duration-150 placeholder:text-[rgba(13,13,13,0.34)] focus:border-[#0d0d0d]"
           id="live-presenter-name"
           name="presenterName"
           onChange={(event) => setPresenterName(event.target.value)}
@@ -593,12 +582,12 @@ export function LiveSessionManager({
           value={presenterName}
         />
       </div>
-      <div className={FIELD_CLASS_NAME}>
-        <label className={FIELD_LABEL_CLASS_NAME} htmlFor="live-password">
+      <div className="flex flex-col">
+        <label className="text-[14px] font-medium leading-5 text-[#0d0d0d] [word-break:keep-all]" htmlFor="live-password">
           비밀번호
         </label>
         <input
-          className={INPUT_CLASS_NAME}
+          className="mt-2.5 h-12 w-full rounded-lg border border-[rgba(13,13,13,0.18)] bg-white px-3.5 py-0 text-[15px] leading-6 text-[#0d0d0d] outline-0 transition-colors duration-150 placeholder:text-[rgba(13,13,13,0.34)] focus:border-[#0d0d0d]"
           id="live-password"
           inputMode="numeric"
           maxLength={6}
@@ -612,7 +601,7 @@ export function LiveSessionManager({
       </div>
       <div className="flex flex-nowrap items-center gap-3">
         <button
-          className={`${PRIMARY_BUTTON_CLASS_NAME} ${PRIMARY_BUTTON_READY_CLASS_NAME} disabled:cursor-not-allowed disabled:opacity-40`}
+          className="inline-flex h-12 min-w-[132px] cursor-pointer items-center justify-center self-start rounded-full border-0 bg-[#0d0d0d] px-8 text-[15px] font-semibold leading-6 text-white transition-colors duration-200 ease-out hover:bg-[#3c3c3c] disabled:cursor-not-allowed disabled:opacity-40"
           disabled={!canStart}
           type="submit"
         >
@@ -623,7 +612,7 @@ export function LiveSessionManager({
               : "발표 시작"}
         </button>
         <button
-          className={STOP_BUTTON_CLASS_NAME}
+          className="inline-flex h-12 min-w-[132px] cursor-pointer items-center justify-center rounded-full border border-[rgba(13,13,13,0.18)] bg-white px-8 text-[15px] font-semibold leading-6 text-[#0d0d0d] transition-colors duration-150 hover:bg-[rgba(13,13,13,0.04)] disabled:cursor-not-allowed disabled:opacity-40"
           disabled={!activeSession || saving}
           onClick={() => void stopSession()}
           type="button"
