@@ -27,7 +27,15 @@ export async function request<T>(path: string, init?: RequestInit): Promise<T> {
 
   if (!response.ok) {
     const body = await response.json().catch(() => null);
-    throw new ApiError(body?.message ?? "요청을 처리하지 못했습니다.", response.status);
+    const fallbackMessage =
+      response.status === 401
+        ? "로그인이 만료되었습니다. 다시 로그인해 주세요."
+        : response.status === 403
+          ? "보안 토큰이 만료되었습니다. 페이지를 새로고침한 뒤 다시 시도해 주세요."
+          : response.status >= 500
+            ? `서버에서 요청을 처리하지 못했습니다. (HTTP ${response.status})`
+            : `요청에 실패했습니다. (HTTP ${response.status})`;
+    throw new ApiError(body?.message ?? fallbackMessage, response.status);
   }
 
   const body = await response.text();
@@ -46,4 +54,8 @@ export async function csrfHeader(): Promise<Record<string, string>> {
   }
 
   return csrfHeaderPromise;
+}
+
+export function resetCsrfHeader() {
+  csrfHeaderPromise = null;
 }

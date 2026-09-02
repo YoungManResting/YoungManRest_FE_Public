@@ -489,6 +489,8 @@ export function Workspace({
                             language={activeFile.language}
                             fileName={activeFile.name}
                             studyGroupName={studyGroupName}
+                            githubLogin={currentUser?.githubLogin ?? null}
+                            repository={currentUser?.repository ?? null}
                             initialVisualization={
                               initialVisualization?.sourceCodeId ===
                               activeFile.sourceCodeId

@@ -141,6 +141,27 @@ export async function updateStudySourceCodeCompletion(
   );
 }
 
+export async function pushStudySourceCodeToGitHub(
+  studyGroupId: number,
+  sourceCodeId: number,
+  repositoryId: number,
+  content: string,
+  commitMessage?: string,
+) {
+  return request<{
+    path: string;
+    repositoryUrl: string;
+    commitUrl: string;
+  }>(
+    `/api/study-groups/${studyGroupId}/source-codes/${sourceCodeId}/github-push`,
+    {
+      method: "POST",
+      headers: { ...(await csrfHeader()), "Content-Type": "application/json" },
+      body: JSON.stringify({ repositoryId, content, commitMessage }),
+    },
+  );
+}
+
 export async function getSourceCodeMemo(
   studyGroupId: number,
   sourceCodeId: number,

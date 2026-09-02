@@ -1,7 +1,8 @@
 import Image from "next/image";
 import Link from "next/link";
-import { Clock, Eye, Hash, MessageCircle, Search, User } from "lucide-react";
+import { Clock, Eye, Hash, MessageCircle, User } from "lucide-react";
 
+import { CommunityPostSearch } from "@/components/community/community-post-search";
 import { formatCommunityPostListDate } from "@/lib/community/date";
 import type { CommunityPost } from "@/lib/community/server-api";
 import { communityPostHref } from "@/lib/community/post-url";
@@ -80,28 +81,7 @@ export function CommunityPostSections({
     <div className="w-full pb-28">
       <h1 className="sr-only">{isSearching ? "검색결과" : `${categoryLabel} 게시글`}</h1>
       <div className="mb-10 flex gap-3">
-        <form action="" className="relative min-w-0 flex-1" method="get" role="search">
-          <label className="sr-only" htmlFor="community-post-search">
-            게시글 검색
-          </label>
-          <input
-            id="community-post-search"
-            name="q"
-            type="text"
-            defaultValue={searchQuery}
-            enterKeyHint="search"
-            maxLength={100}
-            placeholder="게시글을 검색해 보세요."
-            className="h-9 w-full rounded-full border border-[#e5e8eb] bg-white px-3 pr-10 text-sm text-[#333d4b] outline-none placeholder:text-[#8b95a1] focus:border-[#3182f6]"
-          />
-          <button
-            type="submit"
-            aria-label="게시글 검색"
-            className="absolute right-3 top-1/2 inline-flex size-5 -translate-y-1/2 cursor-pointer items-center justify-center text-[#6b7684]"
-          >
-            <Search aria-hidden="true" className="size-5" />
-          </button>
-        </form>
+        <CommunityPostSearch searchQuery={searchQuery} />
         {showWriteAction && (
           <Link
             href="/community/write"
