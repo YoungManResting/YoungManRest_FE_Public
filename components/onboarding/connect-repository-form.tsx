@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useRouter } from "next/navigation";
 
 import {
   disconnectGitHub,
@@ -19,6 +20,7 @@ export function ConnectRepositoryForm({
   errorMessage,
   githubConnected = false,
 }: ConnectRepositoryFormProps) {
+  const router = useRouter();
   const [error, setError] = useState(errorMessage ?? "");
   const [busy, setBusy] = useState(false);
   const [repositories, setRepositories] = useState<AvailableRepository[]>([]);
@@ -52,7 +54,7 @@ export function ConnectRepositoryForm({
     setError("");
     try {
       await selectGitHubRepository(repositoryId);
-      window.location.assign("/study");
+      router.push("/study");
     } catch (caughtError) {
       setError(caughtError instanceof Error ? caughtError.message : "저장소 연결에 실패했습니다.");
       setBusy(false);

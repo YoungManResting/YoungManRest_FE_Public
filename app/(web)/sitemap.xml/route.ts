@@ -3,6 +3,7 @@ import { SITE_ORIGIN } from "@/lib/site";
 
 const SITEMAP_PATHS = [
   "/sitemaps/sitemap-landing.xml",
+  "/sitemaps/sitemap-ai-competency.xml",
   "/sitemaps/sitemap-study.xml",
   "/sitemaps/sitemap-community.xml",
   "/sitemaps/sitemap-live.xml",
