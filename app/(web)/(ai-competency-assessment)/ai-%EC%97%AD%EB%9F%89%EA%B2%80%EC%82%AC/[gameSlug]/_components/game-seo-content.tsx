@@ -1,5 +1,4 @@
 import Link from "next/link";
-import Image from "next/image";
 
 export type GameSeoContent = {
   image: string;
@@ -177,6 +176,7 @@ export function GameSeoArticle({
     <article className="mx-auto w-full max-w-[900px] px-6 pb-16 pt-4 text-[#4e5968] max-[640px]:px-5">
       <section className="mx-auto max-w-[700px]">
         <p className="text-[15px] leading-7">{content.overview}</p>
+        {/*
         <figure className="mt-8 overflow-hidden rounded-2xl bg-[#f2f4f6]">
           <Image
             alt={`${gameTitle} AI 역량검사 게임 연습 이미지`}
@@ -187,6 +187,7 @@ export function GameSeoArticle({
             width={1536}
           />
         </figure>
+        */}
       </section>
 
       <section className="mx-auto mt-12 max-w-[700px]">

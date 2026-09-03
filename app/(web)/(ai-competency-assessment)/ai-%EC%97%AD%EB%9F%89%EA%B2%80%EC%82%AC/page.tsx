@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import Image from "next/image";
 import Link from "next/link";
 import { ChevronRight } from "lucide-react";
 import ReactMarkdown from "react-markdown";
@@ -247,6 +246,7 @@ export default function AiCompetencyAssessmentPage() {
       <h1 className="mx-auto w-full max-w-[900px] px-6 pt-12 text-center text-[34px] font-bold leading-[1.18] tracking-[-0.03em] text-[#1d1d1f] max-[640px]:px-5 max-[640px]:pt-10">
         AI 역량검사 전략게임을 무료로 연습해보세요
       </h1>
+      {/*
       <figure className="mx-auto mt-8 w-full max-w-[900px] overflow-hidden rounded-2xl bg-[#f2f4f6] px-6 max-[640px]:px-5">
         <Image
           alt="가위바위보, 도형 회전하기, 길 만들기 등 AI 역량검사 전략게임을 상징하는 학습 도구"
@@ -258,6 +258,7 @@ export default function AiCompetencyAssessmentPage() {
           width={1536}
         />
       </figure>
+      */}
       <div className="mx-auto grid w-full max-w-[900px] grid-cols-3 gap-4 px-6 py-12 max-[720px]:grid-cols-2 max-[640px]:px-5 max-[480px]:grid-cols-1">
         {GAMES.map(({ title, competencies }) => (
           <Link
