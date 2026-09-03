@@ -1,13 +1,11 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 
-import { RpsGame } from "@/components/games/rps/rps-game";
 import { getSessionUser } from "@/lib/session";
 
 import { GAME_SEO_CONTENT, GameSeoArticle } from "./_components/game-seo-content";
 import { createGameSlug, GAMES } from "../_lib/games";
-
-const RPS_SLUG = createGameSlug("가위바위보");
+import { GAME_COMPONENTS } from "./_lib/game-components";
 
 export function generateStaticParams() {
   return GAMES.map(({ title }) => ({ gameSlug: createGameSlug(title) }));
@@ -92,22 +90,13 @@ export default async function AiCompetencyAssessmentGamePage({
     })),
   };
 
-  if (decodedGameSlug === RPS_SLUG) {
-    const user = await getSessionUser();
+  const Game = GAME_COMPONENTS[game.gameKey];
 
-    return (
-      <>
-        <script
-          type="application/ld+json"
-          dangerouslySetInnerHTML={{
-            __html: JSON.stringify(faqJsonLd).replace(/</g, "\\u003c"),
-          }}
-        />
-        <RpsGame isLoggedIn={Boolean(user?.authenticated)} />
-        <GameSeoArticle gameTitle={game.title} content={content} />
-      </>
-    );
+  if (!Game) {
+    notFound();
   }
+
+  const user = await getSessionUser();
 
   return (
     <>
@@ -117,6 +106,7 @@ export default async function AiCompetencyAssessmentGamePage({
           __html: JSON.stringify(faqJsonLd).replace(/</g, "\\u003c"),
         }}
       />
+      <Game isLoggedIn={Boolean(user?.authenticated)} />
       <GameSeoArticle gameTitle={game.title} content={content} />
     </>
   );

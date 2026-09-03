@@ -1,16 +1,16 @@
 import Link from "next/link";
+import type { ReactNode } from "react";
 
-import { MODE_COPY, PERSPECTIVE_COPY, ROUND_COPY } from "@/lib/games/rps/rps-labels";
-import type { RpsLocalRecord } from "@/lib/games/rps/rps-local-history";
-import type {
-  Perspective,
-  RpsAccuracyStat,
-  RpsGameResult,
-} from "@/lib/games/rps/rps-types";
+import type { GameSaveStatus } from "@/components/games/shared/use-game-session";
+import {
+  formatAccuracy,
+  formatReactionTime,
+  MODE_LABEL,
+} from "@/lib/games/shared/game-labels";
+import type { GameRecord } from "@/lib/games/shared/game-local-history";
+import type { AccuracyStat } from "@/lib/games/shared/game-metrics";
+import type { GameResult } from "@/lib/games/shared/game-types";
 
-export type RpsSaveStatus = "saving" | "server" | "local";
-
-const PERSPECTIVES: readonly Perspective[] = ["ME", "OPPONENT"];
 const HISTORY_PREVIEW_COUNT = 5;
 
 const historyDateFormat = new Intl.DateTimeFormat("ko-KR", {
@@ -20,15 +20,13 @@ const historyDateFormat = new Intl.DateTimeFormat("ko-KR", {
   minute: "2-digit",
 });
 
-function formatAccuracy(accuracy: number | null) {
-  return accuracy === null ? "—" : `${accuracy}%`;
-}
+export type ResultMetric = { label: string; value: string };
+export type ResultBreakdown = {
+  title: string;
+  rows: ReadonlyArray<{ label: string; stat: AccuracyStat }>;
+};
 
-function formatReactionTime(reactionTimeMs: number | null) {
-  return reactionTimeMs === null ? "—" : `${(reactionTimeMs / 1000).toFixed(2)}초`;
-}
-
-function Metric({ label, value }: { label: string; value: string }) {
+function Metric({ label, value }: ResultMetric) {
   return (
     <div className="rounded-2xl bg-[#f9fafb] px-4 py-3 text-left">
       <dt className="text-[13px] font-medium text-[#8b95a1]">{label}</dt>
@@ -37,7 +35,7 @@ function Metric({ label, value }: { label: string; value: string }) {
   );
 }
 
-function AccuracyRow({ label, stat }: { label: string; stat: RpsAccuracyStat }) {
+function AccuracyRow({ label, stat }: { label: string; stat: AccuracyStat }) {
   return (
     <li>
       <div className="flex items-baseline justify-between gap-3">
@@ -63,7 +61,7 @@ function SaveNotice({
   saveStatus,
   isLoggedIn,
 }: {
-  saveStatus: RpsSaveStatus;
+  saveStatus: GameSaveStatus;
   isLoggedIn: boolean;
 }) {
   if (saveStatus === "saving") {
@@ -71,7 +69,9 @@ function SaveNotice({
   }
 
   if (saveStatus === "server") {
-    return <p className="mt-4 text-center text-[13px] text-[#8b95a1]">기록을 계정에 저장했습니다.</p>;
+    return (
+      <p className="mt-4 text-center text-[13px] text-[#8b95a1]">기록을 계정에 저장했습니다.</p>
+    );
   }
 
   if (isLoggedIn) {
@@ -85,7 +85,10 @@ function SaveNotice({
   return (
     <p className="mt-4 text-center text-[13px] text-[#8b95a1]">
       이 기기에서만 기록됩니다.{" "}
-      <Link href="/login" className="font-semibold text-[#3182f6] underline-offset-2 hover:underline">
+      <Link
+        href="/login"
+        className="font-semibold text-[#3182f6] underline-offset-2 hover:underline"
+      >
         로그인
       </Link>
       하면 기록을 계정에 보관할 수 있어요.
@@ -93,30 +96,35 @@ function SaveNotice({
   );
 }
 
-export function RpsResultPanel({
+/** 공통 지표를 보여주고 기록 저장 상태를 안내하는 결과 화면. */
+export function GameResultPanel({
   result,
+  summary,
+  scoreLabel = "정확도",
+  metrics,
+  breakdowns,
+  note,
   saveStatus,
   localHistory,
   isLoggedIn,
   onRestart,
 }: {
-  result: RpsGameResult;
-  saveStatus: RpsSaveStatus;
-  localHistory: RpsLocalRecord[];
+  result: GameResult;
+  summary: string;
+  scoreLabel?: string;
+  metrics: ReadonlyArray<ResultMetric>;
+  breakdowns: ReadonlyArray<ResultBreakdown>;
+  note?: ReactNode;
+  saveStatus: GameSaveStatus;
+  localHistory: GameRecord[];
   isLoggedIn: boolean;
   onRestart: () => void;
 }) {
-  const summary = [
-    MODE_COPY[result.mode].label,
-    result.selectedRound ? `라운드 ${result.selectedRound}` : "라운드 1~3",
-    `${Math.round(result.durationMs / 1000)}초`,
-  ].join(" · ");
-
   return (
-    <section className="mt-8">
+    <section>
       <div className="rounded-3xl border border-[#e5e8eb] bg-white p-6 text-center">
         <p className="text-[13px] font-medium text-[#8b95a1]">{summary}</p>
-        <p className="mt-4 text-[13px] font-semibold text-[#3182f6]">정확도</p>
+        <p className="mt-4 text-[13px] font-semibold text-[#3182f6]">{scoreLabel}</p>
         <p className="text-[44px] font-bold leading-[1.1] tabular-nums text-[#191f28]">
           {formatAccuracy(result.accuracy)}
         </p>
@@ -124,37 +132,28 @@ export function RpsResultPanel({
           {result.totalCount}문항 중 {result.correctCount}문항 정답
         </p>
         <dl className="mt-6 grid grid-cols-2 gap-3 max-[420px]:grid-cols-1">
-          <Metric
-            label="평균 반응 속도"
-            value={formatReactionTime(result.averageReactionTimeMs)}
-          />
-          <Metric label="최고 연속 정답" value={`${result.bestStreak}개`} />
+          {metrics.map((metric) => (
+            <Metric key={metric.label} {...metric} />
+          ))}
         </dl>
       </div>
 
-      <div className="mt-4 rounded-3xl border border-[#e5e8eb] bg-white p-6">
-        <h2 className="text-[15px] font-bold text-[#191f28]">관점별 정확도</h2>
-        <ul className="mt-4 space-y-4">
-          {PERSPECTIVES.map((perspective) => (
-            <AccuracyRow
-              key={perspective}
-              label={PERSPECTIVE_COPY[perspective].badge}
-              stat={result.detail.byPerspective[perspective]}
-            />
+      {breakdowns.length > 0 ? (
+        <div className="mt-4 rounded-3xl border border-[#e5e8eb] bg-white p-6">
+          {breakdowns.map(({ title, rows }, index) => (
+            <div key={title} className={index === 0 ? "" : "mt-8"}>
+              <h2 className="text-[15px] font-bold text-[#191f28]">{title}</h2>
+              <ul className="mt-4 space-y-4">
+                {rows.map((row) => (
+                  <AccuracyRow key={row.label} label={row.label} stat={row.stat} />
+                ))}
+              </ul>
+            </div>
           ))}
-        </ul>
+        </div>
+      ) : null}
 
-        <h2 className="mt-8 text-[15px] font-bold text-[#191f28]">라운드별 정확도</h2>
-        <ul className="mt-4 space-y-4">
-          {result.detail.byRound.map(({ round, ...stat }) => (
-            <AccuracyRow
-              key={round}
-              label={`라운드 ${round} · ${ROUND_COPY[round].title}`}
-              stat={stat}
-            />
-          ))}
-        </ul>
-      </div>
+      {note ? <div className="mt-4">{note}</div> : null}
 
       <SaveNotice saveStatus={saveStatus} isLoggedIn={isLoggedIn} />
 
@@ -187,7 +186,7 @@ export function RpsResultPanel({
                   {historyDateFormat.format(new Date(record.completedAt))}
                 </span>
                 <span className="font-medium tabular-nums text-[#4e5968]">
-                  {MODE_COPY[record.mode].label} · {formatAccuracy(record.accuracy)} ·{" "}
+                  {MODE_LABEL[record.mode]} · {formatAccuracy(record.accuracy)} ·{" "}
                   {formatReactionTime(record.averageReactionTimeMs)}
                 </span>
               </li>

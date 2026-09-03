@@ -1,3 +1,6 @@
+import type { AccuracyStat } from "@/lib/games/shared/game-metrics";
+import type { GameResult } from "@/lib/games/shared/game-types";
+
 /**
  * 가위바위보 게임의 규칙·문항·결과 계약.
  * 기획: docs/AI-역량검사/게임기획/가위바위보.md
@@ -9,8 +12,6 @@ export type Hand = "SCISSORS" | "ROCK" | "PAPER";
 export type Perspective = "ME" | "OPPONENT";
 
 export type RpsRound = 1 | 2 | 3;
-
-export type RpsMode = "practice" | "real";
 
 export type RpsQuestion = {
   id: string;
@@ -33,28 +34,13 @@ export type RpsResponse = {
   reactionTimeMs: number;
 };
 
-export type RpsAccuracyStat = {
-  total: number;
-  correct: number;
-  /** 시도 문항이 없으면 `null` */
-  accuracy: number | null;
-};
-
 export type RpsResultDetail = {
-  byPerspective: Record<Perspective, RpsAccuracyStat>;
-  byRound: Array<RpsAccuracyStat & { round: RpsRound }>;
+  byPerspective: Record<Perspective, AccuracyStat>;
+  byRound: Array<AccuracyStat & { round: RpsRound }>;
 };
 
-export type RpsGameResult = {
+export type RpsGameResult = GameResult<RpsResultDetail> & {
   gameSlug: "rps";
-  mode: RpsMode;
   /** 연습 모드에서 단일 라운드를 선택했을 때만 값을 남긴다. */
   selectedRound: RpsRound | null;
-  durationMs: number;
-  totalCount: number;
-  correctCount: number;
-  accuracy: number | null;
-  averageReactionTimeMs: number | null;
-  bestStreak: number;
-  detail: RpsResultDetail;
 };
