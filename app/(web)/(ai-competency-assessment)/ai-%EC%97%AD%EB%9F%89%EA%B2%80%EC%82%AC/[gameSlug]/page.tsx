@@ -1,12 +1,10 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 
-import { RpsGame } from "@/components/games/rps/rps-game";
 import { getSessionUser } from "@/lib/session";
 
 import { createGameSlug, GAMES } from "../_lib/games";
-
-const RPS_SLUG = createGameSlug("가위바위보");
+import { GAME_COMPONENTS } from "./_lib/game-components";
 
 export function generateStaticParams() {
   return GAMES.map(({ title }) => ({ gameSlug: createGameSlug(title) }));
@@ -38,11 +36,13 @@ export default async function AiCompetencyAssessmentGamePage({
     notFound();
   }
 
-  if (decodedGameSlug === RPS_SLUG) {
-    const user = await getSessionUser();
+  const Game = GAME_COMPONENTS[game.gameKey];
 
-    return <RpsGame isLoggedIn={Boolean(user?.authenticated)} />;
+  if (!Game) {
+    notFound();
   }
 
-  return <div className="min-h-full bg-white" />;
+  const user = await getSessionUser();
+
+  return <Game isLoggedIn={Boolean(user?.authenticated)} />;
 }

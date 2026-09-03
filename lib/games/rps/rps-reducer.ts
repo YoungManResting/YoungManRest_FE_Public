@@ -1,11 +1,6 @@
 import { getCorrectHand } from "@/lib/games/rps/rps-question-factory";
-import type {
-  Hand,
-  RpsMode,
-  RpsQuestion,
-  RpsResponse,
-  RpsRound,
-} from "@/lib/games/rps/rps-types";
+import type { Hand, RpsQuestion, RpsResponse, RpsRound } from "@/lib/games/rps/rps-types";
+import type { GameMode } from "@/lib/games/shared/game-types";
 
 export const ALL_ROUNDS: readonly RpsRound[] = [1, 2, 3];
 
@@ -26,7 +21,7 @@ export type RpsPhase =
 
 export type RpsState = {
   phase: RpsPhase;
-  mode: RpsMode;
+  mode: GameMode;
   /** 연습 모드에서 고른 단일 라운드. `null`이면 전체 라운드를 진행한다. */
   selectedRound: RpsRound | null;
   rounds: readonly RpsRound[];
@@ -42,7 +37,7 @@ export type RpsState = {
 };
 
 export type RpsAction =
-  | { type: "SELECT_MODE"; mode: RpsMode }
+  | { type: "SELECT_MODE"; mode: GameMode }
   | { type: "SELECT_ROUND"; round: RpsRound | null }
   | { type: "START" }
   | { type: "START_ROUND"; question: RpsQuestion; now: number }
@@ -73,7 +68,13 @@ export function createInitialRpsState(): RpsState {
 
 /** 라운드 시간이 끝나면 진행 중이던 문항은 응답 없이 버린다. */
 function finishRound(state: RpsState): RpsState {
-  return { ...state, phase: "ROUND_FINISHED", question: null, lastResponse: null, roundEndsAt: null };
+  return {
+    ...state,
+    phase: "ROUND_FINISHED",
+    question: null,
+    lastResponse: null,
+    roundEndsAt: null,
+  };
 }
 
 function isRoundOver(state: RpsState, now: number) {
@@ -130,7 +131,11 @@ export function rpsReducer(state: RpsState, action: RpsAction): RpsState {
 
     case "REVEAL_QUESTION": {
       if (state.phase !== "QUESTION_CUE" || !state.question) return state;
-      return { ...state, phase: "ANSWERING", question: { ...state.question, startedAt: action.now } };
+      return {
+        ...state,
+        phase: "ANSWERING",
+        question: { ...state.question, startedAt: action.now },
+      };
     }
 
     case "SUBMIT_ANSWER": {
