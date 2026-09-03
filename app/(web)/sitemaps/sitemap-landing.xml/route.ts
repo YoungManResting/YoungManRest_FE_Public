@@ -19,5 +19,10 @@ export function GET() {
       changeFrequency: "monthly",
       priority: 0.8,
     },
+    {
+      url: `${SITE_ORIGIN}/ai-%EC%97%AD%EB%9F%89%EA%B2%80%EC%82%AC`,
+      changeFrequency: "monthly",
+      priority: 0.8,
+    },
   ]);
 }
