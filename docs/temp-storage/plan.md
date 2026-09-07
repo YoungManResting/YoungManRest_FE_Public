@@ -1,1252 +1,288 @@
 # Temp Storage 기획 및 기술 설계 문서
 
-## 1. 개요
+## 1. 확정 정책
 
-`Temp Storage`는 웹페이지상에 제공되는 **20개의 임시 디지털 파일 보관함**을 이용하여 사용자가 파일을 일시적으로 보관하고, 비밀번호를 알고 있는 다른 사용자가 해당 파일을 **1회만 다운로드**할 수 있도록 제공하는 기능이다.
+`Temp Storage`는 비로그인 사용자가 20개의 임시 보관함 중 하나에 파일을 올리고, 보관함 번호와 비밀번호를 전달해 파일을 받는 서비스다.
 
-각 보관함은 하나의 파일만 저장할 수 있으며 다음 조건을 가진다.
+| 항목 | 확정 정책 |
+| --- | --- |
+| 보관함 | 1 ~ 20, 보관함당 파일 1개 이상 |
+| 용량 | 파일별이 아닌 **보관함 내 파일 총합** 100 MiB (`104857600` bytes) 이하 |
+| 보관 시간 | 모든 파일의 업로드 완료 시점부터 10분 |
+| 다운로드 | 업로드 1건당 **다운로드 세션 최대 2회** |
+| 다운로드 세션 | 한 번의 사용자 다운로드 시작과 그 Range/재개 요청 묶음. HTTP 요청 수가 아니다. |
+| 익명 이용 | 허용. 비로그인 세션은 동시에 보관함 하나만 예약 또는 점유 가능 |
+| 악용 방지 | 업로드 예약·비밀번호 검증·다운로드 URL 발급에 IP/세션/보관함 기준 rate limit 적용 |
+| 업로드 | Browser → S3 Presigned POST. Spring은 파일 바이트를 중계하지 않는다. |
+| 다운로드 | Browser → 전용 Download CloudFront → Lambda@Edge → Private S3 |
+| 상태 전달 | 기존 collaboration WebSocket을 공용화해 `temp-storage` 채널로 전달 |
+| 장애 정책 | 공유 Valkey 장애와 상태 유실은 허용한다. reconciliation 및 별도 알람은 구현하지 않는다. |
 
-* 보관함 개수: **20개**
-* 보관함 번호: **1 ~ 20**
-* 보관함당 최대 파일 크기: **100MB**
-* 보관 가능 시간: **업로드 완료 후 10분**
-* 다운로드 횟수: **1회**
-* 파일 다운로드가 시작되거나 10분이 경과하면 보관함을 비운다.
-* 실제 파일은 AWS S3에 저장한다.
-* 파일 업로드/다운로드 트래픽은 가능한 한 Spring 서버를 통과시키지 않는다.
-* Redis를 보관함 실시간 상태 및 일회성 토큰 관리에 활용한다.
-* WebSocket을 통해 보관함 상태 변경을 실시간으로 클라이언트에 전달한다.
-* 주요 사용 기록은 기존 DB에 영구 로그로 저장한다.
+비밀번호는 현재 UI와 같은 6자리 숫자를 사용한다. Redis와 DB에는 원문을 저장하지 않고 Argon2 또는 BCrypt 해시만 보관한다.
 
----
+## 2. AWS 리소스와 접근 경계
 
-# 2. 사용 AWS 리소스
+| 환경 | 업로드 버킷 | 기존 자산 CDN | Temp Storage 다운로드 |
+| --- | --- | --- | --- |
+| Development | `youngmanrested-dev` | `dev.cdn.쉬었음.com` | 개발용 전용 Download CloudFront |
+| Production | `youngmanrested-prod` | `cdn.쉬었음.com` | 운영용 전용 Download CloudFront |
 
-## Development
+파일 키는 원본 이름을 쓰지 않는다.
 
 ```text
-S3 Bucket
-youngmanrested-dev
+temp-storage/{lockerId}/{uploadId}/{fileId}
 ```
 
-## Production
+예시:
 
 ```text
-S3 Bucket
-youngmanrested-prod
+temp-storage/7/550e8400-e29b-41d4-a716-446655440000/9f0a0789-5535-4b06-bbca-9b7b7227f038
 ```
 
-보관함별 S3 Prefix는 다음 구조를 사용한다.
+`uploadId`와 `fileId`는 각각 UUID다. 기존 보관함의 늦은 삭제 작업과 새 보관함 파일이 충돌하지 않는다.
+
+두 버킷은 Block Public Access를 유지하고, S3 직접 URL은 항상 거부돼야 한다. 특히 기존 자산 CDN은 `temp-storage/*`를 제공하면 안 된다. 기존 CDN 배포의 넓은 S3 읽기 권한은 이 prefix에서 명시적으로 차단하고, 전용 Download CloudFront의 OAC만 `temp-storage/*`를 읽게 한다.
+
+전용 Download CloudFront는 다음을 사용한다.
+
+* 별도로 확정할 다운로드 전용 별칭과 ACM 인증서
+* Private S3 origin + OAC
+* `/d/*`, `/file/*`만 허용하는 behavior
+* CachingDisabled
+* Viewer Request Lambda@Edge
+* `Content-Disposition: attachment`, `X-Content-Type-Options: nosniff`
+
+Lambda@Edge는 `us-east-1`의 번호 버전 함수로 배포한다. VPC·환경 변수·arm64를 사용할 수 없으므로 Spring consume API의 서비스 인증과 배포 방식은 Edge 제약 안에서 별도로 구현한다. Edge 함수나 URL에 장기 비밀을 하드코딩하지 않는다.
+
+## 3. 전체 흐름
 
 ```text
-/temp-storage/1/
-/temp-storage/2/
-/temp-storage/3/
-...
-/temp-storage/20/
-```
-
-실제 Object Key에는 업로드마다 UUID를 추가한다.
-
-예:
-
-```text
-temp-storage/1/550e8400-e29b-41d4-a716-446655440000
-temp-storage/2/a37cc22f-69aa-4de5-8e44-f2023c350103
-```
-
-즉 다음과 같은 형태를 사용한다.
-
-```text
-temp-storage/{lockerId}/{uploadId}
-```
-
-### UUID를 사용하는 이유
-
-동일한 보관함이 반복적으로 사용되더라도 기존 파일 삭제 작업과 새로운 파일이 충돌하는 것을 방지하기 위함이다.
-
-다음과 같이 원본 파일명을 S3 Key로 직접 사용하지 않는다.
-
-```text
-X temp-storage/1/보고서최종.zip
-```
-
-대신:
-
-```text
-O temp-storage/1/{UUID}
-```
-
-를 사용하고 원본 파일명은 Redis metadata에서 관리한다.
-
----
-
-# 3. 전체 시스템 구성
-
-```text
-                         ┌──────────────┐
-                         │   Next.js    │
-                         └──────┬───────┘
-                                │
-                    REST API / WebSocket
-                                │
-                         ┌──────▼───────┐
-                         │    Spring    │
-                         └───┬─────┬────┘
-                             │     │
-                     metadata│     │history
-                             │     │
-                       ┌─────▼──┐ ┌▼──────┐
-                       │ Redis  │ │  DB   │
-                       └────────┘ └───────┘
-
+                 REST API                         collaboration WebSocket
+Browser ─────────────────────> Spring ─────────────────────────────────> Browser
+                                  │
+                                  ├────────────────────> Valkey
+                                  └────────────────────> PostgreSQL event log
 
 UPLOAD
-
-Browser
-   │
-   │ S3 Presigned POST
-   ▼
-Private S3
-
+Browser ── Presigned POST ──> Private S3
 
 DOWNLOAD
-
-Browser
-   │
-   │ Single-use URL
-   ▼
-CloudFront
-   │
-   ▼
-Lambda@Edge
-   │
-   │ Token validation
-   ▼
-Spring
-   │
-   ▼
-Redis GETDEL
-   │
-   │ ALLOW
-   ▼
-CloudFront
-   │
-   │ OAC
-   ▼
-Private S3
-   │
-   ▼
-CloudFront
-   │
-   ▼
-Browser
+Browser ── /d/{token} ──> Download CloudFront ──> Lambda@Edge
+                                                       │
+                                                       ├──> Spring consume API ──> Valkey
+                                                       └──> OAC ──> Private S3
 ```
 
----
+Spring은 예약, S3 POST 정책 생성, HeadObject 검증, 세션 수 차감, 정리 요청과 로그만 담당한다. 파일 업로드·다운로드 바이트는 Spring을 통과하지 않는다.
 
-# 4. 핵심 설계 원칙
-
-## 4.1 파일 데이터는 Spring 서버를 통과시키지 않는다
-
-업로드:
+## 4. 상태와 세션 제한
 
 ```text
-Browser → S3
+EMPTY ── reserve ──> RESERVED ── complete ──> OCCUPIED
+  ▲                         │                    │
+  │                    reservation TTL       10분 만료
+  └─────────────────────────┴────────────────────┘
+
+OCCUPIED (remainingDownloadCount: 2)
+  └── 다운로드 세션 발급 ──> OCCUPIED (1)
+  └── 두 번째 세션 발급 ──> EMPTY
 ```
 
-다운로드:
+두 번째 다운로드 세션이 발급되면 목록상 보관함은 즉시 `EMPTY`로 돌아가 새 업로드를 받을 수 있다. 이미 발급된 다운로드 세션은 짧은 활성 시간 동안 기존 UUID 파일을 계속 받을 수 있다. 새 업로드는 다른 UUID 경로를 쓰므로 이전 파일의 지연 삭제와 충돌하지 않는다.
+
+각 상태 변경은 `lockerId`, `uploadId`, `reservationToken` 또는 download session ID를 함께 비교하는 Redis Lua CAS로 처리한다. 오래된 complete, 만료, 삭제 요청이 새 보관함 상태를 바꾸면 안 된다.
+
+익명 세션 정책은 다음과 같다.
+
+* `RESERVED` 또는 `OCCUPIED` 보관함이 하나 있으면 같은 세션의 새 예약을 `409 CONFLICT`로 거절한다.
+* 예약 TTL은 3분이다. 만료되면 해당 세션의 예약 연결도 해제한다.
+* 세션 쿠키를 지워 제한을 우회할 수 있으므로 IP 기준 rate limit을 함께 적용한다.
+* 업로드 예약, upload complete, 비밀번호 실패, 다운로드 세션 발급에 각각 독립된 rate limit을 둔다.
+
+## 5. Redis 데이터
 
 ```text
-S3 → CloudFront → Browser
+temp-storage:locker:{lockerId}
+temp-storage:session:{sessionId}
+temp-storage:expiration
+temp-storage:download:{token}
+temp-storage:download-session:{downloadSessionId}
 ```
 
-Spring은 다음 기능만 담당한다.
-
-* 보관함 상태 관리
-* 비밀번호 검증
-* Presigned Upload 생성
-* 파일 metadata 검증
-* 다운로드 token 생성
-* 다운로드 token consume
-* 로그 기록
-* S3 삭제 요청
-
-따라서 100MB 파일을 업로드하거나 다운로드하더라도 Spring 서버의 네트워크 대역폭을 직접 소비하지 않는다.
-
----
-
-# 5. 보관함 상태
-
-보관함은 다음 상태를 가진다.
-
-```text
-EMPTY
-  │
-  │ 사용자가 업로드 시작
-  ▼
-RESERVED
-  │
-  │ S3 Upload 완료
-  ▼
-OCCUPIED
-  │
-  ├───────────────┐
-  │               │
-10분 경과      다운로드 시작
-  │               │
-  ▼               ▼
-EXPIRED         CONSUMED
-  │               │
-  └───────┬───────┘
-          ▼
-        EMPTY
-```
-
-## 상태 정의
-
-### EMPTY
-
-사용 가능한 보관함.
-
-### RESERVED
-
-사용자가 보관함을 선택하고 파일 업로드를 진행하고 있는 상태.
-
-동시에 여러 사용자가 같은 보관함을 점유하지 못하도록 Redis를 이용하여 원자적으로 선점한다.
-
-### OCCUPIED
-
-파일 업로드 및 검증이 정상적으로 완료된 상태.
-
-이 시점부터 **10분 보관 시간이 시작된다.**
-
-### CONSUMED
-
-다운로드 URL이 처음 사용되어 다운로드 권한이 소비된 상태.
-
-사용자 UI에서는 즉시 `EMPTY`로 처리한다.
-
-### EXPIRED
-
-10분이 경과하여 만료된 상태.
-
-S3 Object 삭제 후 `EMPTY`로 변경한다.
-
----
-
-# 6. Redis 설계
-
-Redis를 Temp Storage의 **실시간 Source of Truth**로 사용한다.
-
-DB를 실시간 보관함 상태 관리 용도로 사용하지 않는다.
-
-예:
-
-```text
-temp-storage:locker:1
-temp-storage:locker:2
-...
-temp-storage:locker:20
-```
-
-저장 정보 예:
+`temp-storage:locker:{lockerId}` 예시는 다음과 같다.
 
 ```json
 {
   "status": "OCCUPIED",
   "uploadId": "550e8400-e29b-41d4-a716-446655440000",
-  "objectKey": "temp-storage/1/550e8400-e29b-41d4-a716-446655440000",
-  "originalFileName": "report.zip",
-  "fileSize": 52428800,
-  "contentType": "application/zip",
+  "reservationToken": "...",
+  "files": [
+    {
+      "fileId": "9f0a0789-5535-4b06-bbca-9b7b7227f038",
+      "objectKey": "temp-storage/7/550e8400-e29b-41d4-a716-446655440000/9f0a0789-5535-4b06-bbca-9b7b7227f038",
+      "originalFileName": "report.zip",
+      "fileSize": 52428800,
+      "contentType": "application/zip"
+    }
+  ],
+  "totalFileSize": 52428800,
   "passwordHash": "...",
-  "createdAt": 1788750000000,
+  "remainingDownloadCount": 2,
   "expiresAt": 1788750600000
 }
 ```
 
-비밀번호 원문은 절대 Redis에 저장하지 않는다.
+원본 파일명은 비밀번호 검증 전 목록 응답에 포함하지 않는다. DB 이벤트 로그에도 비밀번호 원문·해시·다운로드 token·파일 내용은 저장하지 않는다.
+
+Valkey는 공유 단일 노드다. 장애·eviction으로 상태, token, 삭제 대기 정보가 유실될 수 있으며 이 기능은 이를 복구하거나 감시하지 않는다. S3 Lifecycle은 상태 복구가 아니라 남은 파일의 최종 삭제 안전망이다.
+
+### DB 영구 로그
+
+실시간 상태와 다운로드 권한은 Valkey에만 두되, 운영 추적용 이벤트는 기존 DB의 `temp_storage_event_log`에 기록한다.
 
 ```text
-password
-    ↓
-Argon2 / BCrypt
-    ↓
-passwordHash
+id, locker_id, upload_id, event_type, total_file_size,
+file_count, client_ip_hash, user_agent_hash, created_at
 ```
 
-형태로 저장한다.
+이벤트는 `UPLOAD_COMPLETED`, `DOWNLOAD_SESSION_STARTED`, `EXPIRED`, `DELETE_REQUESTED`, `UPLOAD_FAILED`를 사용한다. 원본 파일명, 비밀번호 원문·hash, reservation token, download token, 파일 내용은 저장하지 않는다.
 
----
+## 6. 업로드
 
-# 7. 보관함 선점
-
-사용자가 비어 있는 보관함을 선택하면 Spring에서 Redis를 통해 해당 보관함을 원자적으로 선점한다.
-
-```text
-EMPTY
-  ↓
-RESERVED
-```
-
-동시에 여러 사용자가 요청하더라도 한 사용자만 성공하도록 구현한다.
-
-Redis Lua Script 또는 `SET NX` 등의 원자적 연산을 사용한다.
-
-예약 상태에는 짧은 TTL을 설정한다.
-
-예:
-
-```text
-TEMP_STORAGE_RESERVATION_TTL = 3분
-```
-
-사용자가 파일 업로드를 시작하고 페이지를 닫는 등의 상황에서도 보관함이 영구적으로 잠기는 것을 방지한다.
-
----
-
-# 8. 파일 업로드
-
-## 8.1 업로드 요청
-
-사용자가 파일을 선택하면 Next.js에서 다음 정보를 얻는다.
-
-```text
-File.name
-File.size
-File.type
-```
-
-Spring API 호출:
+### 6.1 예약과 Presigned POST 발급
 
 ```http
-POST /api/temp-storage/{lockerId}/upload
+POST /api/temp-storage/{lockerId}/reserve
 ```
-
-예:
 
 ```json
 {
-  "fileName": "report.zip",
-  "fileSize": 52428800,
-  "contentType": "application/zip",
-  "password": "1234"
+  "password": "123456",
+  "files": [
+    { "fileName": "report.zip", "fileSize": 52428800, "contentType": "application/zip" },
+    { "fileName": "notes.pdf", "fileSize": 1048576, "contentType": "application/pdf" }
+  ]
 }
 ```
 
----
+Spring은 파일 목록이 비어 있지 않은지, 각 파일명/타입이 유효한지, 모든 `fileSize`의 합이 100 MiB 이하인지 검증한다. 원자적으로 `EMPTY → RESERVED` 전환에 성공한 경우에만 `reservationToken`, `uploadId`, 파일별 고정 object key와 Presigned POST form fields를 반환한다.
 
-# 9. 최대 파일 크기 제한
+S3 POST policy에는 파일별 고정 key, 만료, `content-length-range` 및 허용 content type 조건을 포함한다. 클라이언트가 보내는 용량·MIME 정보는 신뢰하지 않는다.
 
-보관함당 최대 파일 크기는:
+브라우저는 form data로 S3에 직접 POST한다. 두 버킷 CORS는 현존 community 이미지 업로드의 `PUT`을 유지하면서 Temp Storage를 위한 `POST`와 필요한 `Content-Type`, `ETag` 응답 헤더를 허용해야 한다. 허용 Origin은 실제 웹 환경별 origin만 사용한다.
 
-```text
-100MB
-```
-
-로 제한한다.
-
-기준:
-
-```text
-100 × 1024 × 1024
-= 104,857,600 bytes
-```
-
-### 1차 검증
-
-Spring에서 사용자가 전달한 `fileSize`를 검사한다.
-
-```text
-fileSize > 104857600
-→ Reject
-```
-
-### 2차 검증
-
-가능하면 **S3 Presigned POST Policy의 `content-length-range` 조건**을 사용하여 S3에서도 최대 크기를 강제한다.
-
-```text
-0 ~ 104857600 bytes
-```
-
-프론트에서 전달하는 `fileSize`는 조작 가능하므로 프론트 정보만 신뢰하지 않는다.
-
----
-
-# 10. Presigned Upload
-
-파일 업로드에는 **S3 Presigned POST 또는 Presigned PUT**을 사용한다.
-
-100MB 제한을 S3 레벨에서도 적용하기 쉽기 때문에 Presigned POST를 우선 고려한다.
-
-> CloudFront는 다운로드 CDN 용도로 사용하며 업로드는 CloudFront를 거치지 않는다.
-
-업로드 경로:
-
-```text
-Browser
-   │
-   │ Presigned Upload
-   ▼
-S3
-```
-
-Spring이 생성하는 S3 Object Key:
-
-```text
-temp-storage/{lockerId}/{uploadId}
-```
-
----
-
-# 11. 업로드 완료 검증
-
-Browser가 S3 업로드를 완료하면:
+### 6.2 업로드 완료
 
 ```http
 POST /api/temp-storage/{lockerId}/complete
 ```
 
-를 호출한다.
-
-Spring은 클라이언트의 "업로드 완료" 응답을 그대로 신뢰하지 않는다.
-
-S3 `HeadObject`를 호출하여 실제 파일을 검증한다.
-
-검증 내용:
-
-```text
-Object 존재 여부
-실제 Content-Length
-Content-Type
-ETag
+```json
+{ "reservationToken": "..." }
 ```
 
-그리고:
+Spring은 예약과 token을 CAS로 확인하고, 모든 예정 key를 `HeadObject`로 검증한다. 모든 object가 존재하고 실제 총 용량이 100 MiB 이하이며 content type이 정책과 일치해야 한다. 성공하면 `RESERVED → OCCUPIED`, `remainingDownloadCount = 2`, `expiresAt = 완료 시각 + 10분`으로 전환하고 만료 sorted set에 추가한다.
 
-```text
-actualSize <= 100MB
-```
+## 7. 다운로드 세션
 
-인지 확인한다.
-
-정상인 경우:
-
-```text
-RESERVED
-   ↓
-OCCUPIED
-```
-
-로 변경한다.
-
-그리고:
-
-```text
-expiresAt = uploadCompletedAt + 10분
-```
-
-으로 설정한다.
-
----
-
-# 12. 10분 자동 만료
-
-Redis Sorted Set을 이용하여 만료 예정 보관함을 관리한다.
-
-예:
-
-```text
-temp-storage:expiration
-```
-
-member:
-
-```text
-{lockerId}:{uploadId}
-```
-
-score:
-
-```text
-expiresAt timestamp
-```
-
-예:
-
-```text
-ZADD temp-storage:expiration
-1788750600000
-1:550e8400...
-```
-
-Spring Scheduler가 주기적으로 만료 항목을 확인한다.
-
-예:
-
-```text
-1초 단위
-```
-
-처리:
-
-```text
-expiresAt <= NOW
-        ↓
-Redis 보관함 만료 처리
-        ↓
-WebSocket EMPTY 이벤트
-        ↓
-S3 DeleteObject
-        ↓
-DB 만료 로그 기록
-```
-
-S3 삭제 실패 시에는 별도의 Retry 대상으로 관리한다.
-
----
-
-# 13. 다운로드 인증
-
-사용자가 사용 중인 보관함을 선택하고 비밀번호를 입력한다.
+### 7.1 비밀번호 확인과 token 발급
 
 ```http
 POST /api/temp-storage/{lockerId}/download
 ```
 
-예:
-
 ```json
-{
-  "password": "1234"
-}
+{ "password": "123456" }
 ```
 
-Spring은:
-
-1. 보관함 존재 확인
-2. 만료 여부 확인
-3. 비밀번호 Hash 검증
-4. 다운로드 Token 생성
-
-을 수행한다.
-
-Token은 충분히 긴 랜덤 값을 사용한다.
-
-예:
+비밀번호가 맞고 `remainingDownloadCount > 0`이면 Spring은 256-bit 임시 download token을 생성해 30~60초 TTL로 Redis에 둔다. 이 token은 다운로드 세션을 시작하기 위한 단발 URL에만 쓰인다.
 
 ```text
-256-bit secure random token
+https://{download-domain}/d/{token}
 ```
 
-Redis:
+### 7.2 Edge consume과 2회 제한
+
+`/d/{token}`의 첫 Viewer Request에서 Lambda@Edge는 Spring consume API를 호출한다. Spring은 Lua CAS로 token을 소비하고, 정확히 한 번 `remainingDownloadCount`를 차감한다.
+
+성공 시 Edge는 새 `downloadSessionId`와 짧은 Secure/HttpOnly cookie를 사용해 `/file/{downloadSessionId}`로 전환한다. `/file/*`의 Edge 검증은 cookie와 session ID가 일치하는 경우에만 S3의 실제 UUID key로 rewrite한다.
+
+이 구조에서 한 download session의 Range 요청과 네트워크 재개는 같은 session으로 통과하며, 추가 다운로드 세션 수를 차감하지 않는다. session TTL이 끝난 뒤 재개는 불가하다. 세 번째 새 다운로드 세션은 `410 GONE`이다.
+
+두 번째 세션 발급 뒤에는 보관함을 목록상 비우고, 기존 파일 삭제는 해당 업로드의 활성 download session TTL이 끝난 뒤 실행한다. 파일은 CloudFront cache에 남기지 않는다.
+
+## 8. WebSocket 공용화
+
+기존 `collab.쉬었음.com` collaboration WebSocket에 Temp Storage 전용 논리 채널을 추가한다. Hocuspocus/Yjs 문서 협업 메시지와 Temp Storage 이벤트를 같은 payload로 섞지 않는다.
 
 ```text
-temp-storage:download:{token}
+channel: temp-storage
+events: TEMP_STORAGE_RESERVED, TEMP_STORAGE_OCCUPIED, TEMP_STORAGE_EMPTY
 ```
 
-예:
+이벤트에는 `lockerId`, 공개 가능한 `status`, `expiresAt`만 포함한다. 파일명·비밀번호 hash·object key·download token은 어떤 WebSocket 메시지에도 포함하지 않는다. 클라이언트는 Countdown을 `expiresAt - Date.now()`로 표시하고, 연결/재연결 시 `GET /api/temp-storage`로 전체 상태를 다시 동기화한다.
 
-```json
-{
-  "lockerId": 1,
-  "uploadId": "550e8400...",
-  "objectKey": "temp-storage/1/550e8400..."
-}
-```
+공용화에는 frontend뿐 아니라 backend의 publish 계약과 collaboration-server의 채널 인증·broadcast 구현이 필요하다.
 
-Token TTL:
+## 9. 만료와 S3 정리
 
-```text
-30~60초
-```
+Spring scheduler는 `temp-storage:expiration`에서 만료된 `(lockerId, uploadId)`를 claim하고, 현재 locker의 upload ID가 같은 경우에만 `EMPTY`로 바꾼다. 이후 해당 upload ID의 모든 S3 object를 best-effort로 삭제한다.
 
-사용자에게 다음 URL을 반환한다.
+S3 버킷은 versioning이 켜져 있으므로 `temp-storage/` Lifecycle에는 current object expiration 1일, noncurrent version expiration 1일, expired object delete marker 제거를 둔다. multipart 업로드를 도입하면 incomplete multipart upload 중단도 추가한다.
 
-```text
-https://download.example.com/d/{token}
-```
+Lifecycle은 10분 UX를 대체하지 않는다. Redis 장애와 best-effort 삭제 실패 뒤에 S3 객체를 최종 정리하는 역할만 한다.
 
----
+## 10. API와 오류
 
-# 14. 1회 다운로드
+| API | 역할 |
+| --- | --- |
+| `GET /api/temp-storage` | 20개 보관함의 공개 상태와 `expiresAt` 조회 |
+| `POST /api/temp-storage/{lockerId}/reserve` | 세션 제한 검사, 예약, 파일별 Presigned POST 발급 |
+| `POST /api/temp-storage/{lockerId}/complete` | token/CAS 확인, S3 HeadObject 검증, OCCUPIED 전환 |
+| `POST /api/temp-storage/{lockerId}/download` | 비밀번호 확인, 단발 download token 발급 |
+| Edge consume API | 단발 token 소비, 다운로드 세션 생성, 다운로드 횟수 원자적 차감 |
 
-## 목표
+| 상황 | 응답 |
+| --- | --- |
+| 유효하지 않은 locker 또는 경쟁 예약 | `409 CONFLICT` |
+| 같은 익명 세션의 두 번째 점유 | `409 CONFLICT` |
+| 총 용량 100 MiB 초과 | `413 PAYLOAD_TOO_LARGE` |
+| 예약 token 불일치 또는 만료 | `409 CONFLICT` 또는 `410 GONE` |
+| 잘못된 비밀번호 및 rate limit 초과 | 세부 사유를 노출하지 않는 `401/403` 또는 `429` |
+| 다운로드 횟수 소진, token/session 만료 | `410 GONE` |
 
-다운로드 URL은 **처음 한 번만 사용할 수 있다.**
-
-다음 요청은 실패해야 한다.
-
-```text
-1번째 요청 → ALLOW
-2번째 요청 → DENY
-3번째 요청 → DENY
-```
-
-개발자도구에서 URL을 복사하더라도 최초 사용 후 재사용할 수 없어야 한다.
-
----
-
-# 15. CloudFront + Lambda@Edge
-
-CloudFront Distribution의 Temp Storage Download Behavior에 **Viewer Request Lambda@Edge**를 연결한다.
-
-```text
-Browser
-   │
-GET /d/{token}
-   │
-   ▼
-CloudFront
-   │
-Viewer Request
-   ▼
-Lambda@Edge
-```
-
-Lambda@Edge는 Token을 추출한 후 Spring의 내부 인증 API를 호출한다.
-
-예:
-
-```http
-POST /internal/temp-storage/download/consume
-```
-
-Lambda@Edge에서 VPC 내부 Redis에 직접 접근하지 않는다.
-
-구조:
-
-```text
-Lambda@Edge
-      │
-      │ HTTPS
-      ▼
-Spring
-      │
-      ▼
-Redis
-```
-
----
-
-# 16. Redis Single-use 처리
-
-Spring에서는 다음 Redis 명령을 사용한다.
-
-```text
-GETDEL temp-storage:download:{token}
-```
-
-`GETDEL`은 조회와 삭제를 원자적으로 처리한다.
-
-따라서 동시에 여러 요청이 들어와도:
-
-```text
-Request A → metadata 반환 → ALLOW
-Request B → nil → DENY
-Request C → nil → DENY
-```
-
-가 된다.
-
-최초 요청만 다운로드가 허용된다.
-
----
-
-# 17. 다운로드 정의
-
-본 서비스에서 **1회 다운로드**는 다음 의미로 정의한다.
-
-> 정상적인 파일 수신 완료 여부가 아니라 다운로드 URL의 최초 사용, 즉 최초 다운로드 시도 1회를 의미한다.
-
-따라서 최초 요청이 네트워크 문제 등으로 중단되더라도 Token은 이미 소비된 것으로 간주한다.
-
-재다운로드는 허용하지 않는다.
-
-이는 Temp Storage의 보안 및 단순한 상태 관리를 위한 의도된 정책이다.
-
----
-
-# 18. CloudFront → S3
-
-Token 검증이 성공하면 Lambda@Edge에서 요청을 허용하고 CloudFront가 Private S3 Object를 가져온다.
-
-```text
-CloudFront
-    │
-    │ OAC
-    ▼
-Private S3
-```
-
-S3 Bucket은 Public Access를 차단한다.
-
-```text
-Block Public Access = ON
-```
-
-다운로드는 CloudFront OAC를 통해서만 가능하도록 Bucket Policy를 설정한다.
-
-따라서 실제 Object Key를 알아내더라도:
-
-```text
-https://bucket.s3.amazonaws.com/temp-storage/1/xxx
-```
-
-직접 접근하면:
-
-```text
-403 AccessDenied
-```
-
-가 발생해야 한다.
-
----
-
-# 19. CloudFront Cache
-
-Temp Storage 파일은 민감한 임시 파일일 가능성이 있으므로 초기 구현에서는 해당 Behavior의 CloudFront Cache를 비활성화하는 것을 권장한다.
-
-```text
-Cache Policy
-CachingDisabled
-```
-
-필요한 경우 추후 성능 및 비용을 검토하여 변경한다.
-
----
-
-# 20. 다운로드 후 보관함 처리
-
-Token을 최초 Consume한 순간 서비스 상에서는 해당 보관함을 즉시 비운다.
-
-```text
-OCCUPIED
-   ↓
-CONSUMED
-   ↓
-EMPTY
-```
-
-즉 다른 사용자는 즉시 해당 보관함을 다시 사용할 수 있다.
-
-WebSocket:
-
-```json
-{
-  "type": "TEMP_STORAGE_EMPTY",
-  "lockerId": 1
-}
-```
-
-를 broadcast 한다.
-
----
-
-# 21. 다운로드 후 S3 파일 삭제
-
-Token Consume 직후 S3 Object를 바로 삭제하면 CloudFront가 아직 Origin 요청을 시작하기 전에 Object가 삭제되는 Race Condition이 발생할 수 있다.
-
-따라서:
-
-```text
-논리적 삭제
-```
-
-와:
-
-```text
-물리적 S3 삭제
-```
-
-를 분리한다.
-
-### 논리적 삭제
-
-다운로드 최초 요청 시 즉시:
-
-```text
-Locker → EMPTY
-Token → 삭제
-```
-
-### 물리적 삭제
-
-짧은 Grace Period 이후 비동기로 S3 Object를 삭제한다.
-
-예:
-
-```text
-DOWNLOAD_DELETE_GRACE_SECONDS = 60~120초
-```
-
-삭제 예정 Object 역시 Redis Sorted Set 또는 별도의 Cleanup Queue로 관리한다.
-
-S3 직접 접근이 차단되어 있고 Download Token도 이미 소멸했기 때문에 Grace Period 동안에도 사용자가 해당 파일을 다시 다운로드할 수는 없다.
-
----
-
-# 22. WebSocket
-
-현재 사용 중인 WebSocket을 이용하여 보관함 상태를 실시간으로 갱신한다.
-
-주요 이벤트:
-
-```text
-TEMP_STORAGE_RESERVED
-TEMP_STORAGE_OCCUPIED
-TEMP_STORAGE_EMPTY
-```
-
-예:
-
-```json
-{
-  "type": "TEMP_STORAGE_OCCUPIED",
-  "lockerId": 7,
-  "expiresAt": 1788750600000
-}
-```
-
-10분 Countdown을 WebSocket으로 1초마다 전송하지 않는다.
-
-클라이언트가:
-
-```text
-expiresAt - Date.now()
-```
-
-를 이용하여 자체적으로 Countdown을 표시한다.
-
-WebSocket 재연결 시에는 REST API로 전체 보관함 상태를 다시 동기화한다.
-
-```http
-GET /api/temp-storage
-```
-
----
-
-# 23. 파일 정보 노출 정책
-
-보관함 목록에서는 최소한의 정보만 공개한다.
-
-예:
-
-```json
-{
-  "lockerId": 1,
-  "status": "OCCUPIED",
-  "expiresAt": 1788750600000
-}
-```
-
-보관함에 저장된 파일명은 개인정보 또는 민감 정보가 포함될 가능성이 있으므로 **비밀번호 인증 전에는 다른 사용자에게 노출하지 않는 것을 원칙으로 한다.**
-
----
-
-# 24. DB 영구 로그
-
-실시간 상태는 Redis에서 관리하지만 운영 추적 및 통계 목적으로 주요 이벤트를 기존 DB에 영구 기록한다.
-
-예시 테이블:
-
-```text
-temp_storage_event_log
-```
-
-필드 예:
-
-```text
-id
-locker_id
-upload_id
-event_type
-file_size
-content_type
-file_extension
-created_at
-```
-
-`event_type`:
-
-```text
-UPLOAD_COMPLETED
-DOWNLOAD_CONSUMED
-EXPIRED
-DELETE_COMPLETED
-DELETE_FAILED
-UPLOAD_FAILED
-```
-
-필요할 경우:
-
-```text
-client_ip_hash
-user_agent_hash
-```
-
-등을 저장할 수 있다.
-
-단 다음 값은 DB에 영구 저장하지 않는다.
-
-```text
-비밀번호 원문
-비밀번호 Hash
-Download Token
-파일 내용
-```
-
-원본 파일명 역시 운영상 반드시 필요하지 않다면 영구 로그에 저장하지 않는 것을 권장한다.
-
----
-
-# 25. 주요 API
-
-## 보관함 목록
-
-```http
-GET /api/temp-storage
-```
-
----
-
-## 업로드 시작
-
-```http
-POST /api/temp-storage/{lockerId}/upload
-```
-
-역할:
-
-```text
-보관함 선점
-파일 크기 검증
-비밀번호 Hash
-Upload ID 생성
-Presigned Upload 생성
-```
-
----
-
-## 업로드 완료
-
-```http
-POST /api/temp-storage/{lockerId}/complete
-```
-
-역할:
-
-```text
-S3 HeadObject
-실제 파일 존재 확인
-100MB 제한 확인
-OCCUPIED 변경
-10분 Timer 시작
-WebSocket Broadcast
-```
-
----
-
-## 다운로드 요청
-
-```http
-POST /api/temp-storage/{lockerId}/download
-```
-
-역할:
-
-```text
-비밀번호 검증
-One-time Token 생성
-Download URL 반환
-```
-
----
-
-## Lambda@Edge Token Consume
-
-```http
-POST /internal/temp-storage/download/consume
-```
-
-역할:
-
-```text
-GETDEL token
-다운로드 최초 사용 검증
-보관함 CONSUMED 처리
-WebSocket EMPTY
-S3 삭제 예약
-```
-
-해당 API는 일반 사용자가 임의 호출할 수 없도록 별도의 Service Authentication을 적용한다.
-
----
-
-# 26. 주요 Redis Key
-
-```text
-temp-storage:locker:{lockerId}
-```
-
-보관함 현재 상태.
-
-```text
-temp-storage:expiration
-```
-
-10분 만료 관리 Sorted Set.
-
-```text
-temp-storage:download:{token}
-```
-
-1회 다운로드 Token.
-
-```text
-temp-storage:pending-delete
-```
-
-S3 삭제 예정 Object 관리.
-
----
-
-# 27. 예외 처리
-
-## 동일 보관함 동시 업로드
-
-Redis atomic operation으로 최초 사용자만 성공.
-
-```text
-409 CONFLICT
-```
-
----
-
-## 100MB 초과
-
-```text
-413 PAYLOAD_TOO_LARGE
-```
-
-S3 업로드 단계에서도 차단한다.
-
----
-
-## 잘못된 비밀번호
-
-```text
-401 / 403
-```
-
-무차별 대입 방지를 위해 Redis 기반 Rate Limit 적용을 고려한다.
-
----
-
-## 이미 다운로드한 Token
-
-```text
-410 GONE
-```
-
----
-
-## 10분 만료
-
-```text
-410 GONE
-```
-
----
-
-## Upload 중 브라우저 종료
-
-RESERVED TTL 만료 후 자동 복구한다.
-
-부분적으로 생성된 S3 Object가 존재하는 경우 Cleanup Worker가 삭제한다.
-
----
-
-## S3 삭제 실패
-
-즉시 사용자에게 보관함을 다시 노출하지 않고 논리적으로는 EMPTY 상태를 유지한다.
-
-삭제 작업만 Retry Queue / Redis Sorted Set에 넣어 재시도한다.
-
----
-
-# 28. S3 Lifecycle Safety Net
-
-Spring Cleanup 작업에 장애가 발생하여 S3 Object가 삭제되지 못하는 상황에 대비해 S3 Lifecycle Rule을 추가한다.
-
-예:
-
-```text
-prefix:
-temp-storage/
-
-Expiration:
-1 day
-```
-
-10분 삭제의 주 기능으로 Lifecycle을 사용하지 않고 **고아 파일 제거용 최종 Safety Net**으로만 사용한다.
-
----
-
-# 29. 환경 설정값
-
-예:
+## 11. 환경 설정값
 
 ```text
 TEMP_STORAGE_LOCKER_COUNT=20
-
-TEMP_STORAGE_MAX_FILE_SIZE=104857600
-
+TEMP_STORAGE_MAX_TOTAL_FILE_SIZE=104857600
 TEMP_STORAGE_RETENTION_SECONDS=600
-
 TEMP_STORAGE_RESERVATION_SECONDS=180
-
 TEMP_STORAGE_DOWNLOAD_TOKEN_SECONDS=60
-
-TEMP_STORAGE_DOWNLOAD_DELETE_GRACE_SECONDS=120
+TEMP_STORAGE_DOWNLOAD_SESSION_SECONDS=<별도 확정>
 ```
 
-환경별 Bucket:
+`TEMP_STORAGE_DOWNLOAD_SESSION_SECONDS`는 100 MiB 파일의 Range 재개를 허용할 수 있는 짧은 시간으로 정한다. 이 TTL이 끝나면 해당 다운로드 세션은 재개할 수 없다.
+
+## 12. 구현 순서
+
+1. 다중 파일·총합 100 MiB UI/API contract, 익명 세션 1보관함 제한, rate limit, Redis CAS를 구현한다.
+2. Presigned POST, S3 CORS, HeadObject 검증, 10분 만료와 version-aware Lifecycle을 구성한다.
+3. 기존 collaboration WebSocket의 `temp-storage` 채널과 재연결 REST 동기화를 구현한다.
+4. 전용 Download CloudFront, OAC, 기존 CDN `temp-storage/*` 차단, Lambda@Edge의 2회 다운로드 세션을 배포한다.
+5. 업로드 경쟁, 예약 만료, 총합 초과, 2개 세션의 Range 재개, 세 번째 다운로드 거절, raw S3/CDN 우회 거절을 통합 검증한다.
+
+## 13. 최종 구조
 
 ```text
-DEV
-youngmanrested-dev
+Browser ── REST ──> Spring ──> shared Valkey
+                   └────────> PostgreSQL event log
+   │
+   ├── Presigned POST ──────> private S3 temp-storage/
+   │
+   └── /d/{token} ─────────> dedicated Download CloudFront
+                                  └── Lambda@Edge ──> Spring consume
+                                         └── OAC ──> private S3
 
-PROD
-youngmanrested-prod
+Browser <── temp-storage events ── existing collaboration WebSocket
 ```
-
----
-
-# 30. 구현 우선순위
-
-## Phase 1 — 기본 보관함
-
-* Redis Locker 상태
-* 1~20 보관함 UI
-* 보관함 선점
-* WebSocket 상태 동기화
-
-## Phase 2 — Upload
-
-* S3 Presigned Upload
-* 100MB 제한
-* S3 HeadObject 검증
-* 10분 Expiration
-
-## Phase 3 — Download
-
-* 비밀번호 검증
-* One-time Token
-* CloudFront
-* OAC
-* Lambda@Edge
-* Redis GETDEL
-
-## Phase 4 — Cleanup
-
-* 다운로드 후 S3 삭제
-* 10분 만료 삭제
-* Retry 처리
-* S3 Lifecycle Safety Net
-
-## Phase 5 — 운영 기능
-
-* DB Event Log
-* Rate Limit
-* 모니터링
-* CloudWatch Alert
-* 삭제 실패 추적
-
----
-
-# 31. 최종 정책 요약
-
-| 항목         | 정책                         |
-| ---------- | -------------------------- |
-| 보관함 개수     | 20개                        |
-| 파일 개수      | 보관함당 1개                    |
-| 최대 파일 크기   | 100MB                      |
-| 저장 시간      | 업로드 완료 후 10분               |
-| 업로드        | Browser → S3 Presigned     |
-| 다운로드       | S3 → CloudFront → Browser  |
-| 다운로드 제한    | Token당 최초 1회               |
-| 1회 판정      | Redis `GETDEL`             |
-| 다운로드 인증    | Lambda@Edge Viewer Request |
-| S3 접근      | Private + CloudFront OAC   |
-| 실시간 상태     | Redis                      |
-| 실시간 UI 동기화 | WebSocket                  |
-| 영구 기록      | 기존 DB Event Log            |
-| 다운로드 후 보관함 | 즉시 EMPTY                   |
-| 다운로드 후 S3  | Grace Period 이후 삭제         |
-| 만료 후 S3    | 즉시 Cleanup                 |
-| 장애 대비      | S3 Lifecycle 1일            |
-
----
-
-# 32. 최종 목표 구조
-
-```text
-                    ┌──────────────┐
-                    │   Next.js    │
-                    └──────┬───────┘
-                           │
-                           ▼
-                    ┌──────────────┐
-                    │    Spring    │
-                    └───┬──────┬───┘
-                        │      │
-                        ▼      ▼
-                     Redis     DB
-
-
-UPLOAD
-
-Next.js
-   │
-   │ Presigned Upload
-   ▼
-Private S3
-
-
-DOWNLOAD
-
-Next.js
-   │
-   │ one-time URL
-   ▼
-CloudFront
-   │
-   ▼
-Lambda@Edge
-   │
-   │ Token Consume
-   ▼
-Spring
-   │
-   ▼
-Redis GETDEL
-   │
-   │ ALLOW
-   ▼
-CloudFront
-   │
-   │ OAC
-   ▼
-Private S3
-   │
-   ▼
-CloudFront
-   │
-   ▼
-사용자
-```
-
-이 구조를 통해 **Spring 서버의 파일 트래픽 부담 없이 S3/CloudFront를 활용하면서, Redis 기반으로 보관함 상태 및 다운로드 1회성을 제어하는 임시 파일 보관 서비스**를 구현한다.

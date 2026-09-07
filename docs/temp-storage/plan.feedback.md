@@ -1,66 +1,71 @@
+# Temp Storage 설계 검토 및 확정 기록
 
-• ## 검토 결과
+## 확정된 제품 결정
 
-  설계 방향은 좋지만, 현재 프로덕션 구성에서 바로 구현하기에는 P0 보완이 필요합니다. 특히 “여러 파일 업로드” 정책 충돌, 익명 업로드 악용
-  방지, 다운로드 1회성의 전송 안정성이 핵심입니다.
+| 검토 항목 | 확정 정책 |
+| --- | --- |
+| 파일 정책 | 보관함당 여러 파일을 허용하고, 모든 파일의 합계를 100 MiB 이하로 제한 |
+| 다운로드 | 파일 묶음당 다운로드 세션 최대 2회 |
+| 익명 사용 | 허용. rate limit과 세션당 보관함 하나 제한 적용 |
+| 다운로드 인프라 | 전용 Download CloudFront + Lambda@Edge + OAC |
+| 실시간 상태 | 기존 collaboration WebSocket을 공용화한 `temp-storage` 논리 채널 |
+| 장애 처리 | 공유 Valkey 장애 및 상태 유실을 허용. reconciliation·전용 알람은 구현하지 않음 |
 
-   우선순위    검토 항목         권고
-  ━━━━━━━━━━  ━━━━━━━━━━━━━━━━  ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-   P0          파일 정책 충돌    문서는 보관함당 파일 1개지만, 현재 UI는 여러 파일을 누적합니다. 파일당 100MB가 아니라 보관함 총합
-                                 100MB / 파일 수 제한으로 문서를 통일하세요.
-  ──────────  ────────────────  ─────────────────────────────────────────────────────────────────────────────────────────────────────────
-   P0          업로드 악용       로그인 없는 20개 보관함은 쉽게 모두 점유될 수 있습니다. 선점·Presign 발급 API부터 IP/세션 기준 rate
-                                 limit, 동시 예약 수 제한, 필요 시 Turnstile을 적용해야 합니다. Rate limit을 Phase 5가 아닌 Phase 1로 옮
-                                 기는 게 맞습니다.
-  ──────────  ────────────────  ─────────────────────────────────────────────────────────────────────────────────────────────────────────
-   P0          예약 권한         lockerId와 6자리 비밀번호만으로 후속 업로드 완료를 식별하면 약합니다. RESERVED 전환 때 고엔트로피
-                                 reservation token을 발급하고, presign·complete·취소에 모두 요구하세요.
-  ──────────  ────────────────  ─────────────────────────────────────────────────────────────────────────────────────────────────────────
-   P0          다운로드 1회성    CloudFront는 Range 요청으로 파일을 여러 요청으로 나눠 받을 수 있습니다. 현재 GETDEL을 첫 Viewer Request
-                                 에서 실행하면 재개 다운로드가 실패하고, 60~120초 후 삭제는 느린 100MB 전송을 끊을 수 있습니다.
-                                 CloudFront Range GET 동작 (https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/
-                                 RangeGETs.html)
-  ──────────  ────────────────  ─────────────────────────────────────────────────────────────────────────────────────────────────────────
-   P1          S3 직접 업로드    S3 CORS 정책이 문서에 빠져 있습니다. 운영·개발 Origin, POST, 필요한 x-amz-* 헤더를 명시해야 하며, 없으
-                                 면 브라우저 preflight가 403이 됩니다. S3 CORS 동작 (https://docs.aws.amazon.com/AmazonS3/latest/
-                                 developerguide/RESTOPTIONSobject.html)
-  ──────────  ────────────────  ─────────────────────────────────────────────────────────────────────────────────────────────────────────
-   P1          파일 안전성       Content-Type은 신뢰하지 말고, 다운로드는 Content-Disposition: attachment, X-Content-Type-Options:
-                                 nosniff로 고정하세요. 최소한 실행 파일·HTML/SVG의 인라인 제공은 막아야 합니다.
-  ──────────  ────────────────  ─────────────────────────────────────────────────────────────────────────────────────────────────────────
-   P1          상태 복구         Redis를 실시간 Source of Truth로 써도 되지만, 장애·eviction 시 S3 고아 객체가 남습니다. noeviction 확
-                                 인, 원자적 만료 claim, 재시도 큐, 주기적 S3/Redis reconciliation을 명시하세요.
+## 반영된 설계 변경
 
-  잘 잡힌 부분도 있습니다. 브라우저→S3 Presigned POST로 파일 데이터가 Spring을 경유하지 않게 한 점, POST 정책의 content-length-range와
-  HeadObject 이중 검증, private bucket/OAC, 예약 TTL·Lifecycle 안전망은 적절합니다. S3 POST 정책은 실제로 크기 조건을 강제할 수 있습니다.
-  AWS S3 POST Policy (https://docs.aws.amazon.com/AmazonS3/latest/developerguide/sigv4-HTTPPOSTConstructPolicy.html)
+### 다중 파일과 용량
 
-  현재 리소스 기준으로는:
+기존의 “보관함당 한 파일” 정책은 제거했다. 예약 요청은 파일 배열을 받고, Spring과 S3 POST policy가 파일별 검증 및 보관함 총합 100 MiB 제한을 함께 적용한다. object key는 다음과 같이 파일별 UUID를 사용한다.
 
-  - FE는 ECS Fargate 1개 태스크, BE도 1개 태스크, 공유 Valkey는 cache.t4g.micro입니다. 20 × 100MB = 최대 약 2GB의 동시 논리 점유는 작지
-    만, BE/Valkey가 공유 리소스이므로 실시간 WebSocket·초당 스케줄러보다 짧은 REST polling으로 먼저 시작하는 편이 안전합니다. 현재 인프라
-    스냅샷 (lib/admin/cloud-topology.json:2)
+```text
+temp-storage/{lockerId}/{uploadId}/{fileId}
+```
 
-  - 기존 collab.쉬었음.com은 Hocuspocus/Yjs 협업용입니다. Temp Storage 이벤트를 “현재 WebSocket”에 얹을 수 있다는 보장은 없으므로, 별도
-    프로토콜 작업 전까지는 polling이 더 현실적입니다.
+### 다운로드 2회와 Range 재개
 
-  - 프런트의 /api/* same-origin rewrite 구조는 Temp Storage API와 잘 맞습니다. 다만 S3 직접 업로드만은 별도 CORS가 필수입니다.
-    next.config.ts:13
+다운로드 횟수는 HTTP GET 수가 아니라 다운로드 세션 수다. `/d/{token}`은 단발 token을 consume해 남은 횟수를 원자적으로 차감하고, Edge가 발급한 짧은 `downloadSessionId`/cookie가 같은 세션의 Range 요청과 재개를 허용한다.
 
-  - 문서의 S3 버킷·다운로드용 CloudFront behavior·OAC·Lambda@Edge·전용 도메인은 현재 저장소의 IaC/배포 파이프라인에 선언돼 있지 않습니다.
-    기존 CloudFront는 shared ALB origin으로만 기록되어 있습니다. 따라서 인프라 변경을 재현 가능하게 IaC로 추가해야 합니다. 배포 워크플로
-    (.github/workflows/deploy.yml:1)
+따라서 첫 다운로드의 Range GET이 두 번째 다운로드 기회를 소모하지 않는다. 두 번째 세션이 시작되면 목록상 보관함은 비우되, 활성 세션 TTL이 끝난 뒤 이전 UUID object를 삭제한다.
 
-  Lambda@Edge 경로는 특히 구현 비용이 큽니다. Lambda@Edge는 us-east-1의 버전 함수여야 하고, VPC 접근·환경변수·arm64를 지원하지 않습니다.
-  따라서 Spring 내부 API 인증과 배포/비밀 관리 방식을 문서에 구체화해야 합니다. Lambda@Edge 제약
-  (https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/lambda-at-edge-function-restrictions.html)
+### 익명 점유 및 공격 억제
 
-  권장 MVP는 다음입니다.
+비로그인 이용은 유지한다. 다만 예약 token 없이 complete/cancel을 허용하지 않고, 같은 익명 세션은 `RESERVED` 또는 `OCCUPIED` 보관함 하나만 가질 수 있다. IP/세션/locker별 rate limit은 예약, 비밀번호 검증, download token 발급에서 모두 적용한다.
 
-  1. 보관함 총 100MB, 여러 파일, reservation token, S3 Presigned POST, CORS, complete 검증·10분 삭제.
-  2. 5초 polling과 CloudWatch 알람·rate limit을 함께 배포.
-  3. 다운로드는 우선 “1회 다운로드 시도” 정책인지, 네트워크 재개까지 보장하는 엄격한 1회 전송인지 제품 결정을 확정.
-  4. 엄격한 1회 전송이 정말 필요할 때만 CloudFront/Lambda@Edge를 추가.
+### CloudFront 보안 경계
 
-  AWS CLI가 이 환경에 없어 실제 AWS 계정의 버킷·배포 상태는 조회하지 못했습니다. 위 리소스 평가는 저장소의 2026-08-26 인프라 스냅샷과 배
-  포 설정을 기준으로 했습니다.
+현재 prod/dev 버킷에는 OAC가 연결된 자산 CDN이 존재한다. Temp Storage 파일을 기존 CDN의 넓은 `/*` read 경로에 남기면 raw object key로 다운로드 보호를 우회할 수 있다.
+
+따라서 전용 Download CloudFront만 `temp-storage/*`를 읽게 하고, 기존 CDN은 해당 prefix를 명시적으로 차단한다. S3는 Public Access Block을 유지하며, Edge가 검증·URI rewrite한 요청만 OAC로 S3에 도달한다.
+
+### 공유 WebSocket
+
+기존 collaboration WebSocket을 transport로 사용한다. 단, Hocuspocus/Yjs 협업 payload와 섞지 않고 `temp-storage` 채널에서 다음 공개 이벤트만 broadcast한다.
+
+```text
+TEMP_STORAGE_RESERVED
+TEMP_STORAGE_OCCUPIED
+TEMP_STORAGE_EMPTY
+```
+
+파일명, object key, password hash, reservation token, download token은 이벤트에 포함하지 않는다. 재연결은 `GET /api/temp-storage` 전체 상태 조회로 복구한다.
+
+### Valkey 장애 허용
+
+공유 단일 Valkey의 eviction 또는 장애로 보관함 상태·download token·삭제 대기 정보가 유실될 수 있다. 이 기능은 상태 reconciliation이나 전용 CloudWatch 알람을 추가하지 않는다. S3 Lifecycle은 유실된 상태를 복원하지 않으며, 남은 `temp-storage/` object의 최종 삭제 안전망만 제공한다.
+
+## 구현 시에도 유지해야 하는 필수 조건
+
+* 예약, complete, 만료, download consume은 `lockerId`뿐 아니라 `uploadId`와 관련 token을 비교하는 Redis Lua CAS여야 한다.
+* S3 CORS는 기존 PUT 업로드를 보존하고 Temp Storage Presigned POST를 추가해야 한다.
+* 버전 관리가 활성화된 버킷의 Lifecycle에는 current expiration뿐 아니라 noncurrent version expiration과 delete marker 정리가 포함돼야 한다.
+* Lambda@Edge는 `us-east-1`의 번호 버전 함수이며 VPC·환경 변수·arm64를 지원하지 않는다. Edge-to-Spring 인증 방식은 이 제약 안에서 배포해야 한다.
+* 다운로드 응답은 attachment로 고정하고 `nosniff`를 적용한다.
+
+## 검증 기준
+
+1. 같은 보관함의 동시 예약은 하나만 성공한다.
+2. 한 세션은 보관함을 둘 이상 예약 또는 점유할 수 없다.
+3. 여러 파일의 실제 S3 HeadObject 합계가 100 MiB를 넘으면 complete가 실패한다.
+4. 하나의 다운로드 세션에서 Range 재개가 동작하고, 세 번째 새 다운로드 세션은 `410 GONE`이다.
+5. raw S3 URL과 기존 자산 CDN의 `temp-storage/*` 접근은 거절된다.
+6. WebSocket 재연결 뒤 REST 상태와 UI 상태가 일치한다.
