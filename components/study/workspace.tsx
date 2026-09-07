@@ -1,10 +1,6 @@
 "use client";
 
-import {
-  useCallback,
-  useMemo,
-  useState,
-} from "react";
+import { useState } from "react";
 import dynamic from "next/dynamic";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Group, Panel, Separator } from "react-resizable-panels";
@@ -111,15 +107,9 @@ export function Workspace({
     useState<CodeExecutionResult | null>(null);
   const [executionError, setExecutionError] = useState<string | null>(null);
   const [isExecuting, setIsExecuting] = useState(false);
-  const studyWorkspace = useMemo(
-    () => createStudyWorkspace(scheduleSource, sourceCodes),
-    [scheduleSource, sourceCodes],
-  );
-  const fileMap = useMemo(
-    () =>
-      Object.fromEntries(studyWorkspace.files.map((file) => [file.id, file])),
-    [studyWorkspace.files],
-  );
+  const studyWorkspace = (() => createStudyWorkspace(scheduleSource, sourceCodes))();
+  const fileMap = (() =>
+      Object.fromEntries(studyWorkspace.files.map((file) => [file.id, file])))();
   const searchParams = useSearchParams();
   const router = useRouter();
   const requestedFileId = searchParams.get("file");
@@ -148,25 +138,19 @@ export function Workspace({
         ]
       : [];
 
-  const openFile = useCallback(
-    (id: string) => {
+  const openFile = (id: string) => {
       if (id === activeId) return;
 
       const url = new URL(window.location.href);
       url.searchParams.set("file", id);
       router.push(`${url.pathname}${url.search}`);
-    },
-    [activeId, router],
-  );
+    };
 
-  const openFiles = useCallback(
-    (ids: string[]) => {
+  const openFiles = (ids: string[]) => {
       if (ids.length > 0) openFile(ids[0]);
-    },
-    [openFile],
-  );
+    };
 
-  const selectSourceTab = useCallback((tab: SourcePanelTab) => {
+  const selectSourceTab = (tab: SourcePanelTab) => {
     const url = new URL(window.location.href);
     if (tab !== "memo") {
       url.searchParams.set("tab", tab);
@@ -174,30 +158,27 @@ export function Workspace({
       url.searchParams.delete("tab");
     }
     router.push(`${url.pathname}${url.search}`);
-  }, [router]);
+  };
 
-  const refreshSourceCodes = useCallback(() => {
+  const refreshSourceCodes = () => {
     void getStudySourceCodes(studyGroupId)
       .then(({ sourceCodes: nextSourceCodes }) => setSourceCodes(nextSourceCodes))
       .catch(() => undefined);
-  }, [studyGroupId]);
+  };
 
-  const updateSourceContent = useCallback((id: string, next: string) => {
+  const updateSourceContent = (id: string, next: string) => {
     setSourceContents((current) =>
       current[id] === next ? current : { ...current, [id]: next },
     );
-  }, []);
+  };
 
-  const documentByKey = useMemo(
-    () =>
+  const documentByKey = (() =>
       Object.fromEntries(
         documents.map((document) => [
           document.key === "README" ? "readme" : "schedule",
           document,
         ]),
-      ) as Record<string, StudyGroupDocument>,
-    [documents],
-  );
+      ) as Record<string, StudyGroupDocument>)();
   const collaborationUser =
     currentUser?.userId && currentUser.nickname
       ? { userId: currentUser.userId, nickname: currentUser.nickname }

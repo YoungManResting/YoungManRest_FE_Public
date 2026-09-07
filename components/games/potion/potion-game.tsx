@@ -1,7 +1,7 @@
 "use client";
 
 import { FlaskConical } from "lucide-react";
-import { useCallback, useEffect, useMemo, useReducer } from "react";
+import { useEffect, useReducer } from "react";
 
 import { GameCountdown } from "@/components/games/shared/game-countdown";
 import { GameIntro } from "@/components/games/shared/game-intro";
@@ -43,7 +43,7 @@ export function PotionGame({ isLoggedIn }: { isLoggedIn: boolean }) {
   const { phase, mode, setup, question, lastTrial, trials, roundEndsAt, startedAt, finishedAt } =
     state;
 
-  const startRound = useCallback(() => {
+  const startRound = () => {
     const now = performance.now();
     dispatch({
       type: "START_ROUND",
@@ -51,9 +51,9 @@ export function PotionGame({ isLoggedIn }: { isLoggedIn: boolean }) {
       question: createPotionQuestion(now),
       now,
     });
-  }, []);
+  };
 
-  const finishRound = useCallback(() => dispatch({ type: "FINISH", now: performance.now() }), []);
+  const finishRound = () => dispatch({ type: "FINISH", now: performance.now() });
   const remainingMs = useRoundClock(roundEndsAt, finishRound);
 
   useEffect(() => {
@@ -67,7 +67,7 @@ export function PotionGame({ isLoggedIn }: { isLoggedIn: boolean }) {
     return () => window.clearTimeout(timer);
   }, [mode, phase]);
 
-  const result = useMemo(() => {
+  const result = (() => {
     if (phase !== "RESULT" || !setup || startedAt === null || finishedAt === null) return null;
 
     return createPotionResult({
@@ -76,7 +76,7 @@ export function PotionGame({ isLoggedIn }: { isLoggedIn: boolean }) {
       trials,
       durationMs: Math.round(finishedAt - startedAt),
     });
-  }, [finishedAt, mode, phase, setup, startedAt, trials]);
+  })();
 
   const { saveStatus, localHistory } = useGameSession({ result, isLoggedIn });
 

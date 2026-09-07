@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { HocuspocusProvider } from "@hocuspocus/provider";
 import * as Y from "yjs";
 
@@ -135,7 +135,7 @@ export function CollaborativeSchedule({
     },
   });
   const [value, setValue] = useState(initialValue);
-  const sharedText = useMemo(() => room?.document.getText("content"), [room]);
+  const sharedText = (() => room?.document.getText("content"))();
 
   useEffect(() => {
     if (!room || !sharedText) return;

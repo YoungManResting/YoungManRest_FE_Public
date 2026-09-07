@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useReducer } from "react";
+import { useEffect, useReducer } from "react";
 
 import { GameCountdown } from "@/components/games/shared/game-countdown";
 import { GameIntro, GameOptionGroup } from "@/components/games/shared/game-intro";
@@ -97,12 +97,12 @@ export function RpsGame({ isLoggedIn }: { isLoggedIn: boolean }) {
   } = state;
   const currentRound = rounds[roundIndex];
 
-  const startRound = useCallback(() => {
+  const startRound = () => {
     const now = performance.now();
     dispatch({ type: "START_ROUND", question: createRpsQuestion(currentRound, null, now), now });
-  }, [currentRound]);
+  };
 
-  const finishRound = useCallback(() => dispatch({ type: "FINISH_ROUND" }), []);
+  const finishRound = () => dispatch({ type: "FINISH_ROUND" });
   const remainingMs = useRoundClock(roundEndsAt, finishRound);
 
   // 문항 공개 신호 후 실제 답변 가능 상태로 전환한다.
@@ -162,7 +162,7 @@ export function RpsGame({ isLoggedIn }: { isLoggedIn: boolean }) {
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, [phase]);
 
-  const result = useMemo(() => {
+  const result = (() => {
     if (phase !== "RESULT" || startedAt === null || finishedAt === null) return null;
 
     return createRpsResult({
@@ -171,7 +171,7 @@ export function RpsGame({ isLoggedIn }: { isLoggedIn: boolean }) {
       responses,
       durationMs: Math.round(finishedAt - startedAt),
     });
-  }, [finishedAt, mode, phase, responses, rounds, startedAt]);
+  })();
 
   const { saveStatus, localHistory } = useGameSession({ result, isLoggedIn });
 

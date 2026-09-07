@@ -1,12 +1,6 @@
 "use client";
 
-import {
-  useCallback,
-  useEffect,
-  useMemo,
-  useRef,
-  useState,
-} from "react";
+import { useEffect, useRef, useState } from "react";
 import { ArrowUpRight, ChevronRight, Plus, Trash2 } from "lucide-react";
 
 import { ScheduleChatComposer } from "./schedule-chat-composer";
@@ -54,7 +48,7 @@ function ProblemTable({
   onAddRow: () => void;
   onRemoveRow: (index: number) => void;
 }) {
-  const days = useMemo(() => weekDays(start), [start]);
+  const days = (() => weekDays(start))();
 
   return (
     <div className="thin-scroll overflow-x-auto">
@@ -214,8 +208,7 @@ export function ScheduleView({
     setWeeks(parseSchedule(value));
   }, [value]);
 
-  const commit = useCallback(
-    (next: ScheduleWeek[]) => {
+  const commit = (next: ScheduleWeek[]) => {
       const ordered = sortWeeks(next).map((week) => ({
         ...week,
         rows: sortRows(week.rows),
@@ -225,59 +218,42 @@ export function ScheduleView({
       const markdown = serializeSchedule(ordered);
       syncedRef.current = markdown;
       onChange(markdown);
-    },
-    [onChange],
-  );
+    };
 
   const currentStart = initialCurrentWeekStart;
   const currentWeek = weeks.find((week) => week.start === currentStart);
   const otherWeeks = weeks.filter((week) => week.start !== currentStart);
 
-  const putRows = useCallback(
-    (start: string, rows: ProblemRow[]) => {
+  const putRows = (start: string, rows: ProblemRow[]) => {
       commit(
         weeks.some((week) => week.start === start)
           ? weeks.map((week) => (week.start === start ? { ...week, rows } : week))
           : [...weeks, { start, rows }],
       );
-    },
-    [commit, weeks],
-  );
+    };
 
-  const rowsOf = useCallback(
-    (start: string) =>
+  const rowsOf = (start: string) =>
       weeks.find((week) => week.start === start)?.rows ??
-      (start === currentStart ? defaultWeekRows(start) : []),
-    [currentStart, weeks],
-  );
+      (start === currentStart ? defaultWeekRows(start) : []);
 
-  const changeCell = useCallback(
-    (start: string, index: number, field: ProblemField, next: string) => {
+  const changeCell = (start: string, index: number, field: ProblemField, next: string) => {
       putRows(
         start,
         rowsOf(start).map((row, i) =>
           i === index ? { ...row, [field]: next } : row,
         ),
       );
-    },
-    [putRows, rowsOf],
-  );
+    };
 
-  const addRow = useCallback(
-    (start: string) => putRows(start, [...rowsOf(start), { ...EMPTY_ROW }]),
-    [putRows, rowsOf],
-  );
+  const addRow = (start: string) => putRows(start, [...rowsOf(start), { ...EMPTY_ROW }]);
 
-  const removeRow = useCallback(
-    (start: string, index: number) =>
+  const removeRow = (start: string, index: number) =>
       putRows(
         start,
         rowsOf(start).filter((_, i) => i !== index),
-      ),
-    [putRows, rowsOf],
-  );
+      );
 
-  const addWeek = useCallback(() => {
+  const addWeek = () => {
     let start = shiftWeek(currentStart, 1);
     while (weeks.some((week) => week.start === start)) {
       start = shiftWeek(start, 1);
@@ -285,7 +261,7 @@ export function ScheduleView({
 
     commit([...weeks, { start, rows: [] }]);
     setExpanded((prev) => ({ ...prev, [start]: true }));
-  }, [commit, currentStart, weeks]);
+  };
 
   return (
     <div className="relative min-h-0 min-w-0 flex-1 overflow-hidden bg-code-bg">

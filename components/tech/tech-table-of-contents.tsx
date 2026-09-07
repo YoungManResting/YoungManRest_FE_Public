@@ -1,7 +1,7 @@
 "use client";
 
 import { ChevronDown } from "lucide-react";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 
 import type { TechTableOfContentsItem } from "@/lib/tech/articles";
 
@@ -27,7 +27,7 @@ export function TechTableOfContents({
 }: {
   items: TechTableOfContentsItem[];
 }) {
-  const groups = useMemo(() => groupTableOfContents(items), [items]);
+  const groups = (() => groupTableOfContents(items))();
   const [expandedIds, setExpandedIds] = useState<Set<string>>(() => new Set());
   const [activeId, setActiveId] = useState<string | null>(null);
 

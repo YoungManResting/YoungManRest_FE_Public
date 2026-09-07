@@ -1,14 +1,14 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useState } from "react";
+import { useState } from "react";
 
 import { TextType } from "./text-type";
 
 /** Staggers the landing hero's typed brand, message, and primary action. */
 export function LandingHeroSequence() {
   const [showCta, setShowCta] = useState(false);
-  const showPrimaryAction = useCallback(() => setShowCta(true), []);
+  const showPrimaryAction = () => setShowCta(true);
 
   return (
     <div className="mx-auto w-full max-w-[1000px] text-center">

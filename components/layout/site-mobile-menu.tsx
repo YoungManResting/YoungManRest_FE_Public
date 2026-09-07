@@ -3,7 +3,7 @@
 import { LogOut, Menu, UserRound, X } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useCallback, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 
 import { logOut } from "@/lib/auth/api";
 
@@ -27,33 +27,33 @@ export function SiteMobileMenu({
   const pathname = usePathname();
   const router = useRouter();
   const [open, setOpen] = useState(false);
-  const closeMenu = useCallback(() => setOpen(false), []);
+  const closeMenu = () => setOpen(false);
 
   useEffect(() => {
     const mediaQuery = window.matchMedia(DESKTOP_BREAKPOINT_QUERY);
     const closeAtDesktop = (event: MediaQueryListEvent) => {
-      if (event.matches) closeMenu();
+      if (event.matches) setOpen(false);
     };
     mediaQuery.addEventListener("change", closeAtDesktop);
     return () => mediaQuery.removeEventListener("change", closeAtDesktop);
-  }, [closeMenu]);
+  }, []);
 
   useEffect(() => {
     let cancelled = false;
     queueMicrotask(() => {
-      if (!cancelled) closeMenu();
+      if (!cancelled) setOpen(false);
     });
     return () => {
       cancelled = true;
     };
-  }, [closeMenu, pathname]);
+  }, [pathname]);
 
   useEffect(() => {
     if (!open) return;
 
     const previousOverflow = document.body.style.overflow;
     const closeOnEscape = (event: KeyboardEvent) => {
-      if (event.key === "Escape") closeMenu();
+      if (event.key === "Escape") setOpen(false);
     };
     document.body.style.overflow = "hidden";
     window.addEventListener("keydown", closeOnEscape);
@@ -62,9 +62,9 @@ export function SiteMobileMenu({
       document.body.style.overflow = previousOverflow;
       window.removeEventListener("keydown", closeOnEscape);
     };
-  }, [closeMenu, open]);
+  }, [open]);
 
-  const handleLogout = useCallback(async () => {
+  const handleLogout = async () => {
     closeMenu();
     try {
       await logOut();
@@ -73,7 +73,7 @@ export function SiteMobileMenu({
     }
     router.replace("/");
     router.refresh();
-  }, [closeMenu, router]);
+  };
 
   const buttonClassName = dark
     ? "text-white/80 hover:bg-white/10 hover:text-white focus-visible:bg-white/10 focus-visible:text-white"

@@ -108,20 +108,26 @@ export function SiteAccountActions({ dark = false }: { dark?: boolean }) {
 function SiteHeaderContent({
   user,
   showNavigation,
+  adminNavigationOnly,
   navigationItems,
   rightAction,
   dark,
 }: {
   user: Awaited<ReturnType<typeof getSessionUser>>;
   showNavigation: boolean;
+  adminNavigationOnly: boolean;
   navigationItems?: MenuItem[];
   rightAction?: ReactNode;
   dark: boolean;
 }) {
   const loggedIn = user?.authenticated ?? false;
-  const defaultMenus = user?.isAdmin
-    ? [...MENUS, { label: "관리자", href: "/admin" }]
-    : MENUS;
+  const defaultMenus = adminNavigationOnly
+    ? user?.isAdmin
+      ? [{ label: "관리자", href: "/admin" }]
+      : []
+    : user?.isAdmin
+      ? [...MENUS, { label: "관리자", href: "/admin" }]
+      : MENUS;
   const menus = navigationItems ?? defaultMenus;
 
   return (
@@ -168,6 +174,7 @@ function SiteHeaderContent({
 export async function SiteHeader({
   minimal = false,
   showNavigation = true,
+  adminNavigationOnly = false,
   brandHref = "/",
   navigationItems,
   rightAction,
@@ -175,6 +182,7 @@ export async function SiteHeader({
 }: {
   minimal?: boolean;
   showNavigation?: boolean;
+  adminNavigationOnly?: boolean;
   brandHref?: string | null;
   navigationItems?: MenuItem[];
   rightAction?: ReactNode;
@@ -195,6 +203,7 @@ export async function SiteHeader({
           <SiteHeaderContent
             user={user}
             showNavigation={showNavigation}
+            adminNavigationOnly={adminNavigationOnly}
             navigationItems={navigationItems}
             rightAction={rightAction}
             dark={dark}
