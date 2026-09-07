@@ -1,55 +1,28 @@
 "use client";
 
-import { useEffect, useState } from "react";
 import { Delete } from "lucide-react";
 
-const PASSWORD_LENGTH = 6;
+export const PASSWORD_LENGTH = 6;
+
 const KEYPAD_NUMBERS = [1, 2, 3, 4, 5, 6, 7, 8, 9] as const;
 
 type PasswordKeypadProps = {
-  onSubmit: (password: string) => Promise<void> | void;
-  onPasswordComplete?: () => void;
+  value: string;
+  onChange: (password: string) => void;
   className?: string;
 };
 
 export function PasswordKeypad({
-  onSubmit,
-  onPasswordComplete,
+  value,
+  onChange,
   className = "",
 }: Readonly<PasswordKeypadProps>) {
-  const [password, setPassword] = useState("");
-  const [submitting, setSubmitting] = useState(false);
-  const [error, setError] = useState("");
-
-  useEffect(() => {
-    if (password.length === PASSWORD_LENGTH) onPasswordComplete?.();
-  }, [onPasswordComplete, password.length]);
-
   const enterNumber = (number: number) => {
-    setPassword((current) => {
-      if (current.length >= PASSWORD_LENGTH) return current;
-      return `${current}${number}`;
-    });
+    if (value.length >= PASSWORD_LENGTH) return;
+    onChange(`${value}${number}`);
   };
 
-  const deleteNumber = () => {
-    setPassword((current) => current.slice(0, -1));
-    setError("");
-  };
-
-  const submit = async () => {
-    if (password.length !== PASSWORD_LENGTH || submitting) return;
-
-    setSubmitting(true);
-    setError("");
-    try {
-      await onSubmit(password);
-    } catch (caught) {
-      setError(caught instanceof Error ? caught.message : "입장하지 못했습니다.");
-    } finally {
-      setSubmitting(false);
-    }
-  };
+  const deleteNumber = () => onChange(value.slice(0, -1));
 
   return (
     <div
@@ -63,16 +36,16 @@ export function PasswordKeypad({
         <div
           className="mt-5 flex items-center justify-center gap-2 [@media(max-height:600px)]:mt-3"
           role="status"
-          aria-label={`${PASSWORD_LENGTH}자리 중 ${password.length}자리 입력됨`}
+          aria-label={`${PASSWORD_LENGTH}자리 중 ${value.length}자리 입력됨`}
           aria-live="polite"
         >
           {Array.from({ length: PASSWORD_LENGTH }, (_, index) => (
             <span
               key={index}
               aria-hidden="true"
-              className={`flex h-11 w-9 items-center justify-center rounded-xl text-xl font-semibold tabular-nums transition-[background-color,box-shadow,color] duration-150 [@media(max-height:600px)]:h-9 [@media(max-height:600px)]:w-8 [@media(max-height:600px)]:text-lg ${index < password.length ? "bg-white/[0.1] text-white shadow-[inset_0_0_0_1px_rgba(255,255,255,0.1)]" : "bg-white/[0.035] text-transparent shadow-[inset_0_0_0_1px_rgba(255,255,255,0.06)]"}`}
+              className={`flex h-11 w-9 items-center justify-center rounded-xl text-xl font-semibold tabular-nums transition-[background-color,box-shadow,color] duration-150 [@media(max-height:600px)]:h-9 [@media(max-height:600px)]:w-8 [@media(max-height:600px)]:text-lg ${index < value.length ? "bg-white/[0.1] text-white shadow-[inset_0_0_0_1px_rgba(255,255,255,0.1)]" : "bg-white/[0.035] text-transparent shadow-[inset_0_0_0_1px_rgba(255,255,255,0.06)]"}`}
             >
-              {password[index] ?? ""}
+              {value[index] ?? ""}
             </span>
           ))}
         </div>
@@ -87,26 +60,33 @@ export function PasswordKeypad({
           ))}
           <span aria-hidden="true" />
           <KeypadButton ariaLabel="숫자 0" onClick={() => enterNumber(0)}>0</KeypadButton>
-          <KeypadButton ariaLabel="마지막 자리 지우기" disabled={password.length === 0} onClick={deleteNumber}>
+          <KeypadButton ariaLabel="마지막 자리 지우기" disabled={value.length === 0} onClick={deleteNumber}>
             <Delete className="size-[22px]" aria-hidden="true" strokeWidth={1.8} />
           </KeypadButton>
         </div>
       </section>
-
-      {password.length === PASSWORD_LENGTH && (
-        <div className="mt-5">
-          <button
-            type="button"
-            disabled={submitting}
-            onClick={() => void submit()}
-            className="inline-flex min-h-[52px] w-full cursor-pointer items-center justify-center rounded-full border-0 bg-[#0071e3] px-7 text-[17px] font-semibold leading-none tracking-[-0.01em] text-white shadow-[0_1px_2px_rgba(0,0,0,0.18),0_10px_30px_-14px_rgba(0,113,227,0.8)] transition-[background-color,transform] duration-200 ease-out hover:bg-[#0077ed] active:scale-[0.985] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#0071e3]"
-          >
-            {submitting ? "확인 중..." : "입장하기"}
-          </button>
-        </div>
-      )}
-      {error && <p className="mt-4 text-center text-[13px] leading-5 text-[#ff9f9f]" role="alert">{error}</p>}
     </div>
+  );
+}
+
+export function PasswordKeypadSubmitButton({
+  disabled = false,
+  submitting = false,
+  onClick,
+}: Readonly<{
+  disabled?: boolean;
+  submitting?: boolean;
+  onClick: () => void;
+}>) {
+  return (
+    <button
+      type="button"
+      disabled={disabled || submitting}
+      onClick={onClick}
+      className="inline-flex min-h-[52px] w-full cursor-pointer items-center justify-center rounded-full border-0 bg-[#0071e3] px-7 text-[17px] font-semibold leading-none tracking-[-0.01em] text-white shadow-[0_1px_2px_rgba(0,0,0,0.18),0_10px_30px_-14px_rgba(0,113,227,0.8)] transition-[background-color,transform,opacity] duration-200 ease-out hover:bg-[#0077ed] active:scale-[0.985] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#0071e3] disabled:cursor-default disabled:opacity-0"
+    >
+      {submitting ? "확인 중..." : "입장하기"}
+    </button>
   );
 }
 
@@ -122,7 +102,7 @@ function KeypadButton({ ariaLabel, children, disabled = false, onClick }: Readon
       aria-label={ariaLabel}
       disabled={disabled}
       onClick={onClick}
-      className="flex h-16 cursor-pointer items-center justify-center rounded-2xl border-0 bg-transparent text-[24px] font-medium leading-none text-white transition-[background-color,transform,opacity] duration-150 [@media(max-height:600px)]:h-12 [@media(max-height:600px)]:text-[22px] hover:bg-white/[0.07] active:scale-[0.96] active:bg-white/[0.11] disabled:cursor-default disabled:opacity-25 disabled:hover:bg-transparent"
+      className="flex h-16 cursor-pointer items-center justify-center rounded-2xl border-0 bg-transparent text-[24px] font-medium leading-none text-white transition-[background-color,transform,opacity] duration-150 [@media(max-height:600px)]:h-11 [@media(max-height:600px)]:text-[22px] hover:bg-white/[0.07] active:scale-[0.96] active:bg-white/[0.11] disabled:cursor-default disabled:opacity-25 disabled:hover:bg-transparent"
     >
       {children}
     </button>
