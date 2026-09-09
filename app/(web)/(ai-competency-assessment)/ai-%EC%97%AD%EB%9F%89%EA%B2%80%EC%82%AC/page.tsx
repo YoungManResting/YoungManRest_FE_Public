@@ -6,7 +6,7 @@ import remarkGfm from "remark-gfm";
 
 import { SITE_ORIGIN } from "@/lib/site";
 
-import { createGameSlug, GAMES } from "./_lib/games";
+import { createGameSlug, GAMES } from "@/lib/games/ai-competency-games";
 
 const PAGE_PATH = "/ai-역량검사";
 const PAGE_TITLE = "AI 역량검사 무료 게임 - 쉬었음.com";

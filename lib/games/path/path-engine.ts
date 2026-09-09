@@ -1,288 +1,197 @@
 import { summarizeAccuracy, summarizeTrials } from "@/lib/games/shared/game-metrics";
-import type { AccuracyStat } from "@/lib/games/shared/game-metrics";
 import type { GameMode, GameResult } from "@/lib/games/shared/game-types";
 
-/**
- * 길 만들기: 벽을 피해 목표까지 최소 이동으로 도달한다.
- * 클릭하면서 생각하기보다 먼저 경로를 계획하는 것이 핵심이다.
- */
 export const GRID_SIZE = 5;
-export const CELL_COUNT = GRID_SIZE * GRID_SIZE;
-export const ROUND_DURATION_MS = 120_000;
-export const WALL_COUNT = 6;
-const MIN_SHORTEST = 4;
-
-export type Direction = "UP" | "DOWN" | "LEFT" | "RIGHT";
-
-const DELTA: Record<Direction, readonly [number, number]> = {
-  UP: [-1, 0],
-  DOWN: [1, 0],
-  LEFT: [0, -1],
-  RIGHT: [0, 1],
-};
-
+export const CELL_COUNT = 25;
+export const CLICK_LIMIT = 20;
+// 공식 검사 수치가 아닌 연습용 구성.
+export const QUESTION_DURATION_MS = 45_000;
+export const QUESTION_COUNT = 10;
+export type Fence = "slash" | "backslash";
+export type Side = "top" | "right" | "bottom" | "left";
+export type Port = { side: Side; offset: number };
+export type RoutePair = { vehicle: Port; passenger: Port };
 export type PathPuzzle = {
-  id: string;
-  start: number;
-  goal: number;
-  walls: readonly number[];
-  /** 최소 이동 횟수 */
-  shortest: number;
+  id: string; pairs: RoutePair[]; fenceCount: number; solution: Record<number, Fence>;
 };
+const SIDES: Side[] = ["top", "right", "bottom", "left"];
+const DELTAS = [[-1, 0], [0, 1], [1, 0], [0, -1]] as const;
+const REFLECTION = { slash: [1, 0, 3, 2], backslash: [3, 2, 1, 0] } as const;
 
-export type PathTrial = {
-  puzzleId: string;
-  shortest: number;
-  moves: number;
-  isCorrect: boolean;
-  reactionTimeMs: number;
-};
-
-function toRowColumn(index: number) {
-  return [Math.floor(index / GRID_SIZE), index % GRID_SIZE] as const;
-}
-
-export function nextIndex(index: number, direction: Direction, walls: readonly number[]) {
-  const [row, column] = toRowColumn(index);
-  const [deltaRow, deltaColumn] = DELTA[direction];
-  const nextRow = row + deltaRow;
-  const nextColumn = column + deltaColumn;
-
-  if (nextRow < 0 || nextRow >= GRID_SIZE || nextColumn < 0 || nextColumn >= GRID_SIZE) return null;
-
-  const target = nextRow * GRID_SIZE + nextColumn;
-  return walls.includes(target) ? null : target;
-}
-
-function shortestDistance(start: number, goal: number, walls: readonly number[]) {
-  const distances = new Map<number, number>([[start, 0]]);
-  const queue = [start];
-
-  while (queue.length > 0) {
-    const current = queue.shift() as number;
-    const distance = distances.get(current) ?? 0;
-    if (current === goal) return distance;
-
-    for (const direction of Object.keys(DELTA) as Direction[]) {
-      const next = nextIndex(current, direction, walls);
-      if (next === null || distances.has(next)) continue;
-
-      distances.set(next, distance + 1);
-      queue.push(next);
-    }
+export function portPoint(port: Port): readonly [number, number] {
+  switch (port.side) {
+    case "top": return [port.offset + 0.5, -0.5];
+    case "bottom": return [port.offset + 0.5, GRID_SIZE + 0.5];
+    case "left": return [-0.5, port.offset + 0.5];
+    case "right": return [GRID_SIZE + 0.5, port.offset + 0.5];
   }
-
-  return null;
 }
 
-function randomIndex() {
-  return Math.floor(Math.random() * CELL_COUNT);
-}
-
-function manhattan(a: number, b: number) {
-  const [rowA, columnA] = toRowColumn(a);
-  const [rowB, columnB] = toRowColumn(b);
-  return Math.abs(rowA - rowB) + Math.abs(columnA - columnB);
-}
-
-/** 풀 수 있고 충분히 우회해야 하는 배치가 나올 때까지 다시 뽑는다. */
-export function createPathPuzzle(): PathPuzzle {
-  for (let attempt = 0; attempt < 200; attempt += 1) {
-    const start = randomIndex();
-    const goal = randomIndex();
-    if (manhattan(start, goal) < MIN_SHORTEST) continue;
-
-    const walls: number[] = [];
-    while (walls.length < WALL_COUNT) {
-      const candidate = randomIndex();
-      if (candidate === start || candidate === goal || walls.includes(candidate)) continue;
-      walls.push(candidate);
+/** 위치·진행 방향을 함께 추적하여 순환 경로도 유한 시간 안에 종료한다. */
+export function traceRoute(port: Port, fences: Readonly<Record<number, Fence>>) {
+  const [x, y] = portPoint(port);
+  let row = Math.floor(y);
+  let column = Math.floor(x);
+  let direction = (SIDES.indexOf(port.side) + 2) % 4;
+  const points: (readonly [number, number])[] = [[x, y]];
+  const visited = new Set<string>();
+  while (true) {
+    row += DELTAS[direction][0];
+    column += DELTAS[direction][1];
+    points.push([column + 0.5, row + 0.5]);
+    if (row < 0 || row >= GRID_SIZE || column < 0 || column >= GRID_SIZE) {
+      const exit: Port = row < 0 ? { side: "top", offset: column }
+        : row >= GRID_SIZE ? { side: "bottom", offset: column }
+          : column < 0 ? { side: "left", offset: row } : { side: "right", offset: row };
+      return { exit, points };
     }
-
-    const shortest = shortestDistance(start, goal, walls);
-    if (shortest !== null && shortest >= MIN_SHORTEST) {
-      return { id: crypto.randomUUID(), start, goal, walls, shortest };
-    }
+    const key = [row, column, direction].join(",");
+    if (visited.has(key)) return { exit: null, points };
+    visited.add(key);
+    const fence = fences[row * GRID_SIZE + column];
+    if (fence) direction = REFLECTION[fence][direction];
   }
+}
 
-  // 이론상 도달하지 않지만, 벽 없이 확실히 풀리는 배치로 대체한다.
+export function routesMatch(puzzle: PathPuzzle, fences: Readonly<Record<number, Fence>>) {
+  return puzzle.pairs.every(({ vehicle, passenger }) => {
+    const { exit } = traceRoute(vehicle, fences);
+    return exit?.side === passenger.side && exit.offset === passenger.offset;
+  });
+}
+
+// 최소 울타리 수를 검증한 교차형·평행형·공유형 배치를 회전하여 출제한다.
+const TEMPLATES: Omit<PathPuzzle, "id" | "fenceCount">[] = [
+  { solution: { 20: "slash" }, pairs: [
+    { vehicle: { side: "left", offset: 4 }, passenger: { side: "top", offset: 0 } },
+    { vehicle: { side: "bottom", offset: 0 }, passenger: { side: "right", offset: 4 } },
+  ] },
+  { solution: { 6: "backslash", 16: "slash" }, pairs: [
+    { vehicle: { side: "left", offset: 1 }, passenger: { side: "left", offset: 3 } },
+    { vehicle: { side: "top", offset: 4 }, passenger: { side: "bottom", offset: 4 } },
+  ] },
+  { solution: { 6: "backslash", 16: "slash" }, pairs: [
+    { vehicle: { side: "left", offset: 1 }, passenger: { side: "left", offset: 3 } },
+    { vehicle: { side: "top", offset: 1 }, passenger: { side: "right", offset: 1 } },
+    { vehicle: { side: "bottom", offset: 1 }, passenger: { side: "right", offset: 3 } },
+  ] },
+  { solution: { 0: "slash", 12: "slash", 24: "slash" }, pairs: [0, 2, 4].map((offset) => ({
+    vehicle: { side: "left", offset }, passenger: { side: "top", offset },
+  })) },
+  { solution: { 0: "backslash", 5: "slash", 19: "slash", 24: "backslash" }, pairs: [
+    { vehicle: { side: "left", offset: 0 }, passenger: { side: "left", offset: 1 } },
+    { vehicle: { side: "right", offset: 3 }, passenger: { side: "right", offset: 4 } },
+  ] },
+];
+
+function rotatePort(port: Port): Port {
   return {
-    id: crypto.randomUUID(),
-    start: 0,
-    goal: CELL_COUNT - 1,
-    walls: [],
-    shortest: (GRID_SIZE - 1) * 2,
+    side: SIDES[(SIDES.indexOf(port.side) + 1) % 4],
+    offset: port.side === "right" || port.side === "left" ? GRID_SIZE - 1 - port.offset : port.offset,
   };
 }
 
-export type PathPhase = "INTRO" | "READY" | "PLAYING" | "FEEDBACK" | "RESULT";
+export function createPathPuzzle(questionIndex = 0): PathPuzzle {
+  const template = TEMPLATES[questionIndex % TEMPLATES.length];
+  let pairs = template.pairs;
+  let solution = { ...template.solution };
+  const turns = questionIndex === 0 ? 0 : Math.floor(Math.random() * 4);
+  for (let turn = 0; turn < turns; turn += 1) {
+    pairs = pairs.map(({ vehicle, passenger }) => ({
+      vehicle: rotatePort(vehicle), passenger: rotatePort(passenger),
+    }));
+    solution = Object.fromEntries(Object.entries(solution).map(([cell, fence]) => [
+      (Number(cell) % GRID_SIZE) * GRID_SIZE + GRID_SIZE - 1 - Math.floor(Number(cell) / GRID_SIZE),
+      fence === "slash" ? "backslash" : "slash",
+    ]));
+  }
+  return { id: crypto.randomUUID(), pairs, solution, fenceCount: Object.keys(solution).length };
+}
 
-export type PathState = {
-  phase: PathPhase;
-  mode: GameMode;
-  puzzle: PathPuzzle | null;
-  position: number;
-  moves: number;
-  questionStartedAt: number | null;
-  lastTrial: PathTrial | null;
-  trials: PathTrial[];
-  roundEndsAt: number | null;
-  startedAt: number | null;
-  finishedAt: number | null;
+export type PathTrial = {
+  puzzleId: string; fenceCount: number; placedCount: number; clicks: number;
+  isCorrect: boolean; timedOut: boolean; reactionTimeMs: number;
 };
-
+export type PathState = {
+  phase: "INTRO" | "READY" | "PLAYING" | "FEEDBACK" | "RESULT";
+  mode: GameMode; puzzle: PathPuzzle | null; fences: Record<number, Fence>;
+  clicks: number; trials: PathTrial[]; questionStartedAt: number | null;
+  roundEndsAt: number | null; startedAt: number | null; finishedAt: number | null;
+};
 export type PathAction =
   | { type: "SELECT_MODE"; mode: GameMode }
   | { type: "START" }
-  | { type: "START_ROUND"; puzzle: PathPuzzle; now: number }
-  | { type: "MOVE"; direction: Direction; now: number }
-  | { type: "NEXT_QUESTION"; puzzle: PathPuzzle; now: number }
-  | { type: "FINISH"; now: number }
+  | { type: "START_ROUND" | "NEXT_QUESTION"; puzzle: PathPuzzle; now: number }
+  | { type: "SET_FENCE"; cell: number; fence: Fence; now: number }
+  | { type: "SUBMIT" | "EXPIRE"; now: number }
   | { type: "RESET" };
 
 export function createInitialPathState(): PathState {
   return {
-    phase: "INTRO",
-    mode: "practice",
-    puzzle: null,
-    position: 0,
-    moves: 0,
-    questionStartedAt: null,
-    lastTrial: null,
-    trials: [],
-    roundEndsAt: null,
-    startedAt: null,
-    finishedAt: null,
+    phase: "INTRO", mode: "practice", puzzle: null, fences: {}, clicks: 0,
+    trials: [], questionStartedAt: null, roundEndsAt: null, startedAt: null, finishedAt: null,
   };
 }
 
-function finish(state: PathState, now: number): PathState {
-  return {
-    ...state,
-    phase: "RESULT",
-    puzzle: null,
-    lastTrial: null,
-    questionStartedAt: null,
-    roundEndsAt: null,
-    finishedAt: now,
+function submit(state: PathState, now: number): PathState {
+  if (!state.puzzle || state.questionStartedAt === null) return state;
+  const timedOut = state.roundEndsAt !== null && now >= state.roundEndsAt;
+  const placedCount = Object.keys(state.fences).length;
+  const trial: PathTrial = {
+    puzzleId: state.puzzle.id, fenceCount: state.puzzle.fenceCount, placedCount,
+    clicks: state.clicks, timedOut,
+    isCorrect: !timedOut && placedCount === state.puzzle.fenceCount && routesMatch(state.puzzle, state.fences),
+    reactionTimeMs: Math.min(QUESTION_DURATION_MS, Math.max(0, Math.round(now - state.questionStartedAt))),
   };
+  return { ...state, phase: "FEEDBACK", roundEndsAt: null, trials: [...state.trials, trial] };
 }
 
 export function pathReducer(state: PathState, action: PathAction): PathState {
   switch (action.type) {
-    case "SELECT_MODE":
-      return state.phase === "INTRO" ? { ...state, mode: action.mode } : state;
-
-    case "START":
-      return state.phase === "INTRO"
-        ? { ...state, phase: "READY", trials: [], startedAt: null, finishedAt: null }
-        : state;
-
+    case "SELECT_MODE": return state.phase === "INTRO" ? { ...state, mode: action.mode } : state;
+    case "START": return state.phase === "INTRO" ? { ...state, phase: "READY" } : state;
     case "START_ROUND":
-      if (state.phase !== "READY") return state;
-      return {
-        ...state,
-        phase: "PLAYING",
-        puzzle: action.puzzle,
-        position: action.puzzle.start,
-        moves: 0,
-        questionStartedAt: action.now,
-        lastTrial: null,
-        roundEndsAt: action.now + ROUND_DURATION_MS,
-        startedAt: action.now,
-      };
-
-    case "MOVE": {
-      if (state.phase !== "PLAYING" || !state.puzzle || state.questionStartedAt === null) {
-        return state;
+    case "NEXT_QUESTION": {
+      if (state.phase !== (action.type === "START_ROUND" ? "READY" : "FEEDBACK")) return state;
+      if (state.trials.length >= QUESTION_COUNT) {
+        return { ...state, phase: "RESULT", puzzle: null, roundEndsAt: null, finishedAt: action.now };
       }
-      if (state.roundEndsAt !== null && action.now >= state.roundEndsAt) {
-        return finish(state, action.now);
-      }
-
-      // 벽이나 격자 밖으로 가는 입력은 이동으로 세지 않는다.
-      const target = nextIndex(state.position, action.direction, state.puzzle.walls);
-      if (target === null) return state;
-
-      const moves = state.moves + 1;
-      if (target !== state.puzzle.goal) return { ...state, position: target, moves };
-
-      const trial: PathTrial = {
-        puzzleId: state.puzzle.id,
-        shortest: state.puzzle.shortest,
-        moves,
-        isCorrect: moves === state.puzzle.shortest,
-        reactionTimeMs: Math.round(action.now - state.questionStartedAt),
-      };
-
       return {
-        ...state,
-        phase: "FEEDBACK",
-        position: target,
-        moves,
-        lastTrial: trial,
-        trials: [...state.trials, trial],
+        ...state, phase: "PLAYING", puzzle: action.puzzle, fences: {}, clicks: 0,
+        questionStartedAt: action.now, roundEndsAt: action.now + QUESTION_DURATION_MS,
+        startedAt: state.startedAt ?? action.now,
       };
     }
-
-    case "NEXT_QUESTION":
-      if (state.phase !== "FEEDBACK") return state;
-      if (state.roundEndsAt !== null && action.now >= state.roundEndsAt) {
-        return finish(state, action.now);
-      }
-      return {
-        ...state,
-        phase: "PLAYING",
-        puzzle: action.puzzle,
-        position: action.puzzle.start,
-        moves: 0,
-        questionStartedAt: action.now,
-        lastTrial: null,
-      };
-
-    case "FINISH":
-      if (state.phase !== "PLAYING" && state.phase !== "FEEDBACK") return state;
-      return finish(state, action.now);
-
-    case "RESET":
-      return { ...createInitialPathState(), mode: state.mode };
+    case "SET_FENCE": {
+      if (state.phase !== "PLAYING") return state;
+      if (state.roundEndsAt !== null && action.now >= state.roundEndsAt) return submit(state, action.now);
+      if (state.clicks >= CLICK_LIMIT || !Number.isInteger(action.cell) || action.cell < 0 || action.cell >= CELL_COUNT) return state;
+      const fences = { ...state.fences };
+      if (fences[action.cell] === action.fence) delete fences[action.cell];
+      else fences[action.cell] = action.fence;
+      return { ...state, fences, clicks: state.clicks + 1 };
+    }
+    case "SUBMIT": return state.phase === "PLAYING" ? submit(state, action.now) : state;
+    case "EXPIRE":
+      return state.phase === "PLAYING" && state.roundEndsAt !== null && action.now >= state.roundEndsAt
+        ? submit(state, action.now) : state;
+    case "RESET": return { ...createInitialPathState(), mode: state.mode };
   }
 }
 
-export type PathResultDetail = {
-  byLength: Record<"short" | "long", AccuracyStat>;
-  /** 최소 경로보다 더 움직인 평균 칸 수 */
-  averageExtraMoves: number | null;
-};
-
-export type PathGameResult = GameResult<PathResultDetail> & { gameSlug: "path" };
-
-export function createPathResult({
-  mode,
-  trials,
-  durationMs,
-}: {
-  mode: GameMode;
-  trials: PathTrial[];
-  durationMs: number;
-}): PathGameResult {
-  const extraMoves = trials.map(({ moves, shortest }) => moves - shortest);
-
+export function createPathResult({ mode, trials, durationMs }: {
+  mode: GameMode; trials: PathTrial[]; durationMs: number;
+}) {
   return {
-    gameSlug: "path",
-    mode,
-    durationMs,
-    ...summarizeTrials(trials),
+    gameSlug: "path", mode, durationMs, ...summarizeTrials(trials),
     detail: {
-      byLength: {
-        short: summarizeAccuracy(trials.filter(({ shortest }) => shortest <= 5)),
-        long: summarizeAccuracy(trials.filter(({ shortest }) => shortest > 5)),
+      version: 2,
+      byFenceCount: {
+        simple: summarizeAccuracy(trials.filter(({ fenceCount }) => fenceCount <= 2)),
+        complex: summarizeAccuracy(trials.filter(({ fenceCount }) => fenceCount > 2)),
       },
-      averageExtraMoves:
-        extraMoves.length === 0
-          ? null
-          : Math.round((extraMoves.reduce((sum, extra) => sum + extra, 0) / extraMoves.length) * 10) /
-            10,
+      averageClicks: trials.length ? Math.round(trials.reduce((sum, trial) => sum + trial.clicks, 0) / trials.length * 10) / 10 : null,
+      timeoutCount: trials.filter(({ timedOut }) => timedOut).length,
     },
-  };
+  } satisfies GameResult;
 }

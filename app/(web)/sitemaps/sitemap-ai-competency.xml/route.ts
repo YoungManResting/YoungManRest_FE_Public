@@ -1,10 +1,7 @@
 import { sitemapResponse } from "@/lib/sitemap";
 import { SITE_ORIGIN } from "@/lib/site";
 
-import {
-  createGameSlug,
-  GAMES,
-} from "../../(ai-competency-assessment)/ai-%EC%97%AD%EB%9F%89%EA%B2%80%EC%82%AC/_lib/games";
+import { createGameSlug, GAMES } from "@/lib/games/ai-competency-games";
 
 const AI_COMPETENCY_ASSESSMENT_PATH = "/ai-%EC%97%AD%EB%9F%89%EA%B2%80%EC%82%AC";
 
