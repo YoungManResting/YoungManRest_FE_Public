@@ -1,246 +1,68 @@
 "use client";
 
-import { useEffect, useReducer } from "react";
-
+import { useCallback, useEffect, useMemo, useReducer, useRef } from "react";
+import { GameTimeoutNotice } from "@/components/games/shared/game-timeout-notice";
 import { GameCountdown } from "@/components/games/shared/game-countdown";
 import { GameIntro } from "@/components/games/shared/game-intro";
-import {
-  GamePlayHeader,
-  GameQuitButton,
-  GameShell,
-  GameStageCard,
-} from "@/components/games/shared/game-layout";
+import { GameQuitButton, GameShell, GameStageCard } from "@/components/games/shared/game-layout";
 import { GameResultPanel } from "@/components/games/shared/game-result-panel";
 import { useGameSession } from "@/components/games/shared/use-game-session";
 import { useRoundClock } from "@/components/games/shared/use-round-clock";
-import {
-  countCompareReducer,
-  createCountQuestion,
-  createCountResult,
-  createInitialCountState,
-  ROUND_DURATION_MS,
-  type Dot,
-  type Side,
-} from "@/lib/games/count-compare/count-compare-engine";
-import {
-  formatReactionTime,
-  formatSeconds,
-  MODE_LABEL,
-} from "@/lib/games/shared/game-labels";
-import type { GameMode } from "@/lib/games/shared/game-types";
+import { ANSWER_MS, countQuestionCount, countCompareReducer, createCountQuestion, createCountResult, createInitialCountState, type CountTrial, type WordCloud } from "@/lib/games/count-compare/count-compare-engine";
+import { formatReactionTime, formatSeconds, MODE_LABEL } from "@/lib/games/shared/game-labels";
+import styles from "@/components/games/count-compare/count-compare-game.module.css";
 
-const FEEDBACK_MS: Record<GameMode, number> = { practice: 620, real: 160 };
-
-const SIDE_LABEL: Record<Side, string> = { LEFT: "왼쪽", RIGHT: "오른쪽" };
-const KEY_TO_SIDE: Record<string, Side | undefined> = {
-  ArrowLeft: "LEFT",
-  ArrowRight: "RIGHT",
-  "1": "LEFT",
-  "2": "RIGHT",
-};
-
-function DotField({ dots }: { dots: readonly Dot[] }) {
-  return (
-    <div aria-hidden="true" className="relative h-44 w-full max-[420px]:h-36">
-      {dots.map(({ id, x, y, size }) => (
-        <span
-          key={id}
-          className="absolute rounded-full bg-[#3182f6]"
-          style={{
-            left: `${x}%`,
-            top: `${y}%`,
-            width: `${size}px`,
-            height: `${size}px`,
-            transform: "translate(-50%, -50%)",
-          }}
-        />
-      ))}
-    </div>
-  );
+function Cloud({ cloud }: { cloud: WordCloud }) {
+  return <svg viewBox="0 0 480 380" aria-hidden="true">{cloud.positions.map((position, i) => <text key={i} x={position.x} y={position.y} fontSize={position.size} textAnchor="middle" dominantBaseline="central">{cloud.word}</text>)}</svg>;
 }
-
+function Feedback({ trial, onClose }: { trial: CountTrial; onClose: () => void }) {
+  const ref = useRef<HTMLDialogElement>(null);
+  useEffect(() => { ref.current?.showModal(); }, []);
+  return <dialog ref={ref} className={styles.feedback} aria-labelledby="count-feedback" onCancel={(event) => { event.preventDefault(); onClose(); }}>
+    <p>연습 피드백</p><div className={styles.mark} data-correct={trial.isCorrect} aria-hidden="true">{trial.isCorrect ? "✓" : "×"}</div><h2 id="count-feedback">{trial.timedOut ? "시간이 초과되었습니다." : trial.isCorrect ? "정답입니다." : "오답입니다."}</h2>
+    <p>{trial.leftWord} {trial.leftCount}개 · {trial.rightWord} {trial.rightCount}개</p><p><strong>{trial.answer}</strong>이 {trial.difference}개 더 많았습니다.</p><p className={styles.help}>10초 후 자동으로 이어집니다.</p><button autoFocus className={styles.next} onClick={onClose}>닫기</button>
+  </dialog>;
+}
 export function CountCompareGame({ isLoggedIn }: { isLoggedIn: boolean }) {
   const [state, dispatch] = useReducer(countCompareReducer, undefined, createInitialCountState);
-  const { phase, mode, question, lastTrial, trials, roundEndsAt, startedAt, finishedAt } = state;
-
-  const startRound = () => {
-    const now = performance.now();
-    dispatch({ type: "START_ROUND", question: createCountQuestion(now), now });
-  };
-
-  const finishRound = () => dispatch({ type: "FINISH", now: performance.now() });
-  const remainingMs = useRoundClock(roundEndsAt, finishRound);
-
+  const panelRef = useRef<HTMLDivElement>(null);
+  const { phase, mode, question, deadline, trials, startedAt, finishedAt } = state;
+  const questionCount = countQuestionCount(mode);
+  const start = useCallback(() => dispatch({ type: "START_ROUND", question: createCountQuestion(0), now: performance.now() }), []);
+  const tick = useCallback(() => { if (question) dispatch({ type: "TICK", questionId: question.id, phase, now: performance.now() }); }, [question, phase]);
+  const remaining = useRoundClock(deadline, tick);
+  useEffect(() => {
+    if (question) panelRef.current?.scrollIntoView({ block: "start", behavior: "instant" });
+  }, [question]);
+  const next = useCallback(() => {
+    if (question) dispatch({ type: "NEXT_QUESTION", questionId: question.id, question: createCountQuestion(question.index + 1), now: performance.now() });
+  }, [question]);
   useEffect(() => {
     if (phase !== "FEEDBACK") return;
-
-    const timer = window.setTimeout(() => {
-      const now = performance.now();
-      dispatch({ type: "NEXT_QUESTION", question: createCountQuestion(now), now });
-    }, FEEDBACK_MS[mode]);
-
+    const timer = window.setTimeout(next, mode === "practice" ? 10_000 : trials.at(-1)?.timedOut ? 1500 : 250);
     return () => window.clearTimeout(timer);
-  }, [mode, phase]);
-
-  useEffect(() => {
-    if (phase !== "ANSWERING") return;
-
-    const handleKeyDown = (event: KeyboardEvent) => {
-      const side = KEY_TO_SIDE[event.key];
-      if (!side || event.repeat) return;
-
-      event.preventDefault();
-      dispatch({ type: "ANSWER", side, now: performance.now() });
-    };
-
-    window.addEventListener("keydown", handleKeyDown);
-
-    return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [phase]);
-
-  const result = (() => {
-    if (phase !== "RESULT" || startedAt === null || finishedAt === null) return null;
-
-    return createCountResult({ mode, trials, durationMs: Math.round(finishedAt - startedAt) });
-  })();
-
+  }, [phase, mode, next, trials]);
+  const result = useMemo(() => phase === "RESULT" && startedAt !== null && finishedAt !== null ? createCountResult({ mode, trials, durationMs: Math.round(finishedAt - startedAt) }) : null, [phase, mode, trials, startedAt, finishedAt]);
   const { saveStatus, localHistory } = useGameSession({ result, isLoggedIn });
-
-  if (phase === "INTRO") {
-    return (
-      <GameShell>
-        <GameIntro
-          description={
-            <>
-              두 영역 중 점이{" "}
-              <strong className="font-semibold text-[#191f28]">더 많은 쪽</strong>을 빠르게
-              고르세요.
-            </>
-          }
-          rules={[
-            { text: "하나씩 세지 말고 전체 밀도와 분포를 한눈에 비교하세요." },
-            { text: "수량이 비슷할 때는 한 구역만 보지 않고 화면 중앙에서 양쪽을 함께 봅니다." },
-            { text: "마우스 클릭 또는 ← → 키로 답할 수 있습니다." },
-          ]}
-          mode={mode}
-          onModeChange={(nextMode) => dispatch({ type: "SELECT_MODE", mode: nextMode })}
-          onStart={() => dispatch({ type: "START" })}
-        />
-      </GameShell>
-    );
-  }
-
-  if (result) {
-    return (
-      <GameShell>
-        <GameResultPanel
-          result={result}
-          summary={[MODE_LABEL[result.mode], formatSeconds(result.durationMs)].join(" · ")}
-          metrics={[
-            { label: "평균 반응 속도", value: formatReactionTime(result.averageReactionTimeMs) },
-            { label: "최고 연속 정답", value: `${result.bestStreak}개` },
-          ]}
-          breakdowns={[
-            {
-              title: "수량 차이별 정확도",
-              rows: [
-                { label: "차이가 큰 문항", stat: result.detail.byDifficulty.easy },
-                { label: "차이가 작은 문항", stat: result.detail.byDifficulty.hard },
-              ],
-            },
-          ]}
-          saveStatus={saveStatus}
-          localHistory={localHistory}
-          isLoggedIn={isLoggedIn}
-          onRestart={() => dispatch({ type: "RESET" })}
-        />
-      </GameShell>
-    );
-  }
-
-  if (phase === "READY") {
-    return (
-      <GameShell>
-        <GameStageCard
-          eyebrow="개수 비교"
-          title="더 많은 쪽 고르기"
-          description="두 영역의 점 개수를 비교해 많은 쪽을 고릅니다."
-        >
-          <GameCountdown onFinish={startRound} />
-          <p className="mt-4 text-[13px] text-[#8b95a1]">
-            {ROUND_DURATION_MS / 1000}초 동안 문항이 계속 나옵니다
-          </p>
-        </GameStageCard>
-      </GameShell>
-    );
-  }
-
+  if (phase === "INTRO") return <GameShell><GameIntro description={<>잠깐 나타나는 두 단어의 개수를 비교하고, <strong>더 많았던 단어</strong>를 고르세요.</>}
+    rules={[{ text: "서로 다른 크기의 단어가 화면 왼쪽과 오른쪽에 1초 동안 나타납니다." }, { text: "단어들이 사라진 뒤 3초 안에 개수가 더 많았던 단어를 클릭하세요." }, { text: "단어의 의미나 글자 크기가 아니라 실제 개수를 비교합니다. 선택지 순서는 바뀔 수 있습니다." }, { text: "연습은 4문항, 실전은 46문항입니다. 실전에서는 뒤로 갈수록 단어가 많아지고 개수 차이가 작아집니다." }]}
+    mode={mode} onModeChange={(value) => dispatch({ type: "SELECT_MODE", mode: value })} options={<p className={styles.help}>{mode === "practice" ? "연습: 정답과 실제 개수를 확인한 뒤 이어집니다." : "실전: 정답과 실제 개수를 공개하지 않고 자동 진행합니다."}</p>} onStart={() => dispatch({ type: "START" })} /></GameShell>;
+  if (result) return <GameShell><GameResultPanel result={result} summary={`${MODE_LABEL[mode]} · ${formatSeconds(result.durationMs)}`}
+    metrics={[{ label: "평균 반응 속도", value: formatReactionTime(result.averageReactionTimeMs) }, { label: "시간 초과", value: `${result.detail.timeoutCount}문항` }, { label: "최고 연속 정답", value: `${result.bestStreak}문항` }]}
+    breakdowns={[{ title: "개수 차이별 정확도", rows: [{ label: "1~2개 차이", stat: result.detail.byDifference.close }, { label: "3~4개 차이", stat: result.detail.byDifference.medium }, { label: "5개 이상 차이", stat: result.detail.byDifference.wide }] }, { title: "전반·후반 정확도", rows: result.detail.byHalf.map((stat, i) => ({ label: `${i === 0 ? "전반" : "후반"} ${questionCount / 2}문항`, stat })) }]}
+    saveStatus={saveStatus} localHistory={localHistory} isLoggedIn={isLoggedIn} onRestart={() => dispatch({ type: "RESET" })} /></GameShell>;
+  if (phase === "READY") return <GameShell><GameStageCard eyebrow="개수 비교" title="더 많았던 단어를 고르세요" description="1초 동안 단어를 확인하고, 사라진 뒤 3초 안에 답합니다."><GameCountdown onFinish={start} /></GameStageCard></GameShell>;
+  if (phase === "COMPLETE") return <GameShell><GameStageCard eyebrow="개수 비교 종료" title={`${questionCount}문항을 모두 마쳤습니다`} description="개수 차이별 정확도와 반응 속도를 확인하세요."><button className={styles.next} onClick={() => dispatch({ type: "SHOW_RESULT" })}>결과 보기</button></GameStageCard><GameQuitButton onQuit={() => dispatch({ type: "RESET" })} /></GameShell>;
   if (!question) return null;
-
-  const isPractice = mode === "practice";
-  const sides: ReadonlyArray<{ side: Side; dots: readonly Dot[] }> = [
-    { side: "LEFT", dots: question.left },
-    { side: "RIGHT", dots: question.right },
-  ];
-
-  return (
-    <GameShell>
-      <GamePlayHeader
-        label="개수 비교"
-        counter={
-          isPractice
-            ? `정답 ${trials.filter(({ isCorrect }) => isCorrect).length}`
-            : `${trials.length}문항`
-        }
-        remainingMs={remainingMs}
-        totalMs={ROUND_DURATION_MS}
-      />
-
-      <div className="mt-6 grid grid-cols-2 gap-3">
-        {sides.map(({ side, dots }) => {
-          const isSelected = lastTrial?.selected === side;
-          const isAnswer = phase === "FEEDBACK" && isPractice && question.answer === side;
-          const stateClass =
-            phase !== "FEEDBACK"
-              ? "border-[#e5e8eb] hover:border-[#3182f6] hover:bg-[#f7faff]"
-              : isAnswer
-                ? "border-[#00b26a] bg-[#f0fbf5]"
-                : isSelected
-                  ? isPractice
-                    ? "border-[#f04452] bg-[#fff5f5]"
-                    : "border-[#3182f6] bg-[#f7faff]"
-                  : "border-[#f2f4f6]";
-
-          return (
-            <button
-              key={side}
-              type="button"
-              disabled={phase !== "ANSWERING"}
-              onClick={() => dispatch({ type: "ANSWER", side, now: performance.now() })}
-              aria-label={`${SIDE_LABEL[side]} 영역 선택`}
-              className={`rounded-3xl border bg-white p-3 transition-colors ${stateClass}`}
-            >
-              <DotField dots={dots} />
-              <span className="mt-1 block text-[13px] font-semibold text-[#8b95a1]">
-                {isPractice && phase === "FEEDBACK" ? `${dots.length}개` : SIDE_LABEL[side]}
-              </span>
-            </button>
-          );
-        })}
-      </div>
-
-      <p
-        aria-live="polite"
-        className="mt-4 h-6 text-center text-sm font-semibold tabular-nums text-[#4e5968]"
-      >
-        {isPractice && lastTrial
-          ? lastTrial.isCorrect
-            ? `정답 · ${formatReactionTime(lastTrial.reactionTimeMs)}`
-            : `오답 · ${SIDE_LABEL[lastTrial.answer]}이 더 많았어요`
-          : ""}
-      </p>
-
-      <GameQuitButton onQuit={() => dispatch({ type: "RESET" })} />
-    </GameShell>
-  );
+  const showing = phase === "SHOWING";
+  const answering = phase === "ANSWERING";
+  const last = trials.at(-1);
+  const timedOut = phase === "FEEDBACK" && last?.timedOut;
+  return <section className={styles.surface} aria-label="개수 비교 게임"><div ref={panelRef} className={styles.panel}>
+    <header className={styles.header}><span>{question.index + 1}</span><p>어떤 단어의 개수가 더 많았는지 선택해 주세요.</p><small>남은 문항 {questionCount - question.index - 1}</small><time data-urgent={timedOut || (answering && remaining <= 1000)}>{answering ? Math.ceil(remaining / 1000) : 0}</time></header>
+    <div className={styles.progress} aria-hidden="true"><div data-urgent={timedOut || remaining <= 1000} style={{ width: timedOut ? "100%" : answering ? `${(1 - remaining / ANSWER_MS) * 100}%` : "0%" }} /></div>
+    <div className={styles.body}>{showing ? <div className={styles.clouds} role="img" aria-label="왼쪽과 오른쪽에 잠깐 제시되는 단어의 개수를 비교하세요"><Cloud cloud={question.left} /><Cloud cloud={question.right} /></div>
+      : <><h2>어떤 단어의 개수가 더 많았는지 선택해 주세요.</h2><div className={styles.options}>{question.options.map((word) => <button key={word} type="button" disabled={!answering} data-selected={phase === "FEEDBACK" && last?.selected === word} onClick={() => dispatch({ type: "ANSWER", questionId: question.id, word, now: performance.now() })}>{word}</button>)}</div></>}
+    </div>
+  </div>{phase === "FEEDBACK" && mode === "practice" && last ? <Feedback trial={last} onClose={next} /> : null}{phase === "FEEDBACK" && mode === "real" && last?.timedOut ? <GameTimeoutNotice /> : null}<p className={styles.help}>{MODE_LABEL[mode]} · {showing ? "1초 동안 개수를 비교하세요" : "글자 크기나 의미가 아닌 개수를 판단하세요"}</p><GameQuitButton onQuit={() => dispatch({ type: "RESET" })} /></section>;
 }

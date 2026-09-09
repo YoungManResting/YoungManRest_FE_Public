@@ -1,0 +1,30 @@
+.surface { padding: 72px 24px 40px; background: radial-gradient(ellipse at top left, #f7f7f8, #ededef); color: #494c50; }
+.panel { max-width: 1120px; margin: auto; border-radius: 24px; background: white; overflow: hidden; box-shadow: 0 35px 50px -28px #343c4a30; }
+.header { display: flex; align-items: center; gap: 24px; min-height: 72px; padding: 16px 32px; border-bottom: 1px solid #e7e8ea; font-size: 14px; }
+.header b { border-right: 1px solid #eee; padding-right: 24px; }
+.header time { margin-left: auto; border: 1px solid #cdd5ee; border-radius: 8px; padding: 7px 16px; color: #5976cd; font-size: 22px; font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.body { min-height: 570px; padding: 42px 32px 24px; text-align: center; }
+.body h2 { min-height: 36px; font-size: 25px; font-weight: 700; }
+.ruleArea { display: grid; place-items: center; min-height: 100px; color: #7abfbd; font-size: 16px; line-height: 1.7; }
+.rules { display: flex; justify-content: center; gap: 12px; }
+.rules > span { display: flex; align-items: center; gap: 8px; padding: 8px 12px; border: 1px solid #d8efec; background: #f4fcfb; border-radius: 8px; font-weight: 600; }
+.rules b { display: grid; place-items: center; width: 42px; height: 42px; border: 2px solid #80bfbd; border-radius: 8px; background: white; font-size: 23px; }
+.pad { display: grid; grid-template-columns: repeat(3, 80px); gap: 18px; width: fit-content; margin: 0 auto; }
+.pad button { height: 80px; border: 1px solid #d7d9dc; background: #f4f4f6; border-radius: 9px; box-shadow: 0 2px 3px #0001; font-size: 36px; font-weight: 700; cursor: pointer; }
+.pad[data-ready="true"] button { color: #a4a5a8; }
+.pad button[data-active="true"] { color: #70b4b1; border: 4px solid #7bc0bd; }
+.pad button[data-selected="true"] { background: #55585e; color: white; }
+.pad button:active { transform: translateY(1px); background: #d9e9e8; }
+.pad button:focus-visible { outline: 3px solid #5976cd; outline-offset: 3px; }
+.pad button:disabled { cursor: default; }
+.progress { width: 276px; height: 12px; margin: 22px auto 0; border: 1px solid #ddd; border-radius: 99px; overflow: hidden; }
+.progress > div { height: 100%; background: #7bc0bd; }
+.sequence { display: flex; justify-content: center; gap: 6px; margin-top: 18px; }
+.sequence span { border: 1px solid #8bc8c4; border-radius: 5px; padding: 3px 9px; color: #70b4b1; }
+.sequence span[data-done="true"] { background: #d7efeb; }
+.feedback { min-height: 24px; margin-top: 20px; font-size: 14px; }
+.feedbackNotice { border: 1px solid #ce7373; border-radius: 99px; padding: 8px 24px; background: #f7e7e7; color: #ce7373; font-size: 14px; }
+.feedbackNotice[data-correct="true"] { border-color: #7bbfbd; background: #edf8f7; color: #5a9f9c; }
+.help { text-align: center; margin: 20px 0; font-size: 13px; color: #7c8590; }
+.next { display: block; margin: 24px auto; padding: 14px 36px; background: #5976cd; color: white; border-radius: 99px; cursor: pointer; }
+@media(max-width: 600px) { .surface { padding: 20px 8px; } .header { flex-wrap: wrap; gap: 12px; padding: 16px; } .header p { width: calc(100% - 48px); font-size: 12px; } .body { padding: 28px 12px 20px; } .body h2 { font-size: 19px; } .ruleArea { font-size: 13px; } .rules { gap: 6px; } .rules > span { padding: 6px; gap: 5px; } .rules b { width: 30px; height: 34px; font-size: 20px; } .pad { gap: 12px; grid-template-columns: repeat(3, 74px); } .pad button { height: 74px; } .progress { width: 246px; } .sequence { flex-wrap: wrap; max-width: 300px; margin-inline: auto; } }

@@ -3,6 +3,11 @@ import type { Hand, RpsQuestion, RpsResponse, RpsRound } from "@/lib/games/rps/r
 import type { GameMode } from "@/lib/games/shared/game-types";
 
 export const ALL_ROUNDS: readonly RpsRound[] = [1, 2, 3];
+export const PRACTICE_QUESTION_MS = 5_000;
+export const PRACTICE_DURATION_MS = 20_000;
+export function rpsRoundDuration(mode: GameMode, round: RpsRound): number {
+  return mode === "practice" ? PRACTICE_DURATION_MS : ROUND_DURATION_MS[round];
+}
 
 export const ROUND_DURATION_MS: Record<RpsRound, number> = {
   1: 40_000,
@@ -22,8 +27,6 @@ export type RpsPhase =
 export type RpsState = {
   phase: RpsPhase;
   mode: GameMode;
-  /** 연습 모드에서 고른 단일 라운드. `null`이면 전체 라운드를 진행한다. */
-  selectedRound: RpsRound | null;
   rounds: readonly RpsRound[];
   roundIndex: number;
   question: RpsQuestion | null;
@@ -32,19 +35,19 @@ export type RpsState = {
   responses: RpsResponse[];
   /** 현재 라운드가 끝나는 시각(`performance.now()` 기준) */
   roundEndsAt: number | null;
+  pausedRemainingMs: number | null;
   startedAt: number | null;
   finishedAt: number | null;
 };
 
 export type RpsAction =
   | { type: "SELECT_MODE"; mode: GameMode }
-  | { type: "SELECT_ROUND"; round: RpsRound | null }
   | { type: "START" }
   | { type: "START_ROUND"; question: RpsQuestion; now: number }
-  | { type: "REVEAL_QUESTION"; now: number }
-  | { type: "SUBMIT_ANSWER"; hand: Hand; now: number }
-  | { type: "NEXT_QUESTION"; question: RpsQuestion; now: number }
-  | { type: "FINISH_ROUND" }
+  | { type: "REVEAL_QUESTION"; questionId: string; now: number }
+  | { type: "SUBMIT_ANSWER"; questionId: string; hand: Hand | null; now: number }
+  | { type: "NEXT_QUESTION"; questionId: string; question: RpsQuestion; now: number }
+  | { type: "FINISH_ROUND"; now: number }
   | { type: "NEXT_ROUND"; now: number }
   | { type: "RESET" };
 
@@ -54,13 +57,13 @@ export function createInitialRpsState(): RpsState {
   return {
     phase: "INTRO",
     mode: "practice",
-    selectedRound: null,
     rounds: ALL_ROUNDS,
     roundIndex: 0,
     question: null,
     lastResponse: null,
     responses: [],
     roundEndsAt: null,
+    pausedRemainingMs: null,
     startedAt: null,
     finishedAt: null,
   };
@@ -88,18 +91,12 @@ export function rpsReducer(state: RpsState, action: RpsAction): RpsState {
       return {
         ...state,
         mode: action.mode,
-        selectedRound: action.mode === "practice" ? state.selectedRound : null,
       };
     }
 
-    case "SELECT_ROUND": {
-      if (state.phase !== "INTRO" || state.mode !== "practice") return state;
-      return { ...state, selectedRound: action.round };
-    }
-
     case "START": {
-      const rounds =
-        state.mode === "practice" && state.selectedRound ? [state.selectedRound] : ALL_ROUNDS;
+      if (state.phase !== "INTRO") return state;
+      const rounds: readonly RpsRound[] = state.mode === "practice" ? [3] : ALL_ROUNDS;
 
       return {
         ...state,
@@ -116,7 +113,7 @@ export function rpsReducer(state: RpsState, action: RpsAction): RpsState {
     }
 
     case "START_ROUND": {
-      if (state.phase !== "ROUND_INTRO") return state;
+      if (state.phase !== "ROUND_INTRO" || action.question.round !== state.rounds[state.roundIndex]) return state;
       const round = state.rounds[state.roundIndex];
 
       return {
@@ -124,13 +121,14 @@ export function rpsReducer(state: RpsState, action: RpsAction): RpsState {
         phase: "QUESTION_CUE",
         question: action.question,
         lastResponse: null,
-        roundEndsAt: action.now + ROUND_DURATION_MS[round],
+        roundEndsAt: action.now + rpsRoundDuration(state.mode, round),
         startedAt: state.startedAt ?? action.now,
       };
     }
 
     case "REVEAL_QUESTION": {
-      if (state.phase !== "QUESTION_CUE" || !state.question) return state;
+      if (state.phase !== "QUESTION_CUE" || !state.question || state.question.id !== action.questionId) return state;
+      if (isRoundOver(state, action.now)) return finishRound(state);
       return {
         ...state,
         phase: "ANSWERING",
@@ -140,18 +138,22 @@ export function rpsReducer(state: RpsState, action: RpsAction): RpsState {
 
     case "SUBMIT_ANSWER": {
       // 답변 가능 상태가 아니거나 이미 판정된 문항의 입력은 무시한다.
-      if (state.phase !== "ANSWERING" || !state.question) return state;
+      if (state.phase !== "ANSWERING" || !state.question || state.question.id !== action.questionId) return state;
+      if (action.now < state.question.startedAt) return state;
       if (isRoundOver(state, action.now)) return finishRound(state);
+      const timedOut = state.mode === "practice" && action.now >= state.question.startedAt + PRACTICE_QUESTION_MS;
+      if (action.hand === null && !timedOut) return state;
+      const selectedHand = timedOut ? null : action.hand;
 
       const correctHand = getCorrectHand(state.question);
       const response: RpsResponse = {
         questionId: state.question.id,
         round: state.question.round,
         perspective: state.question.perspective,
-        selectedHand: action.hand,
+        selectedHand,
         correctHand,
-        isCorrect: action.hand === correctHand,
-        reactionTimeMs: Math.round(action.now - state.question.startedAt),
+        isCorrect: selectedHand === correctHand,
+        reactionTimeMs: selectedHand === null ? null : Math.round(Math.max(0, action.now - state.question.startedAt)),
       };
 
       return {
@@ -159,17 +161,21 @@ export function rpsReducer(state: RpsState, action: RpsAction): RpsState {
         phase: "ANSWER_EVALUATED",
         lastResponse: response,
         responses: [...state.responses, response],
+        pausedRemainingMs: state.mode === "practice" ? Math.max(0, state.roundEndsAt! - action.now) : null,
+        roundEndsAt: state.mode === "practice" ? null : state.roundEndsAt,
       };
     }
 
     case "NEXT_QUESTION": {
-      if (state.phase !== "ANSWER_EVALUATED") return state;
+      if (state.phase !== "ANSWER_EVALUATED" || !state.question || action.questionId !== state.question.id || action.question.round !== state.rounds[state.roundIndex]) return state;
       if (isRoundOver(state, action.now)) return finishRound(state);
-      return { ...state, phase: "QUESTION_CUE", question: action.question, lastResponse: null };
+      return { ...state, phase: "QUESTION_CUE", question: action.question, lastResponse: null,
+        roundEndsAt: state.pausedRemainingMs !== null ? action.now + state.pausedRemainingMs : state.roundEndsAt,
+        pausedRemainingMs: null };
     }
 
     case "FINISH_ROUND": {
-      if (!IN_ROUND_PHASES.includes(state.phase)) return state;
+      if (!IN_ROUND_PHASES.includes(state.phase) || !isRoundOver(state, action.now)) return state;
       return finishRound(state);
     }
 
@@ -185,7 +191,7 @@ export function rpsReducer(state: RpsState, action: RpsAction): RpsState {
     }
 
     case "RESET": {
-      return { ...createInitialRpsState(), mode: state.mode, selectedRound: state.selectedRound };
+      return { ...createInitialRpsState(), mode: state.mode };
     }
   }
 }

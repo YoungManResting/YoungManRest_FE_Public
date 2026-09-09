@@ -1,257 +1,72 @@
 "use client";
 
-import { useEffect, useReducer } from "react";
-
+import { useCallback, useEffect, useMemo, useReducer } from "react";
+import { revealGamePanel } from "@/components/games/shared/game-panel-ref";
 import { GameCountdown } from "@/components/games/shared/game-countdown";
 import { GameIntro } from "@/components/games/shared/game-intro";
-import {
-  GamePlayHeader,
-  GameQuitButton,
-  GameShell,
-  GameStageCard,
-} from "@/components/games/shared/game-layout";
+import { GameQuitButton, GameShell, GameStageCard } from "@/components/games/shared/game-layout";
 import { GameResultPanel } from "@/components/games/shared/game-result-panel";
 import { useGameSession } from "@/components/games/shared/use-game-session";
 import { useRoundClock } from "@/components/games/shared/use-round-clock";
-import {
-  BOARD_SWITCH_MS,
-  createInitialNumberPressState,
-  createNumberBoard,
-  createNumberPressResult,
-  GRID_SIZE,
-  numberPressReducer,
-  PRESS_FLASH_MS,
-  ROUND_DURATION_MS,
-  type PressRule,
-} from "@/lib/games/number-press/number-press-engine";
-import {
-  formatReactionTime,
-  formatSeconds,
-  MODE_LABEL,
-} from "@/lib/games/shared/game-labels";
-
-const RULE_LABEL: Record<PressRule, string> = {
-  SKIP_THREE: "3의 배수는 건너뛰고 작은 수부터",
-  EVEN_ONLY: "짝수만 작은 수부터",
-  ODD_DESCENDING: "홀수만 큰 수부터",
-};
-
-const RULE_SHORT_LABEL: Record<PressRule, string> = {
-  SKIP_THREE: "3의 배수 건너뛰기",
-  EVEN_ONLY: "짝수만",
-  ODD_DESCENDING: "홀수 내림차순",
-};
+import { createInitialNumberPressState, createNumberBoard, createNumberPressResult, numberPressReducer, numberRoundDuration, FAILURE_LABEL } from "@/lib/games/number-press/number-press-engine";
+import { formatReactionTime, formatSeconds, MODE_LABEL } from "@/lib/games/shared/game-labels";
+import styles from "@/components/games/number-press/number-press-game.module.css";
 
 export function NumberPressGame({ isLoggedIn }: { isLoggedIn: boolean }) {
-  const [state, dispatch] = useReducer(
-    numberPressReducer,
-    undefined,
-    createInitialNumberPressState,
-  );
-  const {
-    phase,
-    mode,
-    board,
-    pressedCount,
-    lastPress,
-    completedBoards,
-    trials,
-    roundEndsAt,
-    startedAt,
-    finishedAt,
-  } = state;
-
-  const startRound = () => {
-    dispatch({ type: "START_ROUND", board: createNumberBoard(null), now: performance.now() });
-  };
-
-  const finishRound = () => dispatch({ type: "FINISH", now: performance.now() });
+  const [state, dispatch] = useReducer(numberPressReducer, undefined, createInitialNumberPressState);
+  const { phase, mode, round, board, trials, roundEndsAt, startedAt, finishedAt } = state;
+  const startRound = useCallback(() => dispatch({ type: "START_ROUND", board: createNumberBoard(round), now: performance.now() }), [round]);
+  const finishRound = useCallback(() => dispatch({ type: "FINISH_ROUND", now: performance.now() }), []);
+  const signal = useCallback(() => { if (board) dispatch({ type: "SIGNAL", boardId: board.id, now: performance.now() }); }, [board]);
   const remainingMs = useRoundClock(roundEndsAt, finishRound);
-
-  const isBoardCleared = board !== null && pressedCount >= board.sequence.length;
-
-  // 보드를 다 누르면 규칙이 바뀐 새 보드를 내보낸다.
+  useRoundClock(state.signalAt, signal);
+  const nextBoard = useCallback(() => {
+    if (board) dispatch({ type: "NEXT_BOARD", boardId: board.id, board: createNumberBoard(round), now: performance.now() });
+  }, [board, round]);
   useEffect(() => {
-    if (phase !== "PLAYING" || !isBoardCleared || !board) return;
-
-    const timer = window.setTimeout(() => {
-      dispatch({
-        type: "NEXT_BOARD",
-        board: createNumberBoard(board.rule),
-        now: performance.now(),
-      });
-    }, BOARD_SWITCH_MS);
-
+    if (phase !== "FEEDBACK") return;
+    const timer = window.setTimeout(nextBoard, mode === "practice" ? 1500 : 250);
     return () => window.clearTimeout(timer);
-  }, [board, isBoardCleared, phase]);
-
-  // 방금 누른 칸 강조는 잠깐만 남긴다.
-  useEffect(() => {
-    if (!lastPress) return;
-
-    const timer = window.setTimeout(() => dispatch({ type: "CLEAR_FLASH" }), PRESS_FLASH_MS);
-
-    return () => window.clearTimeout(timer);
-  }, [lastPress]);
-
-  const result = (() => {
-    if (phase !== "RESULT" || startedAt === null || finishedAt === null) return null;
-
-    return createNumberPressResult({
-      mode,
-      trials,
-      completedBoards,
-      durationMs: Math.round(finishedAt - startedAt),
-    });
-  })();
-
+  }, [phase, mode, nextBoard]);
+  const result = useMemo(() => phase === "RESULT" && startedAt !== null && finishedAt !== null
+    ? createNumberPressResult({ mode, trials, durationMs: Math.round(finishedAt - startedAt) }) : null,
+  [phase, startedAt, finishedAt, mode, trials]);
   const { saveStatus, localHistory } = useGameSession({ result, isLoggedIn });
-
-  if (phase === "INTRO") {
-    return (
-      <GameShell>
-        <GameIntro
-          description={
-            <>
-              보드마다 규칙이 바뀝니다.{" "}
-              <strong className="font-semibold text-[#191f28]">규칙에 맞는 순서</strong>대로 숫자를
-              누르세요.
-            </>
-          }
-          rules={[
-            { badge: "3의 배수", text: "3, 6, 9처럼 3으로 나뉘는 숫자는 건너뜁니다." },
-            { badge: "짝수만", text: "짝수만 작은 수부터 차례로 누릅니다." },
-            { badge: "홀수 역순", text: "홀수만 큰 수부터 차례로 누릅니다." },
-            { text: "규칙에 맞지 않는 숫자를 누르면 오답으로 기록되고 순서는 그대로 유지됩니다." },
-          ]}
-          mode={mode}
-          onModeChange={(nextMode) => dispatch({ type: "SELECT_MODE", mode: nextMode })}
-          onStart={() => dispatch({ type: "START" })}
-        />
-      </GameShell>
-    );
-  }
-
-  if (result) {
-    return (
-      <GameShell>
-        <GameResultPanel
-          result={result}
-          summary={[MODE_LABEL[result.mode], formatSeconds(result.durationMs)].join(" · ")}
-          scoreLabel="입력 정확도"
-          metrics={[
-            { label: "평균 입력 간격", value: formatReactionTime(result.averageReactionTimeMs) },
-            { label: "완성한 보드", value: `${result.detail.completedBoards}개` },
-          ]}
-          breakdowns={[
-            {
-              title: "규칙별 정확도",
-              rows: result.detail.byRule.map(({ rule, ...stat }) => ({
-                label: RULE_SHORT_LABEL[rule],
-                stat,
-              })),
-            },
-          ]}
-          saveStatus={saveStatus}
-          localHistory={localHistory}
-          isLoggedIn={isLoggedIn}
-          onRestart={() => dispatch({ type: "RESET" })}
-        />
-      </GameShell>
-    );
-  }
-
-  if (phase === "READY") {
-    return (
-      <GameShell>
-        <GameStageCard
-          eyebrow="숫자 누르기"
-          title="규칙대로 순서 맞추기"
-          description="보드 위 숫자를 규칙에 맞는 순서로 누릅니다."
-        >
-          <GameCountdown onFinish={startRound} />
-          <p className="mt-4 text-[13px] text-[#8b95a1]">
-            {ROUND_DURATION_MS / 1000}초 동안 보드가 계속 나옵니다
-          </p>
-        </GameStageCard>
-      </GameShell>
-    );
-  }
-
+  if (phase === "INTRO") return <GameShell><GameIntro
+    description={<>신호를 기다렸다가 <strong>주어진 규칙대로 숫자를 빠르고 정확하게</strong> 누르세요.</>}
+    rules={[
+      { text: "연습은 활성 숫자 누르기 30초입니다. 실전 1라운드는 같은 규칙으로 60초 동안 진행합니다." },
+      { text: "실전 2라운드 120초: 매번 섞이는 숫자판에서 1~9를 순서대로 누릅니다. ‘2번 클릭’은 연속 두 번, ‘건너뛰기’는 누르지 않습니다." },
+      { text: "준비 단계에서 누르거나 규칙을 틀리면 해당 문항은 즉시 오답으로 끝납니다." },
+      { text: "연습은 실패 원인과 클릭 순서를 보여주고, 실전은 정답 순서 없이 진행합니다." },
+    ]}
+    mode={mode} onModeChange={(value) => dispatch({ type: "SELECT_MODE", mode: value })} onStart={() => dispatch({ type: "START" })}
+  /></GameShell>;
+  if (result) return <GameShell><GameResultPanel result={result} summary={`${MODE_LABEL[mode]} · ${formatSeconds(result.durationMs)}`} scoreLabel="문항 정확도"
+    metrics={[{ label: "1라운드 반응 속도", value: formatReactionTime(result.averageReactionTimeMs) }, { label: "2라운드 완수 시간", value: formatReactionTime(result.detail.round2CompletionTimeMs) }, { label: "신호 전 클릭", value: `${result.detail.earlyCount}회` }]}
+    breakdowns={[{ title: "라운드별 정확도", rows: result.detail.byRound.map(({ round: value, ...stat }) => ({ label: `${value}라운드`, stat })) }]}
+    saveStatus={saveStatus} localHistory={localHistory} isLoggedIn={isLoggedIn} onRestart={() => dispatch({ type: "RESET" })}
+  /></GameShell>;
+  if (phase === "ROUND_INTRO" || phase === "ROUND_END") return <GameShell><GameStageCard eyebrow={`숫자 누르기 · 라운드 ${round}`} title={phase === "ROUND_END" ? "라운드 종료" : round === 1 ? "활성 숫자 누르기" : "규칙대로 1부터 9까지"} description={round === 1 ? "준비 신호를 기다렸다가 활성 숫자를 누르세요." : "두 번 클릭할 숫자와 건너뛸 숫자를 확인하세요."}>
+    {phase === "ROUND_INTRO" ? <><GameCountdown onFinish={startRound} /><p className={styles.help}>제한 시간 {numberRoundDuration(mode, round) / 1000}초</p></>
+      : <button className={styles.next} onClick={() => dispatch({ type: "NEXT_ROUND", now: performance.now() })}>{mode === "real" && round === 1 ? "다음 라운드" : "결과 보기"}</button>}
+  </GameStageCard><GameQuitButton onQuit={() => dispatch({ type: "RESET" })} /></GameShell>;
   if (!board) return null;
-
-  const isPractice = mode === "practice";
-  const pressedNumbers = new Set(board.sequence.slice(0, pressedCount));
-
-  return (
-    <GameShell>
-      <GamePlayHeader
-        label="숫자 누르기"
-        counter={
-          isPractice
-            ? `정답 ${trials.filter(({ isCorrect }) => isCorrect).length}`
-            : `${trials.length}입력`
-        }
-        remainingMs={remainingMs}
-        totalMs={ROUND_DURATION_MS}
-      />
-
-      <div className="mt-6 rounded-3xl border border-[#e5e8eb] bg-white px-5 py-6">
-        <p className="text-center text-[13px] font-semibold text-[#3182f6]">현재 규칙</p>
-        <p className="mt-1 text-center text-[17px] font-bold text-[#191f28]">
-          {RULE_LABEL[board.rule]}
-        </p>
-        <p className="mt-1 text-center text-[13px] text-[#8b95a1]">
-          {pressedCount} / {board.sequence.length} 개 입력
-        </p>
-
-        <div
-          className="mx-auto mt-5 grid w-fit gap-2"
-          style={{ gridTemplateColumns: `repeat(${GRID_SIZE}, minmax(0, 1fr))` }}
-        >
-          {board.cells.map((value, index) => {
-            const isPressed = pressedNumbers.has(value);
-            const isFlashing = lastPress?.index === index;
-            const flashClass = !isFlashing
-              ? ""
-              : lastPress.isCorrect
-                ? "border-[#00b26a] bg-[#f0fbf5] text-[#00b26a]"
-                : isPractice
-                  ? "border-[#f04452] bg-[#fff5f5] text-[#f04452]"
-                  : "border-[#b0b8c1] bg-[#f2f4f6] text-[#4e5968]";
-
-            return (
-              <button
-                key={value}
-                type="button"
-                disabled={isBoardCleared || isPressed}
-                onClick={() => dispatch({ type: "PRESS", index, now: performance.now() })}
-                className={`size-16 rounded-2xl border text-[17px] font-bold tabular-nums transition-colors max-[420px]:size-14 ${
-                  flashClass ||
-                  (isPressed
-                    ? "border-[#f2f4f6] bg-[#f9fafb] text-[#d1d6db]"
-                    : "border-[#e5e8eb] bg-white text-[#191f28] hover:border-[#3182f6] hover:bg-[#f7faff]")
-                }`}
-              >
-                {value}
-              </button>
-            );
-          })}
-        </div>
-      </div>
-
-      <p
-        aria-live="polite"
-        className="mt-4 h-6 text-center text-sm font-semibold text-[#4e5968]"
-      >
-        {isBoardCleared
-          ? "보드 완료! 새 규칙이 나옵니다"
-          : isPractice && lastPress && !lastPress.isCorrect
-            ? "규칙에 맞지 않는 숫자예요"
-            : ""}
-      </p>
-
-      <GameQuitButton onQuit={() => dispatch({ type: "RESET" })} />
-    </GameShell>
-  );
+  const ready = phase === "READY";
+  const feedback = phase === "FEEDBACK";
+  const last = feedback ? trials.at(-1) : null;
+  const review = mode === "practice" && last;
+  const seconds = Math.ceil(remainingMs / 1000);
+  const questionNumber = trials.filter((trial) => trial.round === round).length + (feedback ? 0 : 1);
+  return <section className={styles.surface} aria-label="숫자 누르기 게임"><div ref={revealGamePanel} className={styles.panel}>
+    <header className={styles.header}><b>{questionNumber}</b><p>신호가 제시되면 주어진 규칙에 맞게 숫자를 눌러 주세요.</p><time>{String(Math.floor(seconds / 60)).padStart(2, "0")}:{String(seconds % 60).padStart(2, "0")}</time></header>
+    <div className={styles.body}>
+      <h2>{review ? review.isCorrect ? "성공" : "실패" : ready ? "준비" : round === 1 ? <>활성화된 숫자를<br />최대한 빠르게 눌러 주세요!</> : "1부터 9까지 최대한 빠르게 눌러 주세요!"}</h2>
+      <div className={styles.ruleArea}>{review ? <p className={styles.feedbackNotice} data-correct={review.isCorrect} role="status">{review.isCorrect ? "규칙에 맞게 눌렀습니다." : FAILURE_LABEL[review.reason!]} 곧 다음 문항이 제시됩니다.</p> : ready ? <p>신호가 제시되기 전 버튼을 누르면 오답으로 처리됩니다.<br />곧 응답 규칙이 제시됩니다.</p> : round === 2 ? <div className={styles.rules}><span>2번 클릭 {board.double.map((n) => <b key={n}>{n}</b>)}</span><span>건너뛰기 {board.skip.map((n) => <b key={n}>{n}</b>)}</span></div> : null}</div>
+      <div className={styles.pad} data-ready={ready}>{board.cells.map((number) => <button key={number} type="button" aria-label={`숫자 ${number}`} disabled={feedback} data-active={!ready && round === 1 && last?.reason !== "early" && number === board.target} data-selected={feedback && last?.clicked.at(-1) === number} onClick={() => dispatch({ type: "PRESS", boardId: board.id, number, now: performance.now() })}>{number}</button>)}</div>
+      {round === 2 ? <div className={styles.progress} aria-label={`현재 문항 ${state.cursor}회 입력`}><div style={{ width: `${state.cursor / board.sequence.length * 100}%` }} /></div> : null}
+      {mode === "practice" && !ready && round === 2 ? <div className={styles.sequence} aria-label="눌러야 하는 숫자 순서">{board.sequence.map((number, index) => <span key={index} data-done={index < state.cursor}>{number}</span>)}</div> : null}
+      <p className={styles.feedback} role="status">{feedback && mode === "real" ? "응답 완료" : ""}</p>
+    </div>
+  </div><p className={styles.help}>{mode === "practice" ? "연습 · 활성 숫자 누르기" : `라운드 ${round} / 2 · ${MODE_LABEL[mode]}`}</p><GameQuitButton onQuit={() => dispatch({ type: "RESET" })} /></section>;
 }

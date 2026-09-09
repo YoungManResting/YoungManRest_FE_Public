@@ -23,15 +23,15 @@ export type RpsQuestion = {
   startedAt: number;
 };
 
-/** 라운드 시간 안에 사용자가 답한 문항만 응답으로 기록한다. */
+/** 완료 응답과 연습 모드의 문항 시간 초과를 기록한다. */
 export type RpsResponse = {
   questionId: string;
   round: RpsRound;
   perspective: Perspective;
-  selectedHand: Hand;
+  selectedHand: Hand | null;
   correctHand: Hand;
   isCorrect: boolean;
-  reactionTimeMs: number;
+  reactionTimeMs: number | null;
 };
 
 export type RpsResultDetail = {
@@ -41,6 +41,6 @@ export type RpsResultDetail = {
 
 export type RpsGameResult = GameResult<RpsResultDetail> & {
   gameSlug: "rps";
-  /** 연습 모드에서 단일 라운드를 선택했을 때만 값을 남긴다. */
+  /** 단일 규칙 구간의 결과. 혼합 관점 연습은 3, 전체 실전은 null. */
   selectedRound: RpsRound | null;
 };
