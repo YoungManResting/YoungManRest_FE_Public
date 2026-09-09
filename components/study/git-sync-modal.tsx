@@ -1,6 +1,5 @@
 "use client";
 
-import { useMemo } from "react";
 import { ArrowRight, Check } from "lucide-react";
 
 import { Modal } from "@/components/ui/modal";
@@ -83,14 +82,14 @@ export function GitSyncModal({
 }) {
   const copy = COPY[mode];
 
-  const rows = useMemo(() => {
+  const rows = (() => {
     if (!fileId) return [];
 
     const before = mode === "push" ? remote[fileId] : local[fileId];
     const after = mode === "push" ? local[fileId] : remote[fileId];
 
     return diffLines(before ?? "", after ?? "");
-  }, [fileId, local, mode, remote]);
+  })();
 
   const hasChanges = Boolean(fileId) && local[fileId] !== remote[fileId];
 

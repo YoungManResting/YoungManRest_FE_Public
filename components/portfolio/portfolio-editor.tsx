@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import StarterKit from "@tiptap/starter-kit";
 import { EditorContent, useEditor } from "@tiptap/react";
 
@@ -19,7 +19,7 @@ export function PortfolioEditor({ initialPortfolio }: { initialPortfolio: Portfo
   const [dirty, setDirty] = useState(false);
   const [slashMenuOpen, setSlashMenuOpen] = useState(false);
   const versionRef = useRef(0);
-  const initialContent = useMemo(() => initialPortfolio.content, [initialPortfolio.content]);
+  const initialContent = (() => initialPortfolio.content)();
   const editor = useEditor({
     extensions: [StarterKit],
     content: initialContent,

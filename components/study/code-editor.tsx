@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import { indentWithTab } from "@codemirror/commands";
 import { java } from "@codemirror/lang-java";
@@ -54,8 +54,7 @@ export function CodeEditor({
   /** 가로 스크롤 대신 줄을 접는다 — 좁은 화면(웹뷰)에서 쓴다. */
   wrapLines?: boolean;
 }) {
-  const extensions = useMemo(
-    () => [
+  const extensions = (() => [
       ...studyEditorExtensions,
       LANGUAGE_EXTENSION[language],
       indentUnit.of("  "),
@@ -65,9 +64,7 @@ export function CodeEditor({
       ...(language === "markdown" || wrapLines
         ? [EditorView.lineWrapping]
         : []),
-    ],
-    [language, label, wrapLines],
-  );
+    ])();
 
   return (
     <div className="min-h-0 min-w-0 flex-1 overflow-hidden bg-code-bg">
@@ -120,7 +117,7 @@ export function CollaborativeCodeEditor({
   const [synced, setSynced] = useState(false);
   const onChangeRef = useRef(onChange);
   const onReplacementAppliedRef = useRef(onReplacementApplied);
-  const sharedText = useMemo(() => room?.document.getText("content"), [room]);
+  const sharedText = (() => room?.document.getText("content"))();
 
   useEffect(() => {
     onChangeRef.current = onChange;

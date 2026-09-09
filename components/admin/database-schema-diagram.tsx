@@ -12,7 +12,6 @@ import {
   type NodeProps,
 } from "@xyflow/react";
 import { Database, KeyRound } from "lucide-react";
-import { useMemo } from "react";
 
 import type {
   AdminDatabaseForeignKey,
@@ -117,11 +116,8 @@ function toEdges(foreignKeys: AdminDatabaseForeignKey[]): Edge[] {
 }
 
 export function DatabaseSchemaDiagram({ schema }: { schema: AdminDatabaseSchema }) {
-  const nodes = useMemo(
-    () => toNodes(schema.tables, schema.foreignKeys),
-    [schema.foreignKeys, schema.tables],
-  );
-  const edges = useMemo(() => toEdges(schema.foreignKeys), [schema.foreignKeys]);
+  const nodes = (() => toNodes(schema.tables, schema.foreignKeys))();
+  const edges = (() => toEdges(schema.foreignKeys))();
 
   return (
     <section className="flex min-h-0 w-full flex-1 flex-col gap-4 p-4 max-md:p-3">

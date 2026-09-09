@@ -18,7 +18,7 @@ export default async function StudyPage() {
           user?.authenticated ? <SiteAccountActions dark /> : <SiteLoginButton />
         }
       />
-      <StudyHome />
+      <StudyHome isAuthenticated={user?.authenticated ?? false} />
     </>
   );
 }

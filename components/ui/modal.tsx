@@ -11,6 +11,8 @@ type ModalProps = {
   footer?: ReactNode;
   onClose: () => void;
   widthClassName?: string;
+  heightClassName?: string;
+  mainClassName?: string;
   square?: boolean;
 };
 
@@ -22,6 +24,8 @@ export function Modal({
   footer,
   onClose,
   widthClassName = "max-w-2xl",
+  heightClassName,
+  mainClassName,
   square = false,
 }: ModalProps) {
   const titleId = useId();
@@ -57,13 +61,13 @@ export function Modal({
               }
             : undefined
         }
-        className={`max-h-[calc(100dvh-2rem)] ${
+        className={`max-h-[calc(100dvh-2rem)] ${heightClassName ?? ""} ${
           square ? "" : `w-full ${widthClassName}`
         } overflow-hidden rounded-xl border border-code-border bg-code-raised text-code-fg shadow-2xl`}
       >
         <div
           className={`flex max-h-[calc(100dvh-2rem)] flex-col ${
-            square ? "h-full" : ""
+            square || heightClassName ? "h-full" : ""
           }`}
         >
           <header className="flex shrink-0 items-start gap-4 px-5 py-4">
@@ -90,7 +94,7 @@ export function Modal({
             </button>
           </header>
 
-          <main className="thin-scroll min-h-0 flex-1 overflow-y-auto px-5 py-5">
+          <main className={`thin-scroll min-h-0 flex-1 overflow-y-auto px-5 py-5 ${mainClassName ?? ""}`}>
             {children}
           </main>
 

@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useReducer } from "react";
+import { useEffect, useReducer } from "react";
 
 import { GameCountdown } from "@/components/games/shared/game-countdown";
 import { GameIntro } from "@/components/games/shared/game-intro";
@@ -38,15 +38,15 @@ export function AppointmentGame({ isLoggedIn }: { isLoggedIn: boolean }) {
   );
   const { phase, mode, question, lastTrial, trials, roundEndsAt, startedAt, finishedAt } = state;
 
-  const startRound = useCallback(() => {
+  const startRound = () => {
     dispatch({
       type: "START_ROUND",
       question: createAppointmentQuestion(),
       now: performance.now(),
     });
-  }, []);
+  };
 
-  const finishRound = useCallback(() => dispatch({ type: "FINISH", now: performance.now() }), []);
+  const finishRound = () => dispatch({ type: "FINISH", now: performance.now() });
   const remainingMs = useRoundClock(roundEndsAt, finishRound);
 
   // 카드를 외울 시간을 준 뒤 질문으로 넘어간다.
@@ -72,7 +72,7 @@ export function AppointmentGame({ isLoggedIn }: { isLoggedIn: boolean }) {
     return () => window.clearTimeout(timer);
   }, [mode, phase]);
 
-  const result = useMemo(() => {
+  const result = (() => {
     if (phase !== "RESULT" || startedAt === null || finishedAt === null) return null;
 
     return createAppointmentResult({
@@ -80,7 +80,7 @@ export function AppointmentGame({ isLoggedIn }: { isLoggedIn: boolean }) {
       trials,
       durationMs: Math.round(finishedAt - startedAt),
     });
-  }, [finishedAt, mode, phase, startedAt, trials]);
+  })();
 
   const { saveStatus, localHistory } = useGameSession({ result, isLoggedIn });
 

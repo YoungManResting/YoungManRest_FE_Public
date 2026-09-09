@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 
-import { StudyHero } from "@/components/landing/study-hero";
+import { LandingHero } from "@/components/landing/landing-hero";
 import { ServiceShowcase } from "@/components/landing/service-showcase";
 import { SITE_ORIGIN } from "@/lib/site";
 
@@ -44,8 +44,10 @@ export default function HomePage() {
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: structuredDataJson }}
       />
-      <StudyHero />
-      <ServiceShowcase />
+      <LandingHero />
+      <div className="m-4">
+        <ServiceShowcase />
+      </div>
     </>
   );
 }

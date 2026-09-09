@@ -18,6 +18,7 @@ const SECTIONS: FooterSection[] = [
     title: "서비스",
     links: [
       { label: "스터디", href: "/study" },
+      { label: "AI 역량검사", href: "/ai-%EC%97%AD%EB%9F%89%EA%B2%80%EC%82%AC" },
       { label: "Todo", href: "/todolist" },
       { label: "만다라트", href: "/mandalart" },
       { label: "커뮤니티", href: "/community" },
@@ -53,7 +54,7 @@ export function SiteFooter({ dark = false }: { dark?: boolean }) {
   return (
     <footer
       aria-label="사이트 푸터"
-      className={`shrink-0 overflow-x-hidden px-6 pb-8 pt-10 text-[13px] leading-[1.7] [overflow-x:clip] max-[480px]:px-5 max-[480px]:pb-6 max-[480px]:pt-8 ${
+      className={`shrink-0 overflow-x-hidden px-6 pb-8 pt-10 text-[15px] leading-[1.7] [overflow-x:clip] max-[480px]:px-5 max-[480px]:pb-6 max-[480px]:pt-8 ${
         dark
           ? "border-t border-white/10 bg-[#03050a] text-white/70"
           : "bg-white text-[rgba(0,12,30,0.8)]"
@@ -70,7 +71,7 @@ export function SiteFooter({ dark = false }: { dark?: boolean }) {
               className="flex flex-col items-start gap-3"
             >
               <h2
-                className={`m-0 text-[15px] font-bold leading-none ${
+                className={`m-0 text-[16px] font-bold leading-none ${
                   dark ? "text-white/80" : "text-[rgba(0,12,30,0.8)]"
                 }`}
               >
@@ -83,7 +84,7 @@ export function SiteFooter({ dark = false }: { dark?: boolean }) {
                       href={link.href}
                       target={link.external ? "_blank" : undefined}
                       rel={link.external ? "noopener noreferrer" : undefined}
-                      className={`text-[13px] no-underline transition-colors max-[480px]:flex max-[480px]:min-h-8 max-[480px]:items-center ${
+                      className={`text-[15px] no-underline transition-colors max-[480px]:flex max-[480px]:min-h-8 max-[480px]:items-center ${
                         dark
                           ? "text-white/42 hover:text-white/75"
                           : "text-[rgba(3,24,50,0.46)] hover:text-[rgba(0,12,30,0.7)]"
@@ -100,16 +101,16 @@ export function SiteFooter({ dark = false }: { dark?: boolean }) {
 
         <div className="flex items-end justify-between gap-8 pt-6 text-left max-[640px]:flex-col max-[640px]:items-start">
           <div className="flex flex-col items-start gap-1">
-            <p className={`m-0 text-[13px] font-bold ${dark ? "text-white/65" : "text-[rgba(0,12,30,0.6)]"}`}>
+            <p className={`m-0 text-[15px] font-bold ${dark ? "text-white/65" : "text-[rgba(0,12,30,0.6)]"}`}>
               쉬었음.com
             </p>
-            <p className={`m-0 text-xs leading-[1.6] ${dark ? "text-white/36" : "text-[rgba(3,24,50,0.36)]"}`}>
+            <p className={`m-0 text-[15px] leading-[1.6] ${dark ? "text-white/36" : "text-[rgba(3,24,50,0.36)]"}`}>
               개발자 취준생을 위한 알고리즘·코딩테스트 스터디 스페이스
             </p>
-            <p className={`m-0 text-xs leading-[1.6] ${dark ? "text-white/36" : "text-[rgba(3,24,50,0.36)]"}`}>
+            <p className={`m-0 text-[15px] leading-[1.6] ${dark ? "text-white/36" : "text-[rgba(3,24,50,0.36)]"}`}>
               호스팅 서비스 제공자:
             </p>
-            <ul className={`m-0 list-disc pl-4 text-xs leading-[1.6] ${dark ? "text-white/36" : "text-[rgba(3,24,50,0.36)]"}`}>
+            <ul className={`m-0 list-disc pl-4 text-[15px] leading-[1.6] ${dark ? "text-white/36" : "text-[rgba(3,24,50,0.36)]"}`}>
               <li>Amazon Web Services</li>
               <li>Oracle Cloud Infrastructure</li>
               <li>Cloudflare</li>
@@ -119,18 +120,18 @@ export function SiteFooter({ dark = false }: { dark?: boolean }) {
             <div className="flex items-center gap-4">
               <Link
                 href="/terms"
-                className={`text-xs no-underline transition-colors ${dark ? "text-white/42 hover:text-white/75" : "text-[rgba(3,24,50,0.46)] hover:text-[rgba(0,12,30,0.7)]"}`}
+                className={`text-[15px] no-underline transition-colors ${dark ? "text-white/42 hover:text-white/75" : "text-[rgba(3,24,50,0.46)] hover:text-[rgba(0,12,30,0.7)]"}`}
               >
                 서비스 이용약관
               </Link>
               <Link
                 href="/privacy"
-                className={`text-xs no-underline transition-colors ${dark ? "text-white/75 hover:text-white" : "text-[rgba(0,12,30,0.8)] hover:text-[rgba(0,12,30,0.7)]"}`}
+                className={`text-[15px] no-underline transition-colors ${dark ? "text-white/75 hover:text-white" : "text-[rgba(0,12,30,0.8)] hover:text-[rgba(0,12,30,0.7)]"}`}
               >
                 <strong>개인정보처리방침</strong>
               </Link>
             </div>
-            <p className={`m-0 text-xs ${dark ? "text-white/36" : "text-[rgba(3,24,50,0.36)]"}`}>
+            <p className={`m-0 text-[15px] ${dark ? "text-white/36" : "text-[rgba(3,24,50,0.36)]"}`}>
               © {getBusinessTodayKey().slice(0, 4)} 쉬었음.com. All rights reserved.
             </p>
           </div>

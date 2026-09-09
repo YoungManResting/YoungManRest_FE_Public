@@ -18,7 +18,7 @@ import {
 } from "@dnd-kit/sortable";
 import { CalendarDays, Check, GripVertical, X } from "lucide-react";
 import Link from "next/link";
-import { type CSSProperties, useEffect, useMemo, useRef, useState } from "react";
+import { type CSSProperties, useEffect, useRef, useState } from "react";
 
 import {
   createTodo,
@@ -101,7 +101,7 @@ function DatePickerField({
   onToggle: () => void;
 }) {
   const selectedDateRef = useRef<HTMLButtonElement>(null);
-  const months = useMemo(() => createCalendarMonths(value || anchorDate), [anchorDate, value]);
+  const months = (() => createCalendarMonths(value || anchorDate))();
   const [visibleMonth, setVisibleMonth] = useState<string | null>(null);
 
   useEffect(() => {
@@ -577,15 +577,12 @@ export function TodoListPage({
     useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
   );
 
-  const todayItems = useMemo(
-    () => items.filter((item) => item.date === initialDate),
-    [initialDate, items],
-  );
-  const dateSections = useMemo(() => {
+  const todayItems = (() => items.filter((item) => item.date === initialDate))();
+  const dateSections = (() => {
     const groups = new Map<string, TodoItem[]>();
     for (const item of items) groups.set(item.date, [...(groups.get(item.date) ?? []), item]);
     return [...groups.entries()].sort(([left], [right]) => left.localeCompare(right));
-  }, [items]);
+  })();
   const visibleItems = showAllDates ? [] : todayItems;
   const completedCount = visibleItems.filter((item) => item.completed).length;
 

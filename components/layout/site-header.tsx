@@ -14,6 +14,7 @@ type MenuItem = {
 
 const MENUS: MenuItem[] = [
   { label: "스터디", href: "/study" },
+  { label: "AI 역량검사", href: "/ai-%EC%97%AD%EB%9F%89%EA%B2%80%EC%82%AC" },
   { label: "커뮤니티", href: "/community" },
   { label: "Todo", href: "/todolist" },
   { label: "포트폴리오", href: "/portfolio" },
@@ -108,20 +109,26 @@ export function SiteAccountActions({ dark = false }: { dark?: boolean }) {
 function SiteHeaderContent({
   user,
   showNavigation,
+  adminNavigationOnly,
   navigationItems,
   rightAction,
   dark,
 }: {
   user: Awaited<ReturnType<typeof getSessionUser>>;
   showNavigation: boolean;
+  adminNavigationOnly: boolean;
   navigationItems?: MenuItem[];
   rightAction?: ReactNode;
   dark: boolean;
 }) {
   const loggedIn = user?.authenticated ?? false;
-  const defaultMenus = user?.isAdmin
-    ? [...MENUS, { label: "관리자", href: "/admin" }]
-    : MENUS;
+  const defaultMenus = adminNavigationOnly
+    ? user?.isAdmin
+      ? [{ label: "관리자", href: "/admin" }]
+      : []
+    : user?.isAdmin
+      ? [...MENUS, { label: "관리자", href: "/admin" }]
+      : MENUS;
   const menus = navigationItems ?? defaultMenus;
 
   return (
@@ -168,33 +175,42 @@ function SiteHeaderContent({
 export async function SiteHeader({
   minimal = false,
   showNavigation = true,
+  adminNavigationOnly = false,
   brandHref = "/",
   navigationItems,
   rightAction,
   dark = false,
+  transparent = false,
 }: {
   minimal?: boolean;
   showNavigation?: boolean;
+  adminNavigationOnly?: boolean;
   brandHref?: string | null;
   navigationItems?: MenuItem[];
   rightAction?: ReactNode;
   dark?: boolean;
+  transparent?: boolean;
 }) {
   const user = minimal ? null : await getSessionUser();
 
   return (
     <header
-      className={`sticky top-0 z-[2147483647] h-auto min-h-[52px] w-full font-bold shadow-none backdrop-blur-[8px] [font-synthesis:auto] ${
-        dark ? "bg-[#03050a]/85 text-white" : "bg-white/85"
+      className={`sticky top-0 z-[2147483647] h-auto min-h-[50px] w-full font-bold shadow-none backdrop-blur-[8px] [font-synthesis:auto] ${
+        dark
+          ? "bg-[#03050a]/85 text-white"
+          : transparent
+            ? "rounded-t-2xl bg-white/35"
+            : "bg-white/85"
       }`}
     >
-      <div className="relative box-border flex min-h-[52px] w-full items-center justify-between px-4 min-[840px]:grid min-[840px]:grid-cols-[auto_minmax(0,1fr)_auto_auto]">
+      <div className="relative box-border flex min-h-[50px] w-full items-center justify-between px-4 min-[840px]:grid min-[840px]:grid-cols-[auto_minmax(0,1fr)_auto_auto]">
       <SiteBrand dark={dark} href={brandHref} />
 
         {!minimal && (
           <SiteHeaderContent
             user={user}
             showNavigation={showNavigation}
+            adminNavigationOnly={adminNavigationOnly}
             navigationItems={navigationItems}
             rightAction={rightAction}
             dark={dark}

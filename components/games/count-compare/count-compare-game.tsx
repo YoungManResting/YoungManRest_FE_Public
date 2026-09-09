@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useReducer } from "react";
+import { useEffect, useReducer } from "react";
 
 import { GameCountdown } from "@/components/games/shared/game-countdown";
 import { GameIntro } from "@/components/games/shared/game-intro";
@@ -63,12 +63,12 @@ export function CountCompareGame({ isLoggedIn }: { isLoggedIn: boolean }) {
   const [state, dispatch] = useReducer(countCompareReducer, undefined, createInitialCountState);
   const { phase, mode, question, lastTrial, trials, roundEndsAt, startedAt, finishedAt } = state;
 
-  const startRound = useCallback(() => {
+  const startRound = () => {
     const now = performance.now();
     dispatch({ type: "START_ROUND", question: createCountQuestion(now), now });
-  }, []);
+  };
 
-  const finishRound = useCallback(() => dispatch({ type: "FINISH", now: performance.now() }), []);
+  const finishRound = () => dispatch({ type: "FINISH", now: performance.now() });
   const remainingMs = useRoundClock(roundEndsAt, finishRound);
 
   useEffect(() => {
@@ -98,11 +98,11 @@ export function CountCompareGame({ isLoggedIn }: { isLoggedIn: boolean }) {
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, [phase]);
 
-  const result = useMemo(() => {
+  const result = (() => {
     if (phase !== "RESULT" || startedAt === null || finishedAt === null) return null;
 
     return createCountResult({ mode, trials, durationMs: Math.round(finishedAt - startedAt) });
-  }, [finishedAt, mode, phase, startedAt, trials]);
+  })();
 
   const { saveStatus, localHistory } = useGameSession({ result, isLoggedIn });
 

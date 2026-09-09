@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, type MouseEvent, type ReactNode } from "react";
+import { type MouseEvent, type ReactNode } from "react";
 
 type CommunityPostMessage = {
   type: "community-post";
@@ -13,7 +13,7 @@ export function CommunityPostNavigation({
 }: {
   children: ReactNode;
 }) {
-  const handleClick = useCallback((event: MouseEvent<HTMLDivElement>) => {
+  const handleClick = (event: MouseEvent<HTMLDivElement>) => {
     if (
       event.defaultPrevented ||
       event.button !== 0 ||
@@ -45,7 +45,7 @@ export function CommunityPostNavigation({
 
     event.preventDefault();
     window.ReactNativeWebView.postMessage(JSON.stringify(message));
-  }, []);
+  };
 
   return <div onClickCapture={handleClick}>{children}</div>;
 }
