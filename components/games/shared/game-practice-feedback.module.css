@@ -1,0 +1,8 @@
+.dialog { width: min(calc(100% - 48px), 480px); max-height: calc(100dvh - 48px); margin: auto; border: 0; border-radius: 28px; background: white; padding: 40px; text-align: center; color: #333; }
+.dialog::backdrop { background: #0005; }
+.mark { width: 96px; height: 96px; margin: 24px auto; display: grid; place-items: center; font-size: 72px; font-weight: 300; border-radius: 50%; background: #d67b7b; color: white; }
+.mark[data-correct=true] { background: #85c5b6; }
+.dialog h2 { font-size: 26px; font-weight: 750; margin: 24px 0; }
+.help { margin-top: 20px; font-size: 13px; color: #7e8591; }
+.close { display: block; border-radius: 999px; background: #5c76ce; color: white; min-width: 160px; margin: 24px auto 0; padding: 14px 32px; font-weight: 700; cursor: pointer; }
+.close:focus-visible { outline: 3px solid #85c5b6; outline-offset: 3px; }

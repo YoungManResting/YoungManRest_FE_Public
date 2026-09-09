@@ -1,248 +1,114 @@
 "use client";
 
-import { useEffect, useReducer } from "react";
-
+import { useCallback, useEffect, useMemo, useReducer, useRef } from "react";
 import { GameCountdown } from "@/components/games/shared/game-countdown";
+import { GamePracticeFeedback } from "@/components/games/shared/game-practice-feedback";
+import { GameTimeoutNotice } from "@/components/games/shared/game-timeout-notice";
 import { GameIntro } from "@/components/games/shared/game-intro";
-import {
-  GamePlayHeader,
-  GameQuitButton,
-  GameShell,
-  GameStageCard,
-} from "@/components/games/shared/game-layout";
+import { GameQuitButton, GameShell, GameStageCard } from "@/components/games/shared/game-layout";
 import { GameResultPanel } from "@/components/games/shared/game-result-panel";
 import { useGameSession } from "@/components/games/shared/use-game-session";
 import { useRoundClock } from "@/components/games/shared/use-round-clock";
+import { BusArt, FoodArt, MapBuilding } from "@/components/games/appointment/appointment-art";
 import {
-  appointmentReducer,
-  createAppointmentQuestion,
-  createAppointmentResult,
-  createInitialAppointmentState,
-  MEMORIZE_MS,
-  ROUND_DURATION_MS,
+  ANSWER_DURATION_MS, QUESTIONS_PER_ROUND, ROUNDS, ROUND_LABELS, PROMPTS,
+  appointmentReducer, createAppointmentQuestion, createAppointmentResult, createInitialAppointmentState,
+  type AppointmentQuestion,
 } from "@/lib/games/appointment/appointment-engine";
-import {
-  formatReactionTime,
-  formatSeconds,
-  MODE_LABEL,
-} from "@/lib/games/shared/game-labels";
-import type { GameMode } from "@/lib/games/shared/game-types";
+import { formatReactionTime, formatSeconds, MODE_LABEL } from "@/lib/games/shared/game-labels";
+import styles from "@/components/games/appointment/appointment-game.module.css";
 
-const FEEDBACK_MS: Record<GameMode, number> = { practice: 900, real: 280 };
+function Choices({ question, picks, answering, answer, selected, onAnswer }: {
+  question: AppointmentQuestion; picks?: string[]; answering: boolean; answer?: string; selected?: string | null; onAnswer: (option: string) => void;
+}) {
+  const { round, options } = question;
+  const values = round === "place" ? options : picks ?? options;
+  if (round === "bus" && picks) return <div className={styles.bus}><BusArt numbers={picks} /></div>;
+  return <div className={round === "place" ? styles.map : round === "menu" ? picks ? styles.tray : styles.menuChoices : picks ? styles.memoryCards : styles.choices} data-round={round}>
+    {round === "place" ? <><div className={styles.verticalRoad} aria-hidden="true" /><div className={styles.horizontalRoad} aria-hidden="true" /></> : null}
+    {values.map((option) => {
+      const content = round === "place" ? <MapBuilding index={Number(option)} /> : round === "menu" ? <FoodArt name={option} /> : option;
+      const label = round === "place" ? `${Math.floor(Number(option) / 4) + 1}행 ${Number(option) % 4 + 1}열` : round === "weekday" ? `${option}요일` : round === "bus" ? `${option}번 버스` : option;
+      const data = { "data-highlight": picks?.includes(option), "data-correct": answer === option, "data-selected": selected === option,
+        style: round === "place" ? { gridColumn: Number(option) % 4 + (Number(option) % 4 >= 2 ? 2 : 1), gridRow: Math.floor(Number(option) / 4) + (Number(option) >= 8 ? 2 : 1) } : undefined };
+      return picks ? <div key={option} className={styles.item} {...data} aria-label={label}>{content}</div>
+        : <button key={option} type="button" className={styles.item} {...data} aria-label={label} disabled={!answering} onClick={() => onAnswer(option)}>{content}</button>;
+    })}
+  </div>;
+}
 
 export function AppointmentGame({ isLoggedIn }: { isLoggedIn: boolean }) {
-  const [state, dispatch] = useReducer(
-    appointmentReducer,
-    undefined,
-    createInitialAppointmentState,
-  );
-  const { phase, mode, question, lastTrial, trials, roundEndsAt, startedAt, finishedAt } = state;
-
-  const startRound = () => {
-    dispatch({
-      type: "START_ROUND",
-      question: createAppointmentQuestion(),
-      now: performance.now(),
-    });
-  };
-
-  const finishRound = () => dispatch({ type: "FINISH", now: performance.now() });
-  const remainingMs = useRoundClock(roundEndsAt, finishRound);
-
-  // 카드를 외울 시간을 준 뒤 질문으로 넘어간다.
+  const panelRef = useRef<HTMLDivElement>(null);
+  const [state, dispatch] = useReducer(appointmentReducer, undefined, createInitialAppointmentState);
+  const { phase, mode, roundIndex, question, personIndex, deadline, trials, startedAt, finishedAt } = state;
+  const round = ROUNDS[roundIndex];
+  const startRound = useCallback(() => dispatch({ type: "START_ROUND", question: createAppointmentQuestion(round, 0), now: performance.now() }), [round]);
+  const tick = useCallback(() => {
+    if (question) dispatch({ type: "TICK", questionId: question.id, now: performance.now() });
+  }, [question]);
+  const remainingMs = useRoundClock(deadline, tick);
   useEffect(() => {
-    if (phase !== "MEMORIZE") return;
-
-    const timer = window.setTimeout(
-      () => dispatch({ type: "SHOW_QUESTION", now: performance.now() }),
-      MEMORIZE_MS,
-    );
-
-    return () => window.clearTimeout(timer);
-  }, [phase, question?.id]);
-
+    if (question) panelRef.current?.scrollIntoView({ block: "start", behavior: "instant" });
+  }, [question]);
+  const nextQuestion = useCallback(() => {
+    if (question) dispatch({ type: "NEXT_QUESTION", questionId: question.id, question: createAppointmentQuestion(mode === "practice" ? ROUNDS[Math.min(roundIndex + 1, ROUNDS.length - 1)] : round, mode === "practice" ? 0 : question.index + 1), now: performance.now() });
+  }, [round, roundIndex, question, mode]);
   useEffect(() => {
     if (phase !== "FEEDBACK") return;
-
-    const timer = window.setTimeout(
-      () => dispatch({ type: "NEXT_QUESTION", question: createAppointmentQuestion() }),
-      FEEDBACK_MS[mode],
-    );
-
+    const timer = window.setTimeout(nextQuestion, mode === "practice" ? 10_000 : trials.at(-1)?.timedOut ? 1500 : 250);
     return () => window.clearTimeout(timer);
-  }, [mode, phase]);
-
-  const result = (() => {
-    if (phase !== "RESULT" || startedAt === null || finishedAt === null) return null;
-
-    return createAppointmentResult({
-      mode,
-      trials,
-      durationMs: Math.round(finishedAt - startedAt),
-    });
-  })();
-
+  }, [phase, mode, nextQuestion, trials]);
+  const result = useMemo(() => phase === "RESULT" && startedAt !== null && finishedAt !== null
+    ? createAppointmentResult({ mode, trials, durationMs: Math.round(finishedAt - startedAt) }) : null,
+  [phase, mode, trials, startedAt, finishedAt]);
   const { saveStatus, localHistory } = useGameSession({ result, isLoggedIn });
 
-  if (phase === "INTRO") {
-    return (
-      <GameShell>
-        <GameIntro
-          description={
-            <>
-              세 사람의 선택을 외운 뒤{" "}
-              <strong className="font-semibold text-[#191f28]">질문의 조건</strong>에 맞는 답을
-              고르세요.
-            </>
-          }
-          rules={[
-            { text: "카드는 4초 동안만 보입니다. 사람별 문장보다 항목별로 묶어 기억하세요." },
-            { text: "질문이 '모두가 선택한 것'인지 '아무도 선택하지 않은 것'인지 꼭 확인하세요." },
-            { text: "기억이 맞아도 조건을 반대로 읽으면 오답이 됩니다." },
-          ]}
-          mode={mode}
-          onModeChange={(nextMode) => dispatch({ type: "SELECT_MODE", mode: nextMode })}
-          onStart={() => dispatch({ type: "START" })}
-        />
-      </GameShell>
-    );
-  }
-
-  if (result) {
-    return (
-      <GameShell>
-        <GameResultPanel
-          result={result}
-          summary={[MODE_LABEL[result.mode], formatSeconds(result.durationMs)].join(" · ")}
-          metrics={[
-            { label: "평균 반응 속도", value: formatReactionTime(result.averageReactionTimeMs) },
-            { label: "최고 연속 정답", value: `${result.bestStreak}개` },
-          ]}
-          breakdowns={[
-            {
-              title: "질문 유형별 정확도",
-              rows: [
-                { label: "모두가 선택한 요일", stat: result.detail.byQuestionType.commonDay },
-                { label: "아무도 선택하지 않은 장소", stat: result.detail.byQuestionType.unchosenPlace },
-              ],
-            },
-          ]}
-          saveStatus={saveStatus}
-          localHistory={localHistory}
-          isLoggedIn={isLoggedIn}
-          onRestart={() => dispatch({ type: "RESET" })}
-        />
-      </GameShell>
-    );
-  }
-
-  if (phase === "READY") {
-    return (
-      <GameShell>
-        <GameStageCard
-          eyebrow="약속 정하기"
-          title="세 사람의 선택 기억하기"
-          description="카드를 외운 뒤 질문 조건에 맞는 답을 고릅니다."
-        >
-          <GameCountdown onFinish={startRound} />
-          <p className="mt-4 text-[13px] text-[#8b95a1]">
-            {ROUND_DURATION_MS / 1000}초 동안 문항이 계속 나옵니다
-          </p>
-        </GameStageCard>
-      </GameShell>
-    );
-  }
-
+  if (phase === "INTRO") return <GameShell><GameIntro
+    description={<>세 친구가 보여주는 정보를 기억하고 <strong className="font-semibold text-[#191f28]">모두의 공통 선호</strong> 또는 <strong className="font-semibold text-[#191f28]">아무도 타지 않은 버스</strong>를 찾으세요.</>}
+    rules={[
+      { text: "요일 → 지도 위치 → 음식 메뉴 → 버스 번호 순서입니다. 연습은 유형별 1문항씩 총 4문항, 실전은 라운드별 10문항씩 총 40문항입니다." },
+      { text: "영희·철수·미미의 정보는 한 사람씩 1초 동안만 보입니다. 앞사람의 정보는 다시 볼 수 없습니다." },
+      { text: "세 사람의 정보가 사라지면 3초 안에 답을 클릭하세요. 선택 즉시 제출됩니다." },
+      { text: "1~3라운드는 세 사람 모두가 선호하는 항목을, 4라운드는 아무도 타지 않은 버스 번호를 선택하세요." },
+    ]}
+    mode={mode} onModeChange={(value) => dispatch({ type: "SELECT_MODE", mode: value })}
+    options={<p className={styles.modeHelp}>{mode === "practice" ? "연습: 문항별 피드백을 확인합니다. 닫기를 누르거나 10초가 지나면 다음 유형으로 넘어갑니다." : "실전: 정답 공개 없이 다음 문항으로 자동 이동합니다."}</p>}
+    onStart={() => dispatch({ type: "START" })}
+  /></GameShell>;
+  if (result) return <GameShell><GameResultPanel result={result} summary={[MODE_LABEL[mode], formatSeconds(result.durationMs)].join(" · ")}
+    metrics={[{ label: "평균 반응 속도", value: formatReactionTime(result.averageReactionTimeMs) }, { label: "시간 초과", value: `${result.detail.timeoutCount}문항` }, { label: "최고 연속 정답", value: `${result.bestStreak}문항` }]}
+    breakdowns={[{ title: "라운드별 정확도", rows: result.detail.byRound.map(({ round: value, ...stat }) => ({ label: ROUND_LABELS[value], stat })) }]}
+    saveStatus={saveStatus} localHistory={localHistory} isLoggedIn={isLoggedIn} onRestart={() => dispatch({ type: "RESET" })}
+  /></GameShell>;
+  if (phase === "READY") return <GameShell><GameStageCard eyebrow={`약속 정하기 · 라운드 ${roundIndex + 1}`} title={round === "bus" ? "아무도 타지 않은 버스 찾기" : `모두가 선호하는 ${ROUND_LABELS[round]} 찾기`} description="한 사람씩 1초 동안 기억한 뒤, 3초 안에 답을 선택하세요."><GameCountdown onFinish={startRound} /></GameStageCard></GameShell>;
+  if (phase === "ROUND_END") return <GameShell><GameStageCard eyebrow={mode === "practice" ? "약속 정하기 연습 종료" : `라운드 ${roundIndex + 1} 종료`} title={mode === "practice" ? "4문항의 연습을 마쳤습니다" : `${ROUND_LABELS[round]} 문제를 마쳤습니다`} description={mode === "practice" ? "요일·위치·메뉴·버스의 네 유형을 모두 연습했습니다." : roundIndex < 3 ? `다음은 ${ROUND_LABELS[ROUNDS[roundIndex + 1]]} 라운드입니다.${roundIndex === 2 ? " 이제 아무도 타지 않은 번호를 찾아야 합니다." : ""}` : "네 라운드를 모두 마쳤습니다."}>
+    <button type="button" className={styles.next} onClick={() => dispatch({ type: "NEXT_ROUND", now: performance.now() })}>{roundIndex < 3 ? "다음 라운드" : "결과 보기"}</button>
+  </GameStageCard><GameQuitButton onQuit={() => dispatch({ type: "RESET" })} /></GameShell>;
   if (!question) return null;
-
-  const isPractice = mode === "practice";
-  const isMemorizing = phase === "MEMORIZE";
-
-  return (
-    <GameShell>
-      <GamePlayHeader
-        label="약속 정하기"
-        counter={
-          isPractice
-            ? `정답 ${trials.filter(({ isCorrect }) => isCorrect).length}`
-            : `${trials.length}문항`
-        }
-        remainingMs={remainingMs}
-        totalMs={ROUND_DURATION_MS}
-      />
-
-      {isMemorizing ? (
-        <div className="mt-6 rounded-3xl border border-[#e5e8eb] bg-white p-6">
-          <p className="text-center text-[13px] font-semibold text-[#3182f6]">
-            선택을 기억하세요
-          </p>
-          <ul className="mt-4 space-y-3">
-            {question.people.map(({ name, picks }) => (
-              <li
-                key={name}
-                className="flex items-center justify-between gap-3 rounded-2xl bg-[#f9fafb] px-4 py-3"
-              >
-                <span className="text-[15px] font-bold text-[#191f28]">{name}</span>
-                <span className="flex flex-wrap justify-end gap-1.5">
-                  {picks.map((pick) => (
-                    <span
-                      key={pick}
-                      className="rounded-lg bg-white px-2.5 py-1 text-[13px] font-semibold text-[#4e5968]"
-                    >
-                      {pick}
-                    </span>
-                  ))}
-                </span>
-              </li>
-            ))}
-          </ul>
-        </div>
-      ) : (
-        <div className="mt-6 rounded-3xl border border-[#e5e8eb] bg-white p-6">
-          <p className="text-center text-[17px] font-bold text-[#191f28]">{question.prompt}</p>
-          <div className="mt-5 grid grid-cols-2 gap-3 max-[420px]:grid-cols-1">
-            {question.options.map((option) => {
-              const isSelected = lastTrial?.selected === option;
-              const isAnswer = phase === "FEEDBACK" && isPractice && question.answer === option;
-              const stateClass =
-                phase === "ANSWERING"
-                  ? "border-[#e5e8eb] text-[#191f28] hover:border-[#3182f6] hover:bg-[#f7faff]"
-                  : isAnswer
-                    ? "border-[#00b26a] bg-[#f0fbf5] text-[#00b26a]"
-                    : isSelected
-                      ? isPractice
-                        ? "border-[#f04452] bg-[#fff5f5] text-[#f04452]"
-                        : "border-[#3182f6] bg-[#f7faff] text-[#3182f6]"
-                      : "border-[#f2f4f6] text-[#b0b8c1]";
-
-              return (
-                <button
-                  key={option}
-                  type="button"
-                  disabled={phase !== "ANSWERING"}
-                  onClick={() => dispatch({ type: "ANSWER", option, now: performance.now() })}
-                  className={`h-13 rounded-2xl border bg-white text-[15px] font-semibold transition-colors ${stateClass}`}
-                >
-                  {option}
-                </button>
-              );
-            })}
-          </div>
-        </div>
-      )}
-
-      <p
-        aria-live="polite"
-        className="mt-4 h-6 text-center text-sm font-semibold tabular-nums text-[#4e5968]"
-      >
-        {isPractice && phase === "FEEDBACK" && lastTrial
-          ? lastTrial.isCorrect
-            ? `정답 · ${formatReactionTime(lastTrial.reactionTimeMs)}`
-            : `오답 · 정답은 ${lastTrial.answer}`
-          : ""}
-      </p>
-
-      <GameQuitButton onQuit={() => dispatch({ type: "RESET" })} />
-    </GameShell>
-  );
+  const memorizing = phase === "MEMORIZE";
+  const answering = phase === "ANSWERING";
+  const review = phase === "FEEDBACK" && mode === "practice";
+  const trial = review ? trials.at(-1) : null;
+  const timedOut = phase === "FEEDBACK" && trials.at(-1)?.timedOut;
+  const seconds = answering ? Math.ceil(remainingMs / 1000) : 0;
+  return <section className={styles.surface} aria-label="약속 정하기 게임">
+    <div className={styles.panel} ref={panelRef}>
+      <header className={styles.header}>
+        <span className={styles.number}>{mode === "practice" ? roundIndex + 1 : question.index + 1}</span><p>{round === "bus" ? "사람들이 타고 온 버스를 기억한 뒤 아무도 타지 않은 버스를 선택해 주세요." : `사람들이 공통적으로 선호하는 ${ROUND_LABELS[round]}${round === "weekday" ? "을" : "를"} 기억한 뒤 답을 선택해 주세요.`}</p>
+        <span className={styles.remaining}>남은 문항 {mode === "practice" ? ROUNDS.length - roundIndex - 1 : QUESTIONS_PER_ROUND - question.index - 1}</span>
+        <time className={styles.timer} data-active={answering} data-urgent={timedOut || (answering && seconds <= 1)} aria-label={answering ? `답변 남은 시간 ${seconds}초` : "답변 대기"}>{seconds}</time>
+      </header>
+      <div className={styles.progress} data-urgent={timedOut || (answering && seconds <= 1)} aria-hidden="true"><div style={{ width: timedOut ? "100%" : answering ? `${(1 - remainingMs / ANSWER_DURATION_MS) * 100}%` : "0%" }} /></div>
+      <div className={styles.body}>
+        {!(timedOut && mode === "real") ? <><h2 className={styles.prompt}>{memorizing ? question.people[personIndex].name : PROMPTS[round]}</h2>
+        <Choices question={question} picks={memorizing ? question.people[personIndex].picks : undefined} answering={answering} answer={trial?.answer} selected={trial?.selected} onAnswer={(option) => dispatch({ type: "ANSWER", questionId: question.id, option, now: performance.now() })} /></> : null}
+      </div>
+      {review && trial ? <GamePracticeFeedback correct={trial.isCorrect} timedOut={trial.timedOut} onClose={nextQuestion}>
+        <p>정답: {round === "place" ? `${Math.floor(Number(trial.answer) / 4) + 1}행 ${Number(trial.answer) % 4 + 1}열` : trial.answer}{round === "bus" ? "번 버스" : ""}</p>
+      </GamePracticeFeedback> : null}
+    </div>
+    {timedOut && mode === "real" ? <GameTimeoutNotice /> : null}
+    <p className={styles.modeHelp}>라운드 {roundIndex + 1} / 4 · {ROUND_LABELS[round]} · {memorizing ? "순서대로 기억하세요" : round === "bus" ? "아무도 타지 않은 버스" : "세 사람 모두의 공통 선호"}</p>
+    <GameQuitButton onQuit={() => dispatch({ type: "RESET" })} />
+  </section>;
 }

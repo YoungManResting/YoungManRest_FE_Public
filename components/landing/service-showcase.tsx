@@ -2,12 +2,18 @@ import { ChevronDown } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 
+import communityPreview from "@/public/images/landing/service-previews/community-content.webp";
+import mandalartPreview from "@/public/images/landing/service-previews/mandalart-content.webp";
+import portfolioPreview from "@/public/images/landing/service-previews/portfolio-content.webp";
+import studyPreview from "@/public/images/landing/service-previews/study.webp";
+import todoPreview from "@/public/images/landing/service-previews/todo-content.webp";
+
 const services = [
   {
     name: "스터디",
     description: "함께 문제를 풀고, 일정과 자료를 한 공간에서 관리하는 온라인 스터디",
     href: "/study",
-    image: "/images/landing/service-previews/study.webp",
+    image: studyPreview,
     imageAlt: "알고리즘 집중 스터디의 문제 일정 화면",
     className: "bg-[#eafcf2]",
   },
@@ -15,7 +21,7 @@ const services = [
     name: "Todo",
     description: "오늘 해야 할 일을 정리하고 꾸준한 흐름을 만들어가는 할 일 관리",
     href: "/todolist",
-    image: "/images/landing/service-previews/todo-content.webp",
+    image: todoPreview,
     imageAlt: "오늘의 할 일 목록 화면",
     className: "bg-[#f1eeff]",
   },
@@ -23,7 +29,7 @@ const services = [
     name: "만다라트",
     description: "목표를 81칸으로 나누어, 지금 할 수 있는 작은 실천으로 연결하는 계획표",
     href: "/mandalart",
-    image: "/images/landing/service-previews/mandalart-content.webp",
+    image: mandalartPreview,
     imageAlt: "꾸준한 성장을 위한 만다라트 계획표 화면",
     className: "bg-[#e5f4ff]",
   },
@@ -31,7 +37,7 @@ const services = [
     name: "커뮤니티",
     description: "공부와 취업의 고민, 경험을 나누며 함께 답을 찾아가는 커뮤니티",
     href: "/community",
-    image: "/images/landing/service-previews/community-content.webp",
+    image: communityPreview,
     imageAlt: "알고리즘 스터디 경험을 나눈 커뮤니티 화면",
     className: "bg-[#e6f9fc]",
   },
@@ -39,7 +45,7 @@ const services = [
     name: "포트폴리오",
     description: "나의 성장 과정과 결과물을 한눈에 보여주는 나만의 소개 페이지",
     href: "/portfolio",
-    image: "/images/landing/service-previews/portfolio-content.webp",
+    image: portfolioPreview,
     imageAlt: "알고리즘 문제 해결 포트폴리오 편집 화면",
     className: "bg-[#fff1ed]",
   },
@@ -138,6 +144,7 @@ export function ServiceShowcase() {
                     src={service.image}
                     alt={service.imageAlt}
                     fill
+                    placeholder="blur"
                     sizes="(max-width: 767px) calc(100vw - 48px), 520px"
                     className="object-cover object-top"
                   />
