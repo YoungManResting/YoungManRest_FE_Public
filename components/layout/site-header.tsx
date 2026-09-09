@@ -17,7 +17,6 @@ const MENUS: MenuItem[] = [
   { label: "AI 역량검사", href: "/ai-%EC%97%AD%EB%9F%89%EA%B2%80%EC%82%AC" },
   { label: "커뮤니티", href: "/community" },
   { label: "Todo", href: "/todolist" },
-  { label: "포트폴리오", href: "/portfolio" },
   { label: "만다라트", href: "/mandalart" },
 ];
 
@@ -113,6 +112,7 @@ function SiteHeaderContent({
   navigationItems,
   rightAction,
   dark,
+  hasLeftAction,
 }: {
   user: Awaited<ReturnType<typeof getSessionUser>>;
   showNavigation: boolean;
@@ -120,6 +120,7 @@ function SiteHeaderContent({
   navigationItems?: MenuItem[];
   rightAction?: ReactNode;
   dark: boolean;
+  hasLeftAction: boolean;
 }) {
   const loggedIn = user?.authenticated ?? false;
   const defaultMenus = adminNavigationOnly
@@ -163,6 +164,7 @@ function SiteHeaderContent({
       {rightAction && <div className="min-[840px]:hidden">{rightAction}</div>}
       {showNavigation && (
         <SiteMobileMenu
+          serviceIcon={hasLeftAction}
           dark={dark}
           loggedIn={loggedIn}
           navigationItems={menus}
@@ -181,6 +183,7 @@ export async function SiteHeader({
   rightAction,
   dark = false,
   transparent = false,
+  leftAction,
 }: {
   minimal?: boolean;
   showNavigation?: boolean;
@@ -190,6 +193,7 @@ export async function SiteHeader({
   rightAction?: ReactNode;
   dark?: boolean;
   transparent?: boolean;
+  leftAction?: ReactNode;
 }) {
   const user = minimal ? null : await getSessionUser();
 
@@ -204,6 +208,7 @@ export async function SiteHeader({
       }`}
     >
       <div className="relative box-border flex min-h-[50px] w-full items-center justify-between px-4 min-[840px]:grid min-[840px]:grid-cols-[auto_minmax(0,1fr)_auto_auto]">
+      {leftAction && <div className="mr-2 flex shrink-0 md:hidden">{leftAction}</div>}
       <SiteBrand dark={dark} href={brandHref} />
 
         {!minimal && (
@@ -214,6 +219,7 @@ export async function SiteHeader({
             navigationItems={navigationItems}
             rightAction={rightAction}
             dark={dark}
+            hasLeftAction={Boolean(leftAction)}
           />
         )}
       </div>

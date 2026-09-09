@@ -106,7 +106,7 @@ export default async function AiCompetencyAssessmentGamePage({
           __html: JSON.stringify(faqJsonLd).replace(/</g, "\\u003c"),
         }}
       />
-      <h1 className="text-center text-[34px] font-bold leading-[1.18] tracking-[-0.03em] text-[#1d1d1f]">
+      <h1 className="text-balance text-center text-[24px] font-bold leading-[1.3] tracking-[-0.03em] text-[#1d1d1f] md:text-[34px] md:leading-[1.18]">
         {game.title} - AI 역량검사
       </h1>
       <Game isLoggedIn={Boolean(user?.authenticated)} />

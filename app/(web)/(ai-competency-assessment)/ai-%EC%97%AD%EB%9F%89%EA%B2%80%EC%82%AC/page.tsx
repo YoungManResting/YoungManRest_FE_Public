@@ -236,14 +236,14 @@ export default function AiCompetencyAssessmentPage() {
   };
 
   return (
-    <div className="min-h-dvh bg-white">
+    <div className="min-w-0 bg-white">
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{
           __html: JSON.stringify(faqJsonLd).replace(/</g, "\\u003c"),
         }}
       />
-      <h1 className="mx-auto w-full max-w-[900px] px-6 pt-12 text-center text-[34px] font-bold leading-[1.18] tracking-[-0.03em] text-[#1d1d1f] max-[640px]:px-5 max-[640px]:pt-10">
+      <h1 className="mx-auto w-full max-w-[900px] text-balance pt-5 text-center text-[26px] font-bold leading-[1.3] tracking-[-0.03em] text-[#1d1d1f] md:px-6 md:pt-12 md:text-[34px] md:leading-[1.18]">
         AI 역량검사 전략게임을 무료로 연습해보세요
       </h1>
       {/*
@@ -259,12 +259,12 @@ export default function AiCompetencyAssessmentPage() {
         />
       </figure>
       */}
-      <div className="mx-auto grid w-full max-w-[900px] grid-cols-3 gap-4 px-6 py-12 max-[720px]:grid-cols-2 max-[640px]:px-5 max-[480px]:grid-cols-1">
+      <div className="mx-auto grid w-full max-w-[900px] grid-cols-1 gap-3 py-6 min-[480px]:grid-cols-2 md:grid-cols-3 md:gap-4 md:px-6 md:py-12">
         {GAMES.map(({ title, competencies }) => (
           <Link
             key={title}
             href={`${PAGE_PATH}/${createGameSlug(title)}`}
-            className="rounded-xl bg-[#f2f4f6] px-6 py-5 text-[#4e5968] no-underline transition-colors hover:bg-[#e5e8eb] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3182f6]"
+            className="min-w-0 rounded-xl bg-[#f2f4f6] px-4 py-4 text-[#4e5968] no-underline transition-colors hover:bg-[#e5e8eb] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3182f6] md:px-6 md:py-5"
           >
             <div className="flex items-center gap-1">
               <h2 className="font-semibold text-[#333d4b]">{title}</h2>
@@ -278,7 +278,7 @@ export default function AiCompetencyAssessmentPage() {
           </Link>
         ))}
       </div>
-      <section className="mx-auto w-full max-w-[900px] px-6 pb-12 max-[640px]:px-5">
+      <section className="mx-auto w-full min-w-0 max-w-[900px] pb-8 md:px-6 md:pb-12">
         <ReactMarkdown
           remarkPlugins={[remarkGfm]}
           components={{
@@ -309,7 +309,7 @@ export default function AiCompetencyAssessmentPage() {
           {STRATEGY_GAME_GUIDE}
         </ReactMarkdown>
       </section>
-      <section className="mx-auto w-full max-w-[900px] px-6 pb-12 max-[640px]:px-5">
+      <section className="mx-auto w-full min-w-0 max-w-[900px] pb-8 md:px-6 md:pb-12">
         <h2 className="text-2xl font-bold tracking-[-0.02em] text-[#1d1d1f]">
           자주 묻는 질문(FAQ)
         </h2>

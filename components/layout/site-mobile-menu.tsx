@@ -1,6 +1,6 @@
 "use client";
 
-import { LogOut, Menu, UserRound, X } from "lucide-react";
+import { Grid2X2, LogOut, Menu, UserRound, X } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
@@ -19,10 +19,12 @@ export function SiteMobileMenu({
   dark,
   loggedIn,
   navigationItems,
+  serviceIcon = false,
 }: {
   dark: boolean;
   loggedIn: boolean;
   navigationItems: MenuItem[];
+  serviceIcon?: boolean;
 }) {
   const pathname = usePathname();
   const router = useRouter();
@@ -93,11 +95,11 @@ export function SiteMobileMenu({
         type="button"
         aria-controls="mobile-menu"
         aria-expanded={open}
-        aria-label={open ? "모바일 메뉴 닫기" : "모바일 메뉴 열기"}
+        aria-label={open ? "모바일 메뉴 닫기" : serviceIcon ? "주요 서비스 메뉴 열기" : "모바일 메뉴 열기"}
         onClick={() => setOpen((current) => !current)}
         className={`inline-flex h-9 w-9 items-center justify-center rounded-lg border-0 bg-transparent transition-colors focus-visible:outline-none ${buttonClassName}`}
       >
-        {open ? <X className="size-[22px]" aria-hidden /> : <Menu className="size-[22px]" aria-hidden />}
+        {open ? <X className="size-[22px]" aria-hidden /> : serviceIcon ? <Grid2X2 className="size-[22px]" aria-hidden /> : <Menu className="size-[22px]" aria-hidden />}
       </button>
 
       {open && (

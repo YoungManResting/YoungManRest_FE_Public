@@ -22,7 +22,6 @@ const SECTIONS: FooterSection[] = [
       { label: "Todo", href: "/todolist" },
       { label: "만다라트", href: "/mandalart" },
       { label: "커뮤니티", href: "/community" },
-      { label: "포트폴리오", href: "/portfolio" },
     ],
   },
   {

@@ -1,0 +1,7 @@
+@media (width < 768px) {
+  /* Panel classes style an inner element; hide the flex-sized wrapper as well. */
+  .workspace [id="ai-competency-sidebar-panel"],
+  .workspace [id="ai-competency-footer-panel"] {
+    display: none !important;
+  }
+}

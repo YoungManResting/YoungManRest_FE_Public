@@ -1,0 +1,70 @@
+.drawer {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  max-width: none;
+  height: 100dvh;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  overflow: hidden;
+  background: transparent;
+  color: var(--color-code-fg);
+  opacity: 0;
+  transition: opacity 200ms ease, display 200ms allow-discrete, overlay 200ms allow-discrete;
+}
+
+.drawer[open] { opacity: 1; }
+.drawer::backdrop {
+  background: rgb(0 0 0 / 35%);
+  opacity: 0;
+  transition: opacity 200ms ease, display 200ms allow-discrete, overlay 200ms allow-discrete;
+}
+.drawer[open]::backdrop { opacity: 1; }
+.drawerPanel {
+  display: flex;
+  flex-direction: column;
+  width: min(320px, calc(100vw - 56px));
+  height: 100%;
+  padding-top: env(safe-area-inset-top);
+  background: var(--color-code-panel);
+  border-right: 1px solid var(--color-code-border);
+  transform: translateX(-100%);
+  transition: transform 200ms ease;
+}
+.drawer[open] .drawerPanel { transform: translateX(0); }
+.navigation {
+  flex: 1;
+  min-height: 0;
+  padding-block: 8px max(16px, env(safe-area-inset-bottom));
+}
+.navigation button,
+.navigation a {
+  min-height: 44px;
+}
+@starting-style {
+  .drawer[open],
+  .drawer[open]::backdrop { opacity: 0; }
+  .drawer[open] .drawerPanel { transform: translateX(-100%); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .drawer, .drawer::backdrop, .drawerPanel { transition: none; }
+}
+
+@media (width < 768px) {
+  /* Panel className belongs to an inner element, not the flex-sized wrapper. */
+  .shell [id="study-sidebar-panel"] { display: none !important; }
+  .sourceWorkspace [data-separator] { display: none !important; }
+  .sourceWorkspace[data-mobile-pane="code"] [id="memo"],
+  .sourceWorkspace[data-mobile-pane="code"] [id="terminal"],
+  .sourceWorkspace[data-mobile-pane="details"] [id="source"],
+  .sourceWorkspace[data-mobile-pane="details"] [id="terminal"],
+  .sourceWorkspace[data-mobile-pane="terminal"] [id="editor"] {
+    display: none !important;
+  }
+  .sourceWorkspace [id="study-terminal-layout"] {
+    flex-direction: column !important;
+    gap: 8px;
+  }
+}
