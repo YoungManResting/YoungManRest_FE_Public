@@ -1,5 +1,6 @@
 import Link from "next/link";
 
+import { SiteLoginButton } from "@/components/layout/site-header";
 import {
   getReceivedStudyGroupInvitations,
   getStudyGroups,
@@ -15,7 +16,25 @@ import { StudyShell, StudySidebar } from "./study-shell";
  * /study 진입 화면. 스터디룸과 같은 셸(좌측 사이드바 + 본문)을 유지하고,
  * 사이드바에는 내가 속한 스터디 그룹 목록을 나열한다.
  */
-export async function StudyHome() {
+export async function StudyHome({ isAuthenticated }: { isAuthenticated: boolean }) {
+  if (!isAuthenticated) {
+    return (
+      <StudyShell sidebar={<StudySidebar>{null}</StudySidebar>}>
+        <div className="flex min-h-0 flex-1 items-center justify-center px-5 py-10">
+          <section className="max-w-sm text-center">
+            <h1 className="text-[20px] font-semibold text-code-fg">스터디</h1>
+            <p className="mt-3 text-sm leading-6 text-code-dim">
+              로그인하고 스터디를 만들거나 참여해 보세요.
+            </p>
+            <div className="mt-6 flex justify-center">
+              <SiteLoginButton dark />
+            </div>
+          </section>
+        </div>
+      </StudyShell>
+    );
+  }
+
   const [studyGroups, invitations] = await Promise.all([
     getStudyGroups(),
     getReceivedStudyGroupInvitations(),

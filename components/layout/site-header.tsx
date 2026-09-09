@@ -195,7 +195,7 @@ export async function SiteHeader({
 
   return (
     <header
-      className={`sticky top-0 z-[2147483647] h-auto min-h-[52px] w-full font-bold shadow-none backdrop-blur-[8px] [font-synthesis:auto] ${
+      className={`sticky top-0 z-[2147483647] h-auto min-h-[50px] w-full font-bold shadow-none backdrop-blur-[8px] [font-synthesis:auto] ${
         dark
           ? "bg-[#03050a]/85 text-white"
           : transparent
@@ -203,7 +203,7 @@ export async function SiteHeader({
             : "bg-white/85"
       }`}
     >
-      <div className="relative box-border flex min-h-[52px] w-full items-center justify-between px-4 min-[840px]:grid min-[840px]:grid-cols-[auto_minmax(0,1fr)_auto_auto]">
+      <div className="relative box-border flex min-h-[50px] w-full items-center justify-between px-4 min-[840px]:grid min-[840px]:grid-cols-[auto_minmax(0,1fr)_auto_auto]">
       <SiteBrand dark={dark} href={brandHref} />
 
         {!minimal && (

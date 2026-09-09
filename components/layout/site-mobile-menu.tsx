@@ -112,7 +112,7 @@ export function SiteMobileMenu({
             id="mobile-menu"
             role="dialog"
             aria-label="모바일 메뉴"
-            className={`fixed inset-x-0 top-[52px] z-[2147483649] max-h-[calc(100dvh-52px)] overflow-y-auto overscroll-contain border-t px-4 pb-6 shadow-[0_8px_24px_rgba(0,0,0,0.08)] [-webkit-overflow-scrolling:touch] ${panelClassName}`}
+            className={`fixed inset-x-0 top-[50px] z-[2147483649] max-h-[calc(100dvh-50px)] overflow-y-auto overscroll-contain border-t px-4 pb-6 shadow-[0_8px_24px_rgba(0,0,0,0.08)] [-webkit-overflow-scrolling:touch] ${panelClassName}`}
           >
             <div className="flex flex-col">
               <div className="flex gap-2 py-3.5">
