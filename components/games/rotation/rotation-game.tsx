@@ -1,252 +1,153 @@
 "use client";
 
-import { useEffect, useReducer } from "react";
-
+import { useCallback, useEffect, useMemo, useReducer } from "react";
 import { GameCountdown } from "@/components/games/shared/game-countdown";
 import { GameIntro } from "@/components/games/shared/game-intro";
-import {
-  GamePlayHeader,
-  GameQuitButton,
-  GameShell,
-  GameStageCard,
-} from "@/components/games/shared/game-layout";
+import { GameQuitButton, GameShell, GameStageCard } from "@/components/games/shared/game-layout";
 import { GameResultPanel } from "@/components/games/shared/game-result-panel";
 import { useGameSession } from "@/components/games/shared/use-game-session";
 import { useRoundClock } from "@/components/games/shared/use-round-clock";
 import {
-  createInitialRotationState,
-  createRotationQuestion,
-  createRotationResult,
-  getCorrectAnswer,
-  GRID_SIZE,
-  ROUND_DURATION_MS,
-  rotationReducer,
-  type RotationAnswer,
-  type Shape,
+  CLICK_LIMIT, STEP_LIMIT, OPERATIONS, OPERATION_LABELS, applySequence,
+  createInitialRotationState, createRotationQuestion, createRotationResult, rotationReducer, shortestSolution,
+  type Operation, type Orientation, type SymbolShape,
 } from "@/lib/games/rotation/rotation-engine";
-import {
-  formatReactionTime,
-  formatSeconds,
-  MODE_LABEL,
-} from "@/lib/games/shared/game-labels";
-import type { GameMode } from "@/lib/games/shared/game-types";
+import { formatReactionTime, formatSeconds, MODE_LABEL } from "@/lib/games/shared/game-labels";
+import styles from "@/components/games/rotation/rotation-game.module.css";
 
-const FEEDBACK_MS: Record<GameMode, number> = { practice: 700, real: 180 };
-
-const ANSWER_OPTIONS: ReadonlyArray<{ value: RotationAnswer; label: string; hint: string }> = [
-  { value: "ROTATED", label: "돌린 도형", hint: "회전만 했어요" },
-  { value: "MIRRORED", label: "뒤집힌 도형", hint: "좌우가 반전됐어요" },
-];
-
-const CELL_INDEXES = Array.from({ length: GRID_SIZE * GRID_SIZE }, (_, index) => index);
-
-function ShapeGrid({ shape, label }: { shape: Shape; label: string }) {
-  const filled = new Set(shape.map(([row, column]) => row * GRID_SIZE + column));
-
+function OperationIcon({ operation }: { operation: Operation }) {
+  const rotate = operation === "LEFT" || operation === "RIGHT";
   return (
-    <div className="flex flex-col items-center gap-3">
-      <p className="text-[13px] font-medium text-[#8b95a1]">{label}</p>
-      <div
-        aria-hidden="true"
-        className="grid gap-1"
-        style={{ gridTemplateColumns: `repeat(${GRID_SIZE}, minmax(0, 1fr))` }}
-      >
-        {CELL_INDEXES.map((index) => (
-          <span
-            key={index}
-            className={`size-8 rounded-[7px] max-[420px]:size-7 ${
-              filled.has(index) ? "bg-[#333d4b]" : "bg-[#f2f4f6]"
-            }`}
-          />
-        ))}
-      </div>
-    </div>
+    <svg viewBox="0 0 80 80" aria-hidden="true" focusable="false">
+      {rotate ? <>
+        <circle cx="40" cy="40" r="29" fill="none" stroke="#a5edbd" strokeWidth="4" />
+        <g transform={operation === "LEFT" ? "translate(80 0) scale(-1 1)" : undefined}>
+          <path d="M40 11 A29 29 0 0 1 61 20 M61 12 V21 H52" fill="none" stroke="#17bb4a" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
+        </g>
+        <circle cx="40" cy="40" r="13" fill="#a5edbd" />
+        <text x="40" y="44" textAnchor="middle" fontSize="12" fontWeight="700" fill="#30bd55">45°</text>
+      </> : <g transform={operation === "VERTICAL" ? "rotate(90 40 40)" : undefined}>
+        <path d="M40 13 V67" stroke="#44c661" strokeWidth="2.5" strokeDasharray="5 4" />
+        <circle cx="24" cy="40" r="9" fill="#b4f0c8" /><path d="M24 31 A9 9 0 0 0 24 49 Z" fill="#00b83a" />
+        <circle cx="56" cy="40" r="9" fill="#b4f0c8" /><path d="M56 31 A9 9 0 0 1 56 49 Z" fill="#00b83a" />
+      </g>}
+    </svg>
+  );
+}
+
+function ShapeFigure({ shape, orientation, label }: { shape: SymbolShape; orientation: Orientation; label: string }) {
+  return (
+    <svg viewBox="0 0 200 200" role="img" aria-label={label} className={styles.shape}>
+      <g transform={`translate(100 100) rotate(${orientation.turns * 45}) scale(${orientation.mirrored ? -1 : 1} 1)`}>
+        {shape.kind === "letter"
+          ? <text x="0" y="0" dy=".35em" textAnchor="middle" fill="#000" fontFamily="Arial, sans-serif" fontSize="112" fontWeight="700">{shape.letter}</text>
+          : <>
+            <rect x="-56" y="-56" width="112" height="112" fill="white" stroke="#111" strokeWidth="1.5" />
+            {Array.from({ length: 16 }, (_, index) => <rect key={index} x={-56 + index % 4 * 28} y={-56 + Math.floor(index / 4) * 28} width="28" height="28" fill={shape.cells.includes(index) ? "#000" : "#fff"} stroke="#111" strokeWidth="1" />)}
+          </>}
+      </g>
+    </svg>
   );
 }
 
 export function RotationGame({ isLoggedIn }: { isLoggedIn: boolean }) {
   const [state, dispatch] = useReducer(rotationReducer, undefined, createInitialRotationState);
-  const { phase, mode, question, lastTrial, trials, roundEndsAt, startedAt, finishedAt } = state;
-
-  const startRound = () => {
+  const { phase, mode, round, question, steps, clicks, trials, roundEndsAt, startedAt, finishedAt } = state;
+  const startRound = useCallback(() => {
     const now = performance.now();
-    dispatch({ type: "START_ROUND", question: createRotationQuestion(now), now });
-  };
-
-  const finishRound = () => dispatch({ type: "FINISH", now: performance.now() });
-  const remainingMs = useRoundClock(roundEndsAt, finishRound);
-
+    dispatch({ type: "START_ROUND", question: createRotationQuestion(round, now), now });
+  }, [round]);
+  const expire = useCallback(() => dispatch({ type: "EXPIRE", now: performance.now() }), []);
+  const remainingMs = useRoundClock(roundEndsAt, expire);
+  const nextQuestion = useCallback(() => {
+    const now = performance.now();
+    dispatch({ type: "NEXT_QUESTION", question: createRotationQuestion(round, now, trials.length), now });
+  }, [round, trials.length]);
   useEffect(() => {
-    if (phase !== "FEEDBACK") return;
-
-    const timer = window.setTimeout(() => {
-      const now = performance.now();
-      dispatch({ type: "NEXT_QUESTION", question: createRotationQuestion(now), now });
-    }, FEEDBACK_MS[mode]);
-
+    if (phase !== "FEEDBACK" || mode !== "real") return;
+    const timer = window.setTimeout(nextQuestion, 180);
     return () => window.clearTimeout(timer);
-  }, [mode, phase]);
-
-  const result = (() => {
-    if (phase !== "RESULT" || startedAt === null || finishedAt === null) return null;
-
-    return createRotationResult({
-      mode,
-      trials,
-      durationMs: Math.round(finishedAt - startedAt),
-    });
-  })();
-
+  }, [phase, mode, nextQuestion]);
+  const result = useMemo(() => phase === "RESULT" && startedAt !== null && finishedAt !== null
+    ? createRotationResult({ mode, trials, durationMs: Math.round(finishedAt - startedAt) }) : null,
+  [phase, mode, trials, startedAt, finishedAt]);
   const { saveStatus, localHistory } = useGameSession({ result, isLoggedIn });
 
-  if (phase === "INTRO") {
-    return (
-      <GameShell>
-        <GameIntro
-          description={
-            <>
-              오른쪽 도형이 왼쪽 도형을{" "}
-              <strong className="font-semibold text-[#191f28]">돌린 것</strong>인지{" "}
-              <strong className="font-semibold text-[#191f28]">뒤집은 것</strong>인지 고르세요.
-            </>
-          }
-          rules={[
-            { badge: "돌린 도형", text: "각도만 달라졌고 모양은 그대로입니다." },
-            { badge: "뒤집힌 도형", text: "거울에 비친 것처럼 좌우 관계가 바뀌었습니다." },
-            { text: "모서리나 돌출부 한 곳을 기준점으로 잡고 따라가면 판단이 빨라집니다." },
-          ]}
-          mode={mode}
-          onModeChange={(nextMode) => dispatch({ type: "SELECT_MODE", mode: nextMode })}
-          onStart={() => dispatch({ type: "START" })}
-        />
-      </GameShell>
-    );
-  }
+  if (phase === "INTRO") return <GameShell>
+    <GameIntro
+      description={<>왼쪽의 글자나 도형을 오른쪽 목표 모양으로 만드는 <strong className="font-semibold text-[#191f28]">회전·반전 순서</strong>를 입력하세요.</>}
+      rules={[
+        { text: "왼쪽·오른쪽 45° 회전, 좌우반전, 상하반전 버튼으로 최대 8단계의 과정을 만드세요." },
+        { text: "버튼을 눌러도 도형은 움직이지 않습니다. 머릿속으로 변화를 따라가며 순서를 입력하세요." },
+        { text: "문항마다 클릭은 20회입니다. 하나 지움·전체 초기화도 각각 1회를 사용하며, 사용한 클릭은 복구되지 않습니다." },
+        { text: "답안 제출을 눌러 답을 확정하세요. 1라운드는 알파벳, 2라운드는 격자 도형이며 각 3분 동안 최대한 많은 문제를 풉니다." },
+      ]}
+      mode={mode} onModeChange={(nextMode) => dispatch({ type: "SELECT_MODE", mode: nextMode })}
+      modeDescription={mode === "practice" ? "제출 후 타이머를 멈추고 내 답안의 결과와 가장 짧은 정답 순서를 확인합니다." : "정답 안내 없이 다음 문항으로 이동하며, 라운드 타이머가 계속 흐릅니다."}
+      onStart={() => dispatch({ type: "START" })}
+    />
+  </GameShell>;
 
-  if (result) {
-    return (
-      <GameShell>
-        <GameResultPanel
-          result={result}
-          summary={[MODE_LABEL[result.mode], formatSeconds(result.durationMs)].join(" · ")}
-          metrics={[
-            { label: "평균 반응 속도", value: formatReactionTime(result.averageReactionTimeMs) },
-            { label: "최고 연속 정답", value: `${result.bestStreak}개` },
-          ]}
-          breakdowns={[
-            {
-              title: "유형별 정확도",
-              rows: [
-                { label: "돌린 도형", stat: result.detail.byAnswerType.rotated },
-                { label: "뒤집힌 도형", stat: result.detail.byAnswerType.mirrored },
-              ],
-            },
-            {
-              title: "회전 각도별 정확도",
-              rows: result.detail.byAngle.map(({ angle, ...stat }) => ({
-                label: `${angle}도`,
-                stat,
-              })),
-            },
-          ]}
-          saveStatus={saveStatus}
-          localHistory={localHistory}
-          isLoggedIn={isLoggedIn}
-          onRestart={() => dispatch({ type: "RESET" })}
-        />
-      </GameShell>
-    );
-  }
+  if (result) return <GameShell><GameResultPanel
+    result={result} scoreLabel="변환 순서 정답률" summary={[MODE_LABEL[mode], formatSeconds(result.durationMs)].join(" · ")}
+    metrics={[
+      { label: "평균 풀이 시간", value: formatReactionTime(result.averageReactionTimeMs) },
+      { label: "평균 클릭", value: result.detail.averageClicks === null ? "—" : `${result.detail.averageClicks}회` },
+      { label: "시간 초과", value: `${result.detail.timeoutCount}문항` },
+      { label: "최고 연속 정답", value: `${result.bestStreak}문항` },
+    ]}
+    breakdowns={[{ title: "라운드별 정답률", rows: result.detail.byRound.map(({ round: value, ...stat }) => ({ label: value === 1 ? "알파벳" : "격자 도형", stat })) }]}
+    saveStatus={saveStatus} localHistory={localHistory} isLoggedIn={isLoggedIn} onRestart={() => dispatch({ type: "RESET" })}
+  /></GameShell>;
 
-  if (phase === "READY") {
-    return (
-      <GameShell>
-        <GameStageCard
-          eyebrow="도형 회전하기"
-          title="회전인가, 반전인가"
-          description="두 도형을 비교해 돌린 것인지 뒤집은 것인지 고릅니다."
-        >
-          <GameCountdown onFinish={startRound} />
-          <p className="mt-4 text-[13px] text-[#8b95a1]">
-            {ROUND_DURATION_MS / 1000}초 동안 문항이 계속 나옵니다
-          </p>
-        </GameStageCard>
-      </GameShell>
-    );
-  }
-
+  if (phase === "READY") return <GameShell><GameStageCard eyebrow={`도형 회전하기 · 라운드 ${round}`} title={round === 1 ? "알파벳 회전하기" : "도형 회전하기"} description="3분 동안 목표 모양으로 만드는 과정을 입력하고 제출하세요."><GameCountdown onFinish={startRound} /></GameStageCard></GameShell>;
+  if (phase === "ROUND_END") return <GameShell><GameStageCard eyebrow={`라운드 ${round} 종료`} title="제한 시간이 끝났습니다" description={round === 1 ? "다음 라운드에는 격자 도형이 나옵니다." : "두 라운드를 모두 마쳤습니다."}>
+    <button className={styles.submit} type="button" onClick={() => dispatch({ type: "NEXT_ROUND", now: performance.now() })}>{round === 1 ? "2라운드 시작" : "결과 보기"}</button>
+  </GameStageCard><GameQuitButton onQuit={() => dispatch({ type: "RESET" })} /></GameShell>;
   if (!question) return null;
-
-  const isPractice = mode === "practice";
-  const correctAnswer = getCorrectAnswer(question);
-
-  return (
-    <GameShell>
-      <GamePlayHeader
-        label="도형 회전하기"
-        counter={
-          isPractice
-            ? `정답 ${trials.filter(({ isCorrect }) => isCorrect).length}`
-            : `${trials.length}문항`
-        }
-        remainingMs={remainingMs}
-        totalMs={ROUND_DURATION_MS}
-      />
-
-      <div className="mt-6 flex items-center justify-center gap-6 rounded-3xl border border-[#e5e8eb] bg-white px-6 py-8 max-[420px]:gap-4">
-        <ShapeGrid shape={question.baseShape} label="기준 도형" />
-        <span aria-hidden="true" className="text-[20px] font-bold text-[#d1d6db]">
-          ?
-        </span>
-        <ShapeGrid shape={question.targetShape} label="비교할 도형" />
+  const feedback = phase === "FEEDBACK";
+  const review = feedback && mode === "practice";
+  const locked = phase !== "ANSWERING" || clicks >= CLICK_LIMIT;
+  const seconds = Math.ceil((review ? state.pausedRemainingMs : remainingMs) / 1000);
+  const time = `${String(Math.floor(seconds / 60)).padStart(2, "0")}:${String(seconds % 60).padStart(2, "0")}`;
+  const roundTrials = trials.filter((trial) => trial.round === round);
+  return <section className={styles.surface} aria-label="도형 회전하기 게임">
+    <div className={styles.panel}>
+      <header className={styles.header}>
+        <span className={styles.number} aria-label="문제 번호">{roundTrials.length + (feedback ? 0 : 1)}</span>
+        <p>주어지는 글자나 도형을 목표하는 모양으로 만들어 주세요.</p>
+        <time className={styles.timer} data-urgent={seconds <= 10} aria-label={`남은 시간 ${seconds}초`}>{time}</time>
+      </header>
+      <div className={styles.body}>
+        <div className={styles.workspace}>
+          <div className={styles.comparison}>
+            <div className={styles.before}><ShapeFigure shape={question.shape} orientation={question.before} label="전: 기준 모양" /><span>전</span></div>
+            <svg className={styles.arrow} viewBox="0 0 56 56" aria-hidden="true"><path d="M4 20 H29 L20 7 H36 L52 28 L36 49 H20 L29 36 H4 Z" fill="#6cda81" /></svg>
+            <div className={styles.after}><ShapeFigure shape={question.shape} orientation={question.target} label="후: 목표 모양" /><span>후</span></div>
+          </div>
+          <div className={styles.controls}>
+            <div className={styles.operations}>{OPERATIONS.map((operation) => <button key={operation} type="button" disabled={locked || steps.length >= STEP_LIMIT} onClick={() => dispatch({ type: "OPERATE", operation, now: performance.now() })}><OperationIcon operation={operation} /><span>{OPERATION_LABELS[operation]}</span></button>)}</div>
+            <div className={styles.answerArea}>
+              <ol className={styles.sequence} aria-label="입력한 변환 순서">{Array.from({ length: STEP_LIMIT }, (_, index) => <li key={index} aria-label={`${index + 1}단계: ${steps[index] ? OPERATION_LABELS[steps[index]] : "비어 있음"}`}>
+                {steps[index] ? <><OperationIcon operation={steps[index]} /><span>{OPERATION_LABELS[steps[index]]}</span></> : <b aria-hidden="true">{index + 1}</b>}
+              </li>)}</ol>
+              <div className={styles.counter}>
+                <p>남은 클릭 횟수</p><strong aria-live="polite">{CLICK_LIMIT - clicks}</strong>
+                <button type="button" disabled={locked || !steps.length} onClick={() => dispatch({ type: "UNDO", now: performance.now() })}>하나 지움</button>
+                <button type="button" disabled={locked || !steps.length} onClick={() => dispatch({ type: "CLEAR", now: performance.now() })}>전체 초기화</button>
+              </div>
+            </div>
+          </div>
+        </div>
+        {review ? <div className={styles.review} role="status">
+          <div><ShapeFigure shape={question.shape} orientation={applySequence(question.before, steps)} label="내 답안의 최종 모양" /><span>내 답안의 결과</span></div>
+          <p><strong>{trials.at(-1)?.isCorrect ? "정답입니다." : "목표 모양과 다릅니다."}</strong><br />가장 짧은 정답: {shortestSolution(question).map((operation) => OPERATION_LABELS[operation]).join(" → ")}</p>
+        </div> : null}
+        {clicks >= CLICK_LIMIT && !feedback ? <p className={styles.notice} role="status">클릭 횟수를 모두 사용했습니다. 현재 답안을 제출하세요.</p> : null}
+        <button type="button" className={styles.submit} disabled={feedback && !review} onClick={review ? nextQuestion : () => dispatch({ type: "SUBMIT", now: performance.now() })}>{review ? "다음 문제" : "답안 제출"}</button>
       </div>
-
-      <div className="mt-5 grid grid-cols-2 gap-3">
-        {ANSWER_OPTIONS.map(({ value, label, hint }) => {
-          const isSelected = lastTrial?.answer === value;
-          const isAnswerHint = phase === "FEEDBACK" && isPractice && value === correctAnswer;
-          const stateClass =
-            phase !== "FEEDBACK"
-              ? "border-[#e5e8eb] text-[#191f28] hover:border-[#3182f6] hover:bg-[#f7faff] active:scale-[0.98]"
-              : isSelected
-                ? isPractice
-                  ? lastTrial?.isCorrect
-                    ? "border-[#00b26a] bg-[#f0fbf5] text-[#00b26a]"
-                    : "border-[#f04452] bg-[#fff5f5] text-[#f04452]"
-                  : "border-[#3182f6] bg-[#f7faff] text-[#3182f6]"
-                : isAnswerHint
-                  ? "border-dashed border-[#00b26a] text-[#00b26a]"
-                  : "border-[#f2f4f6] text-[#b0b8c1]";
-
-          return (
-            <button
-              key={value}
-              type="button"
-              disabled={phase !== "ANSWERING"}
-              onClick={() =>
-                dispatch({ type: "ANSWER", answer: value, now: performance.now() })
-              }
-              className={`flex h-24 flex-col items-center justify-center gap-1 rounded-2xl border bg-white transition-all ${stateClass}`}
-            >
-              <span className="text-[16px] font-bold">{label}</span>
-              <span className="text-[12px] font-medium text-[#8b95a1]">{hint}</span>
-            </button>
-          );
-        })}
-      </div>
-
-      <p
-        aria-live="polite"
-        className="mt-4 h-6 text-center text-sm font-semibold tabular-nums text-[#4e5968]"
-      >
-        {isPractice && lastTrial
-          ? lastTrial.isCorrect
-            ? `정답 · ${formatReactionTime(lastTrial.reactionTimeMs)}`
-            : `오답 · ${lastTrial.isMirrored ? "뒤집힌 도형" : "돌린 도형"}이었어요`
-          : ""}
-      </p>
-
-      <GameQuitButton onQuit={() => dispatch({ type: "RESET" })} />
-    </GameShell>
-  );
+    </div>
+    <p className={styles.help}>라운드 {round} / 2 · {round === 1 ? "알파벳" : "격자 도형"} · 도형은 움직이지 않습니다. 변환 순서를 머릿속으로 생각해 주세요.</p>
+    <GameQuitButton onQuit={() => dispatch({ type: "RESET" })} />
+  </section>;
 }

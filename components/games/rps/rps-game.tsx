@@ -1,11 +1,11 @@
 "use client";
 
-import { useEffect, useReducer } from "react";
+import { useCallback, useEffect, useMemo, useReducer, useRef } from "react";
+import { revealGamePanel } from "@/components/games/shared/game-panel-ref";
 
 import { GameCountdown } from "@/components/games/shared/game-countdown";
-import { GameIntro, GameOptionGroup } from "@/components/games/shared/game-intro";
+import { GameIntro } from "@/components/games/shared/game-intro";
 import {
-  GamePlayHeader,
   GameQuitButton,
   GameShell,
   GameStageCard,
@@ -14,7 +14,6 @@ import { GameResultPanel } from "@/components/games/shared/game-result-panel";
 import { useGameSession } from "@/components/games/shared/use-game-session";
 import { useRoundClock } from "@/components/games/shared/use-round-clock";
 import {
-  HAND_ICON,
   HAND_LABEL,
   HAND_SHORTCUT,
   KEY_TO_HAND,
@@ -24,34 +23,30 @@ import {
 import { createRpsQuestion, HANDS } from "@/lib/games/rps/rps-question-factory";
 import {
   createInitialRpsState,
-  ROUND_DURATION_MS,
+  rpsRoundDuration,
+  PRACTICE_QUESTION_MS,
   rpsReducer,
   type RpsPhase,
 } from "@/lib/games/rps/rps-reducer";
 import { createRpsResult } from "@/lib/games/rps/rps-result";
-import type { Hand, RpsResponse, RpsRound } from "@/lib/games/rps/rps-types";
+import type { Hand, RpsResponse } from "@/lib/games/rps/rps-types";
 import {
   formatReactionTime,
   formatSeconds,
   MODE_LABEL,
 } from "@/lib/games/shared/game-labels";
 import type { GameMode } from "@/lib/games/shared/game-types";
+import { RpsHand, RpsPlayer } from "@/components/games/rps/rps-art";
+import styles from "@/components/games/rps/rps-game.module.css";
 
 /** 문항 공개 직전 신호를 보여주는 시간 */
 const QUESTION_CUE_MS = 320;
 /** 답변 직후 머무는 시간. 연습 모드는 정오답을 읽을 시간을 준다. */
-const FEEDBACK_MS: Record<GameMode, number> = { practice: 620, real: 160 };
+const FEEDBACK_MS: Record<GameMode, number> = { practice: 10_000, real: 160 };
 const ROUND_OUTRO_MS = 900;
 
-const ROUND_OPTIONS: ReadonlyArray<{ value: RpsRound | null; label: string }> = [
-  { value: null, label: "전체" },
-  { value: 1, label: "라운드 1" },
-  { value: 2, label: "라운드 2" },
-  { value: 3, label: "라운드 3" },
-];
-
 const MODE_DESCRIPTION: Record<GameMode, string> = {
-  practice: "문항마다 정답을 바로 알려줍니다. 라운드를 골라 반복할 수 있어요.",
+  practice: "두 입장이 섞이는 20초 연습입니다. 문항마다 정답을 확인합니다.",
   real: "정답을 알려주지 않고 라운드 1 → 2 → 3을 이어서 진행합니다.",
 };
 
@@ -80,12 +75,24 @@ function getChoiceState(
   return "disabled";
 }
 
+function PracticeFeedback({ response, onClose }: { response: RpsResponse; onClose: () => void }) {
+  const dialog = useRef<HTMLDialogElement>(null);
+  useEffect(() => { dialog.current?.showModal(); }, []);
+  return <dialog ref={dialog} className={styles.feedbackDialog} aria-labelledby="rps-feedback-title" onCancel={(event) => { event.preventDefault(); onClose(); }}>
+    <p>연습 피드백</p>
+    <div className={styles.feedbackMark} data-correct={response.isCorrect} aria-hidden="true">{response.isCorrect ? "✓" : "×"}</div>
+    <h2 id="rps-feedback-title">{response.selectedHand === null ? "시간이 초과되었습니다." : response.isCorrect ? "정답입니다." : "오답입니다."}</h2>
+    <p>정답은 {HAND_LABEL[response.correctHand]}입니다.</p>
+    <p className={styles.help}>10초 후 자동으로 이어집니다.</p>
+    <button autoFocus className={styles.feedbackClose} onClick={onClose}>닫기</button>
+  </dialog>;
+}
+
 export function RpsGame({ isLoggedIn }: { isLoggedIn: boolean }) {
   const [state, dispatch] = useReducer(rpsReducer, undefined, createInitialRpsState);
   const {
     phase,
     mode,
-    selectedRound,
     rounds,
     roundIndex,
     question,
@@ -99,33 +106,39 @@ export function RpsGame({ isLoggedIn }: { isLoggedIn: boolean }) {
 
   const startRound = () => {
     const now = performance.now();
-    dispatch({ type: "START_ROUND", question: createRpsQuestion(currentRound, null, now), now });
+    dispatch({ type: "START_ROUND", question: createRpsQuestion(currentRound, now), now });
   };
 
-  const finishRound = () => dispatch({ type: "FINISH_ROUND" });
-  const remainingMs = useRoundClock(roundEndsAt, finishRound);
+  const finishRound = useCallback(() => dispatch({ type: "FINISH_ROUND", now: performance.now() }), []);
+  const clockMs = useRoundClock(roundEndsAt, finishRound);
+  const remainingMs = state.pausedRemainingMs ?? clockMs;
+  const expireQuestion = useCallback(() => {
+    if (question) dispatch({ type: "SUBMIT_ANSWER", questionId: question.id, hand: null, now: performance.now() });
+  }, [question]);
+  useRoundClock(mode === "practice" && phase === "ANSWERING" && question ? question.startedAt + PRACTICE_QUESTION_MS : null, expireQuestion);
 
   // 문항 공개 신호 후 실제 답변 가능 상태로 전환한다.
   useEffect(() => {
     if (phase !== "QUESTION_CUE") return;
 
     const timer = window.setTimeout(
-      () => dispatch({ type: "REVEAL_QUESTION", now: performance.now() }),
+      () => { if (question) dispatch({ type: "REVEAL_QUESTION", questionId: question.id, now: performance.now() }); },
       QUESTION_CUE_MS,
     );
 
     return () => window.clearTimeout(timer);
-  }, [phase, question?.id]);
+  }, [phase, question]);
 
   // 답변 처리 후 다음 문항으로 넘어간다.
   useEffect(() => {
-    if (phase !== "ANSWER_EVALUATED") return;
+    if (phase !== "ANSWER_EVALUATED" || !question) return;
 
     const timer = window.setTimeout(() => {
       const now = performance.now();
       dispatch({
         type: "NEXT_QUESTION",
-        question: createRpsQuestion(currentRound, question, now),
+        questionId: question.id,
+        question: createRpsQuestion(currentRound, now),
         now,
       });
     }, FEEDBACK_MS[mode]);
@@ -151,18 +164,18 @@ export function RpsGame({ isLoggedIn }: { isLoggedIn: boolean }) {
 
     const handleKeyDown = (event: KeyboardEvent) => {
       const hand = KEY_TO_HAND[event.key];
-      if (!hand || event.repeat) return;
+      if (!hand || event.repeat || event.metaKey || event.ctrlKey || event.altKey || event.target instanceof HTMLInputElement || event.target instanceof HTMLTextAreaElement) return;
 
       event.preventDefault();
-      dispatch({ type: "SUBMIT_ANSWER", hand, now: performance.now() });
+      if (question) dispatch({ type: "SUBMIT_ANSWER", questionId: question.id, hand, now: performance.now() });
     };
 
     window.addEventListener("keydown", handleKeyDown);
 
     return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [phase]);
+  }, [phase, question]);
 
-  const result = (() => {
+  const result = useMemo(() => {
     if (phase !== "RESULT" || startedAt === null || finishedAt === null) return null;
 
     return createRpsResult({
@@ -171,7 +184,7 @@ export function RpsGame({ isLoggedIn }: { isLoggedIn: boolean }) {
       responses,
       durationMs: Math.round(finishedAt - startedAt),
     });
-  })();
+  }, [phase, startedAt, finishedAt, mode, rounds, responses]);
 
   const { saveStatus, localHistory } = useGameSession({ result, isLoggedIn });
 
@@ -186,28 +199,15 @@ export function RpsGame({ isLoggedIn }: { isLoggedIn: boolean }) {
               따라 고르는 손이 바뀝니다.
             </>
           }
-          rules={(["ME", "OPPONENT"] as const).map((perspective) => ({
+          rules={[...(["ME", "OPPONENT"] as const).map((perspective) => ({
             badge: PERSPECTIVE_COPY[perspective].badge,
             text: `${PERSPECTIVE_COPY[perspective].givenLabel}이 주어지면 ${PERSPECTIVE_COPY[perspective].instruction}.`,
-          }))}
+          })), { text: "방향키 ← 가위 · ↓ 바위 · → 보로 응답합니다. 강조된 인물이 현재 선택할 입장입니다." },
+          { text: "연습은 20초입니다. 실전의 1·2라운드는 각 40초, 두 관점이 섞이는 3라운드는 100초입니다." },
+          { text: mode === "practice" ? "연습은 5초간 무응답 시 시간 초과로 처리합니다. 피드백 중에는 시간이 멈추며, 10초 후 또는 닫기를 누르면 이어집니다." : "실전은 문항별 정답 공개 없이 라운드 제한시간 동안 이어집니다." }]}
           mode={mode}
           onModeChange={(nextMode) => dispatch({ type: "SELECT_MODE", mode: nextMode })}
           modeDescription={MODE_DESCRIPTION[mode]}
-          options={
-            mode === "practice" ? (
-              <GameOptionGroup
-                label="연습할 라운드"
-                options={ROUND_OPTIONS}
-                value={selectedRound}
-                onChange={(round) => dispatch({ type: "SELECT_ROUND", round })}
-                description={
-                  selectedRound
-                    ? ROUND_COPY[selectedRound].description
-                    : "라운드 1 → 2 → 3을 차례로 진행합니다."
-                }
-              />
-            ) : null
-          }
           onStart={() => dispatch({ type: "START" })}
         />
       </GameShell>
@@ -221,7 +221,7 @@ export function RpsGame({ isLoggedIn }: { isLoggedIn: boolean }) {
           result={result}
           summary={[
             MODE_LABEL[result.mode],
-            result.selectedRound ? `라운드 ${result.selectedRound}` : "라운드 1~3",
+            mode === "practice" ? "두 입장 연습" : "라운드 1~3",
             formatSeconds(result.durationMs),
           ].join(" · ")}
           metrics={[
@@ -239,7 +239,7 @@ export function RpsGame({ isLoggedIn }: { isLoggedIn: boolean }) {
             {
               title: "라운드별 정확도",
               rows: result.detail.byRound.map(({ round, ...stat }) => ({
-                label: `라운드 ${round} · ${ROUND_COPY[round].title}`,
+                label: mode === "practice" ? "두 입장 연습" : `라운드 ${round} · ${ROUND_COPY[round].title}`,
                 stat,
               })),
             },
@@ -260,7 +260,7 @@ export function RpsGame({ isLoggedIn }: { isLoggedIn: boolean }) {
     return (
       <GameShell>
         <GameStageCard
-          eyebrow={`라운드 ${currentRound}${rounds.length > 1 ? ` / ${rounds.length}` : ""}`}
+          eyebrow={mode === "practice" ? "가위바위보 연습" : `라운드 ${currentRound} / ${rounds.length}`}
           title={isIntro ? ROUND_COPY[currentRound].title : "라운드 종료"}
           description={
             isIntro
@@ -274,7 +274,7 @@ export function RpsGame({ isLoggedIn }: { isLoggedIn: boolean }) {
             <>
               <GameCountdown key={roundIndex} onFinish={startRound} />
               <p className="mt-4 text-[13px] text-[#8b95a1]">
-                {ROUND_DURATION_MS[currentRound] / 1000}초 동안 문항이 계속 나옵니다
+                {rpsRoundDuration(mode, currentRound) / 1000}초 동안 문항이 계속 나옵니다
               </p>
             </>
           ) : null}
@@ -286,50 +286,28 @@ export function RpsGame({ isLoggedIn }: { isLoggedIn: boolean }) {
   if (!question) return null;
 
   const copy = PERSPECTIVE_COPY[question.perspective];
-  const GivenIcon = HAND_ICON[question.givenHand];
   const isRevealed = phase !== "QUESTION_CUE";
   const isPractice = mode === "practice";
+  const questionNumber = responses.filter((response) => response.round === currentRound).length + (phase === "ANSWER_EVALUATED" ? 0 : 1);
 
   return (
-    <GameShell>
-      <GamePlayHeader
-        label={`라운드 ${currentRound}${rounds.length > 1 ? ` / ${rounds.length}` : ""}`}
-        counter={
-          isPractice
-            ? `정답 ${responses.filter(({ isCorrect }) => isCorrect).length}`
-            : `${responses.length}문항`
-        }
-        remainingMs={remainingMs}
-        totalMs={ROUND_DURATION_MS[currentRound]}
-      />
-
-      <div className="mt-6 rounded-3xl border border-[#e5e8eb] bg-white px-6 py-8 text-center">
-        <span
-          className={`inline-block rounded-lg px-2.5 py-1 text-[12px] font-semibold ${
-            question.perspective === "ME"
-              ? "bg-[#e8f1fe] text-[#1b64da]"
-              : "bg-[#f3eeff] text-[#6b47c9]"
-          }`}
-        >
-          {copy.badge}
-        </span>
-        <p className="mt-4 text-[13px] font-medium text-[#8b95a1]">{copy.givenLabel}</p>
-        <div className="mt-3 flex h-20 items-center justify-center">
-          {isRevealed ? (
-            <GivenIcon aria-hidden="true" className="size-16 text-[#191f28]" strokeWidth={1.5} />
-          ) : (
-            <span className="size-14 animate-pulse rounded-full bg-[#f2f4f6]" />
-          )}
-        </div>
-        <p className="mt-1 h-7 text-[20px] font-bold text-[#191f28]">
-          {isRevealed ? HAND_LABEL[question.givenHand] : ""}
-        </p>
-        <p className="mt-4 text-[15px] font-semibold text-[#333d4b]">{copy.instruction}</p>
+    <section className={styles.surface} aria-label="가위바위보 게임">
+      <div ref={revealGamePanel} className={styles.panel}>
+      <header className={styles.header}><b>{questionNumber}</b><p>‘나’ 혹은 ‘상대’의 입장에서 가위바위보를 해 주세요.</p><time>{String(Math.floor(Math.ceil(remainingMs / 1000) / 60)).padStart(2, "0")}:{String(Math.ceil(remainingMs / 1000) % 60).padStart(2, "0")}</time></header>
+      <div className={styles.body}>
+      <h2>{isRevealed ? "가위 바위 보!" : "가위 바위…"}</h2>
+      <div className={styles.match}>
+        {(["ME", "OPPONENT"] as const).map((perspective) => {
+          const active = question.perspective === perspective;
+          const hand = active ? lastResponse?.selectedHand : isRevealed ? question.givenHand : null;
+          return <div key={perspective} className={styles.side} data-opponent={perspective === "OPPONENT"}>
+            <div className={styles.player} data-active={active}><div><RpsPlayer opponent={perspective === "OPPONENT"} /></div><b>{perspective === "ME" ? "나" : "상대"}</b><span className="sr-only">{active ? "현재 선택할 입장" : "제시된 손"}</span></div>
+            <div className={styles.card} data-given={!active && isRevealed} aria-label={`${perspective === "ME" ? "나" : "상대"}: ${hand ? HAND_LABEL[hand] : "물음표"}`}>{hand ? <RpsHand hand={hand} /> : <span>?</span>}</div>
+          </div>;
+        })}
       </div>
-
-      <div className="mt-5 grid grid-cols-3 gap-3">
+      <div className={styles.keys}>
         {HANDS.map((hand) => {
-          const ChoiceIcon = HAND_ICON[hand];
           const choiceState = getChoiceState(hand, phase, mode, lastResponse);
 
           return (
@@ -337,29 +315,25 @@ export function RpsGame({ isLoggedIn }: { isLoggedIn: boolean }) {
               key={hand}
               type="button"
               disabled={phase !== "ANSWERING"}
-              onClick={() => dispatch({ type: "SUBMIT_ANSWER", hand, now: performance.now() })}
-              className={`flex h-26 flex-col items-center justify-center gap-1.5 rounded-2xl border bg-white transition-all ${CHOICE_CLASS[choiceState]}`}
+              onClick={() => dispatch({ type: "SUBMIT_ANSWER", questionId: question.id, hand, now: performance.now() })}
+              aria-label={`${HAND_LABEL[hand]} ${HAND_SHORTCUT[hand]}`}
+              className={`${styles.key} ${CHOICE_CLASS[choiceState]}`}
             >
-              <ChoiceIcon aria-hidden="true" className="size-8" strokeWidth={1.5} />
-              <span className="text-[15px] font-semibold">{HAND_LABEL[hand]}</span>
-              <span className="text-[11px] font-medium text-[#b0b8c1]">{HAND_SHORTCUT[hand]}</span>
+              <span>{HAND_SHORTCUT[hand]}</span>
+              <small>{HAND_LABEL[hand]}</small>
             </button>
           );
         })}
       </div>
 
-      <p
-        aria-live="polite"
-        className="mt-4 h-6 text-center text-sm font-semibold tabular-nums text-[#4e5968]"
-      >
-        {isPractice && lastResponse
-          ? lastResponse.isCorrect
-            ? `정답 · ${formatReactionTime(lastResponse.reactionTimeMs)}`
-            : `오답 · 정답은 ${HAND_LABEL[lastResponse.correctHand]}`
-          : ""}
-      </p>
+      {isPractice && phase === "ANSWER_EVALUATED" && lastResponse ? <PracticeFeedback response={lastResponse} onClose={() => {
+        const now = performance.now();
+        dispatch({ type: "NEXT_QUESTION", questionId: question.id, question: createRpsQuestion(currentRound, now), now });
+      }} /> : null}
 
+      </div></div>
+      <p className={styles.help}>{mode === "practice" ? "연습" : `라운드 ${currentRound} / 3`} · {copy.badge}</p>
       <GameQuitButton onQuit={() => dispatch({ type: "RESET" })} />
-    </GameShell>
+    </section>
   );
 }

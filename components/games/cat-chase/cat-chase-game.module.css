@@ -1,0 +1,55 @@
+.surface { padding: 72px 24px 40px; background: radial-gradient(ellipse at center, #f4f4f6, #fafafa); color: #333; }
+.panel { max-width: 1120px; margin: auto; background: #fff; border: 1px solid #ebebee; border-radius: 24px; overflow: hidden; box-shadow: 0 24px 70px #20283808; }
+.header { display: flex; align-items: center; gap: 16px; min-height: 72px; padding: 16px 32px; }
+.header > span { padding-right: 22px; border-right: 1px solid #eee; font-weight: 700; }
+.header p { flex: 1; font-size: 14px; }
+.header small { white-space: nowrap; border: 1px solid #eee; border-radius: 8px; padding: 10px 12px; font-weight: 600; }
+.header time { min-width: 64px; text-align: center; border: 1px solid #cbd2e8; border-radius: 8px; color: #5e75ca; font-size: 24px; font-weight: 800; }
+.header time[data-urgent=true] { color: #d76969; background: #fcf0f0; border-color: #f3cccc; }
+.progress { height: 8px; background: #e3e7f4; }
+.progress > div { height: 100%; background: #6378cd; }
+.progress > div[data-urgent=true] { background: #d57b7b; }
+.body { min-height: 524px; padding: 44px 40px; text-align: center; }
+.body h2 { font-size: 24px; font-weight: 750; }
+.grid { display: grid; grid-template-columns: repeat(6, 1fr); gap: 4px; width: min(100%, 380px); margin: 26px auto 0; }
+.cell { aspect-ratio: 1; border-radius: 8px; background: #f8f8fa; box-shadow: 0 2px 1px #0002; padding: 6px; }
+.cell svg { width: 100%; height: 100%; }
+.cell[data-color=red], .target[data-color=red] { background: #b72727; }
+.cell[data-color=blue], .target[data-color=blue] { background: #3458b6; }
+.subtitle { margin-top: 12px; color: #999; font-size: 16px; }
+.target { width: 104px; height: 104px; margin: 26px auto 16px; padding: 10px; border-radius: 9px; box-shadow: 0 4px 0 #0003; }
+.answers { display: flex; max-width: 780px; margin: auto; gap: 64px; }
+.group { flex: 1; min-width: 0; }
+.group h3 { text-align: left; font-size: 20px; font-weight: 700; margin-bottom: 24px; }
+.group:last-child h3 { text-align: right; }
+.scale { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 20px; }
+.scale button { display: flex; flex-direction: column; align-items: center; gap: 24px; color: #969696; font-size: 15px; word-break: keep-all; cursor: pointer; }
+.scale button:disabled { cursor: default; }
+.ring { display: grid; place-items: center; width: 68px; max-width: 100%; aspect-ratio: 1; border-radius: 50%; background: #e8e9eb; }
+.ring::after { content: ""; width: 24%; aspect-ratio: 1; border-radius: 50%; background: #fafafa; box-shadow: 0 2px 1px #0001; }
+.ring[data-confidence="2"]::after { width: 35%; }
+.ring[data-confidence="3"]::after { width: 55%; }
+.ring[data-confidence="4"]::after { width: 80%; }
+.scale button:not(:disabled):hover .ring, .scale button:focus-visible .ring, .scale button[data-selected=true] .ring { background: #87c9bc; }
+.scale button:focus-visible { outline: 2px solid #5b75cc; outline-offset: 5px; border-radius: 8px; }
+.help { text-align: center; margin: 20px auto; font-size: 13px; color: #8b95a1; }
+.feedback { width: min(calc(100% - 48px), 480px); max-height: calc(100dvh - 48px); margin: auto; border: 0; border-radius: 28px; background: #fff; padding: 40px; text-align: center; color: #333; }
+.feedback::backdrop { background: #0005; }
+.feedbackMark { width: 96px; height: 96px; margin: 24px auto; display: grid; place-items: center; font-size: 72px; font-weight: 300; border-radius: 50%; background: #d67b7b; color: white; }
+.feedbackMark[data-correct=true] { background: #85c5b6; }
+.feedback h2 { font-size: 26px; font-weight: 750; margin: 24px 0; }
+.next { display: block; border-radius: 999px; background: #5c76ce; color: #fff; min-width: 160px; margin: 24px auto 0; padding: 14px 32px; font-weight: 700; cursor: pointer; }
+@media (max-width: 760px) {
+  .surface { padding: 24px 12px; }
+  .header { padding: 16px; gap: 10px; flex-wrap: wrap; }
+  .header p { font-size: 12px; min-width: 65%; }
+  .header small { margin-left: auto; }
+  .body { padding: 32px 16px; }
+  .body h2 { font-size: 19px; }
+  .answers { gap: 24px; }
+  .scale { gap: 6px; }
+  .scale button { gap: 16px; font-size: 11px; }
+  .group h3 { font-size: 16px; }
+  .subtitle { font-size: 13px; }
+  .target { width: 88px; height: 88px; }
+}

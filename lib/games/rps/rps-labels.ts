@@ -1,6 +1,3 @@
-import { Hand as PaperIcon, HandFist as RockIcon, Scissors as ScissorsIcon } from "lucide-react";
-import type { LucideIcon } from "lucide-react";
-
 import type { Hand, Perspective, RpsRound } from "@/lib/games/rps/rps-types";
 
 export const HAND_LABEL: Record<Hand, string> = {
@@ -9,22 +6,13 @@ export const HAND_LABEL: Record<Hand, string> = {
   PAPER: "보",
 };
 
-export const HAND_ICON: Record<Hand, LucideIcon> = {
-  SCISSORS: ScissorsIcon,
-  ROCK: RockIcon,
-  PAPER: PaperIcon,
-};
-
 export const HAND_SHORTCUT: Record<Hand, string> = {
-  SCISSORS: "1",
-  ROCK: "2",
-  PAPER: "3",
+  SCISSORS: "←",
+  ROCK: "↓",
+  PAPER: "→",
 };
 
 export const KEY_TO_HAND: Record<string, Hand | undefined> = {
-  "1": "SCISSORS",
-  "2": "ROCK",
-  "3": "PAPER",
   ArrowLeft: "SCISSORS",
   ArrowDown: "ROCK",
   ArrowRight: "PAPER",

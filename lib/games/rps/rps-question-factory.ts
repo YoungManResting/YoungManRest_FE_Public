@@ -33,22 +33,15 @@ function pickPerspective(round: RpsRound): Perspective {
   return Math.random() < 0.5 ? "ME" : "OPPONENT";
 }
 
-/** 같은 손이 연달아 제시되면 문항이 반복처럼 보이므로 직전 손은 제외한다. */
-function pickGivenHand(previousHand: Hand | null): Hand {
-  const candidates = previousHand ? HANDS.filter((hand) => hand !== previousHand) : HANDS;
-  return candidates[Math.floor(Math.random() * candidates.length)];
-}
-
 export function createRpsQuestion(
   round: RpsRound,
-  previousQuestion: RpsQuestion | null,
   startedAt: number,
 ): RpsQuestion {
   return {
     id: crypto.randomUUID(),
     round,
     perspective: pickPerspective(round),
-    givenHand: pickGivenHand(previousQuestion?.givenHand ?? null),
+    givenHand: HANDS[Math.floor(Math.random() * HANDS.length)],
     startedAt,
   };
 }

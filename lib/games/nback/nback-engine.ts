@@ -1,231 +1,91 @@
 import { summarizeAccuracy, summarizeTrials } from "@/lib/games/shared/game-metrics";
-import type { AccuracyStat } from "@/lib/games/shared/game-metrics";
 import type { GameMode, GameResult } from "@/lib/games/shared/game-types";
 
-/**
- * 도형 순서 기억하기(N-back): 도형이 하나씩 지나가고,
- * n번째 전 도형과 같을 때만 반응한다.
- */
-export const ROUND_DURATION_MS = 60_000;
-export const STIMULUS_MS = 1_200;
-export const GAP_MS = 400;
-
-export type ShapeKind = "CIRCLE" | "SQUARE" | "TRIANGLE" | "STAR" | "DIAMOND";
-export type NbackLevel = 1 | 2;
-
-export const SHAPES: readonly ShapeKind[] = [
-  "CIRCLE",
-  "SQUARE",
-  "TRIANGLE",
-  "STAR",
-  "DIAMOND",
-];
-
-/** 목표(같은 도형)가 이 비율로 섞이도록 다음 도형을 뽑는다. */
-const TARGET_RATE = 0.3;
-
-export type NbackTrial = {
-  index: number;
-  isTarget: boolean;
-  pressed: boolean;
-  isCorrect: boolean;
-  reactionTimeMs: number | null;
-};
-
-export function createNbackShape(
-  sequence: readonly ShapeKind[],
-  level: NbackLevel,
-): ShapeKind {
-  const targetIndex = sequence.length - level;
-  const target = targetIndex >= 0 ? sequence[targetIndex] : null;
-
-  if (target && Math.random() < TARGET_RATE) return target;
-
-  const candidates = SHAPES.filter((shape) => shape !== target);
-  return candidates[Math.floor(Math.random() * candidates.length)];
+export const STIMULUS_MS = 3_000;
+export const TRIAL_COUNTS = { 1: 23, 2: 24 };
+export const PRACTICE_TRIAL_COUNT = 5;
+export const PRACTICE_FEEDBACK_MS = 10_000;
+export function nbackTrialCount(mode: GameMode, round: NbackRound): number {
+  return mode === "practice" ? PRACTICE_TRIAL_COUNT : TRIAL_COUNTS[round];
 }
-
-export type NbackPhase = "INTRO" | "READY" | "SHOWING" | "GAP" | "RESULT";
-
+export const PRIME_COUNTS = { 1: 2, 2: 3 };
+export type NbackRound = 1 | 2;
+export const SHAPES = ["CIRCLE", "DIAMOND", "BLOCKS"] as const;
+export type ShapeKind = (typeof SHAPES)[number];
+export type NbackAnswer = "left" | "right" | "space";
+export const ANSWER_LABEL = { left: "같음 (2번째 전)", right: "같음 (3번째 전)", space: "다름" };
+export const KEY_TO_ANSWER: Record<string, NbackAnswer | undefined> = { ArrowLeft: "left", ArrowRight: "right", " ": "space" };
+export type NbackTrial = { index: number; round: NbackRound; expected: NbackAnswer; selected: NbackAnswer | null; isCorrect: boolean; reactionTimeMs: number | null };
+export function expectedAnswer(sequence: readonly ShapeKind[], index: number, round: NbackRound): NbackAnswer | null {
+  if (index < PRIME_COUNTS[round]) return null;
+  if (sequence[index] === sequence[index - 2]) return "left";
+  if (round === 2 && sequence[index] === sequence[index - 3]) return "right";
+  return "space";
+}
+export function createNbackSequence(round: NbackRound, mode: GameMode = "real"): ShapeKind[] {
+  const sequence: ShapeKind[] = [];
+  const total = PRIME_COUNTS[round] + nbackTrialCount(mode, round);
+  while (sequence.length < total) {
+    const index = sequence.length;
+    const candidates = SHAPES.filter((shape) => !(round === 2 && index >= 3 && shape === sequence[index - 2] && shape === sequence[index - 3]));
+    sequence.push(candidates[Math.floor(Math.random() * candidates.length)]);
+  }
+  return sequence;
+}
 export type NbackState = {
-  phase: NbackPhase;
-  mode: GameMode;
-  level: NbackLevel;
-  sequence: ShapeKind[];
-  /** 현재 자극이 화면에 나온 시각(`performance.now()` 기준) */
-  stimulusStartedAt: number | null;
-  pressedAt: number | null;
-  lastTrial: NbackTrial | null;
-  trials: NbackTrial[];
-  roundEndsAt: number | null;
-  startedAt: number | null;
-  finishedAt: number | null;
+  phase: "INTRO" | "READY" | "PRIME" | "ANSWERING" | "ANSWERED" | "FEEDBACK" | "ROUND_END" | "RESULT";
+  mode: GameMode; round: NbackRound; sequence: ShapeKind[]; index: number; runId: string | null;
+  stimulusStartedAt: number | null; deadline: number | null; trials: NbackTrial[];
+  startedAt: number | null; finishedAt: number | null;
 };
-
 export type NbackAction =
-  | { type: "SELECT_MODE"; mode: GameMode }
-  | { type: "SELECT_LEVEL"; level: NbackLevel }
-  | { type: "START" }
-  | { type: "START_ROUND"; shape: ShapeKind; now: number }
-  | { type: "PRESS"; now: number }
-  | { type: "HIDE_STIMULUS" }
-  | { type: "ADVANCE"; shape: ShapeKind; now: number }
-  | { type: "FINISH"; now: number }
-  | { type: "RESET" };
-
+  | { type: "SELECT_MODE"; mode: GameMode } | { type: "START" } | { type: "RESET" }
+  | { type: "START_ROUND"; sequence: ShapeKind[]; runId: string; now: number }
+  | { type: "ANSWER"; runId: string; index: number; answer: NbackAnswer; now: number }
+  | { type: "TICK"; runId: string; index: number; now: number }
+  | { type: "CLOSE_FEEDBACK"; runId: string; index: number; now: number }
+  | { type: "NEXT_ROUND"; now: number };
 export function createInitialNbackState(): NbackState {
-  return {
-    phase: "INTRO",
-    mode: "practice",
-    level: 1,
-    sequence: [],
-    stimulusStartedAt: null,
-    pressedAt: null,
-    lastTrial: null,
-    trials: [],
-    roundEndsAt: null,
-    startedAt: null,
-    finishedAt: null,
-  };
+  return { phase: "INTRO", mode: "practice", round: 1, sequence: [], index: 0, runId: null, stimulusStartedAt: null, deadline: null, trials: [], startedAt: null, finishedAt: null };
 }
-
-/** 방금 지나간 자극을 채점한다. n번째 전 자극이 없는 초반 자극은 채점하지 않는다. */
-function evaluateCurrent(state: NbackState): NbackTrial | null {
-  const index = state.sequence.length - 1;
-  if (index < state.level || state.stimulusStartedAt === null) return null;
-
-  const isTarget = state.sequence[index] === state.sequence[index - state.level];
-  const pressed = state.pressedAt !== null;
-
-  return {
-    index,
-    isTarget,
-    pressed,
-    isCorrect: pressed === isTarget,
-    reactionTimeMs:
-      state.pressedAt === null ? null : Math.round(state.pressedAt - state.stimulusStartedAt),
-  };
+function record(state: NbackState, selected: NbackAnswer | null, now: number): NbackState {
+  const expected = expectedAnswer(state.sequence, state.index, state.round)!;
+  return { ...state, phase: state.mode === "practice" ? "FEEDBACK" : "ANSWERED", deadline: state.mode === "practice" ? now + PRACTICE_FEEDBACK_MS : state.deadline, trials: [...state.trials, { index: state.index, round: state.round, expected, selected, isCorrect: expected === selected,
+    reactionTimeMs: selected === null ? null : Math.max(0, Math.round(now - state.stimulusStartedAt!)) }] };
 }
-
-function finish(state: NbackState, now: number): NbackState {
-  return {
-    ...state,
-    phase: "RESULT",
-    stimulusStartedAt: null,
-    pressedAt: null,
-    lastTrial: null,
-    roundEndsAt: null,
-    finishedAt: now,
-  };
+function advance(state: NbackState, now: number): NbackState {
+  const index = state.index + 1;
+  if (index >= state.sequence.length) return { ...state, phase: "ROUND_END", deadline: null, stimulusStartedAt: null };
+  return { ...state, phase: index < PRIME_COUNTS[state.round] ? "PRIME" : "ANSWERING", index, stimulusStartedAt: now, deadline: now + STIMULUS_MS };
 }
-
 export function nbackReducer(state: NbackState, action: NbackAction): NbackState {
   switch (action.type) {
-    case "SELECT_MODE":
-      return state.phase === "INTRO" ? { ...state, mode: action.mode } : state;
-
-    case "SELECT_LEVEL":
-      return state.phase === "INTRO" ? { ...state, level: action.level } : state;
-
-    case "START":
-      return state.phase === "INTRO"
-        ? {
-            ...state,
-            phase: "READY",
-            sequence: [],
-            trials: [],
-            lastTrial: null,
-            startedAt: null,
-            finishedAt: null,
-          }
-        : state;
-
+    case "SELECT_MODE": return state.phase === "INTRO" ? { ...state, mode: action.mode } : state;
+    case "START": return state.phase === "INTRO" ? { ...state, phase: "READY", round: state.mode === "practice" ? 2 : state.round } : state;
     case "START_ROUND":
-      if (state.phase !== "READY") return state;
-      return {
-        ...state,
-        phase: "SHOWING",
-        sequence: [action.shape],
-        stimulusStartedAt: action.now,
-        pressedAt: null,
-        roundEndsAt: action.now + ROUND_DURATION_MS,
-        startedAt: action.now,
-      };
-
-    case "PRESS":
-      // 한 자극에는 첫 입력만 반영한다.
-      if (state.phase !== "SHOWING" && state.phase !== "GAP") return state;
-      if (state.pressedAt !== null) return state;
-      return { ...state, pressedAt: action.now };
-
-    case "HIDE_STIMULUS":
-      return state.phase === "SHOWING" ? { ...state, phase: "GAP" } : state;
-
-    case "ADVANCE": {
-      if (state.phase !== "SHOWING" && state.phase !== "GAP") return state;
-
-      const trial = evaluateCurrent(state);
-      const trials = trial ? [...state.trials, trial] : state.trials;
-
-      if (state.roundEndsAt !== null && action.now >= state.roundEndsAt) {
-        return { ...finish(state, action.now), trials };
-      }
-
-      return {
-        ...state,
-        phase: "SHOWING",
-        sequence: [...state.sequence, action.shape],
-        stimulusStartedAt: action.now,
-        pressedAt: null,
-        lastTrial: trial,
-        trials,
-      };
+      if (state.phase !== "READY" || action.sequence.length !== PRIME_COUNTS[state.round] + nbackTrialCount(state.mode, state.round) || !action.sequence.every((shape) => SHAPES.includes(shape))) return state;
+      return { ...state, phase: "PRIME", sequence: action.sequence, runId: action.runId, index: 0, stimulusStartedAt: action.now, deadline: action.now + STIMULUS_MS, startedAt: state.startedAt ?? action.now };
+    case "ANSWER":
+      if (state.phase !== "ANSWERING" || state.runId !== action.runId || state.index !== action.index || state.stimulusStartedAt === null || action.now < state.stimulusStartedAt || !["left", "right", "space"].includes(action.answer) || (state.round === 1 && action.answer === "right")) return state;
+      return record(state, state.deadline !== null && action.now >= state.deadline ? null : action.answer, action.now);
+    case "TICK": {
+      if (state.runId !== action.runId || state.index !== action.index || state.deadline === null || action.now < state.deadline) return state;
+      const evaluated = state.phase === "ANSWERING" ? record(state, null, action.now) : state;
+      if (state.phase === "ANSWERING" && state.mode === "practice") return evaluated;
+      return advance(evaluated, action.now);
     }
-
-    case "FINISH": {
-      if (state.phase !== "SHOWING" && state.phase !== "GAP") return state;
-      return finish(state, action.now);
-    }
-
-    case "RESET":
-      return { ...createInitialNbackState(), mode: state.mode, level: state.level };
+    case "CLOSE_FEEDBACK":
+      return state.phase === "FEEDBACK" && state.runId === action.runId && state.index === action.index ? advance(state, action.now) : state;
+    case "NEXT_ROUND":
+      if (state.phase !== "ROUND_END") return state;
+      return state.round === 1 ? { ...state, phase: "READY", round: 2, sequence: [], runId: null } : { ...state, phase: "RESULT", finishedAt: action.now };
+    case "RESET": return { ...createInitialNbackState(), mode: state.mode };
   }
 }
-
-export type NbackResultDetail = {
-  level: NbackLevel;
-  byStimulus: { target: AccuracyStat; nonTarget: AccuracyStat };
-  /** 반응해야 할 때 놓친 횟수와 반응하지 않아야 할 때 누른 횟수 */
-  missCount: number;
-  falseAlarmCount: number;
-};
-
-export type NbackGameResult = GameResult<NbackResultDetail> & { gameSlug: "nback" };
-
-export function createNbackResult({
-  mode,
-  level,
-  trials,
-  durationMs,
-}: {
-  mode: GameMode;
-  level: NbackLevel;
-  trials: NbackTrial[];
-  durationMs: number;
-}): NbackGameResult {
-  return {
-    gameSlug: "nback",
-    mode,
-    durationMs,
-    ...summarizeTrials(trials),
-    detail: {
-      level,
-      byStimulus: {
-        target: summarizeAccuracy(trials.filter(({ isTarget }) => isTarget)),
-        nonTarget: summarizeAccuracy(trials.filter(({ isTarget }) => !isTarget)),
-      },
-      missCount: trials.filter(({ isTarget, pressed }) => isTarget && !pressed).length,
-      falseAlarmCount: trials.filter(({ isTarget, pressed }) => !isTarget && pressed).length,
-    },
-  };
+export function createNbackResult({ mode, trials, durationMs }: { mode: GameMode; trials: NbackTrial[]; durationMs: number }) {
+  return { gameSlug: "nback", mode, durationMs, ...summarizeTrials(trials), detail: {
+    version: 2, timeoutCount: trials.filter((trial) => trial.selected === null).length,
+    byRound: ([1, 2] as const).map((round) => ({ round, ...summarizeAccuracy(trials.filter((trial) => trial.round === round)) })),
+    byAnswer: (["space", "left", "right"] as const).map((answer) => ({ answer, ...summarizeAccuracy(trials.filter((trial) => trial.expected === answer)) })),
+  } } satisfies GameResult;
 }
