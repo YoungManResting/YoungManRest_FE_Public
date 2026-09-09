@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 
-export const GAME_CONTENT_WIDTH_CLASS = "mx-auto w-full max-w-[900px] px-5 md:px-8";
+export const GAME_CONTENT_WIDTH_CLASS = "mx-auto w-full min-w-0 max-w-[900px] md:px-8";
 
 /** 모든 게임이 쓰는 좁은 단일 컬럼 레이아웃. */
 export function GameShell({ children }: { children: ReactNode }) {
@@ -22,7 +22,7 @@ export function GameStageCard({
   children?: ReactNode;
 }) {
   return (
-    <div className="rounded-3xl border border-[#e5e8eb] bg-white px-6 py-16 text-center">
+    <div className="rounded-3xl border border-[#e5e8eb] bg-white px-4 py-10 text-center md:px-6 md:py-16">
       {eyebrow ? <p className="text-[13px] font-semibold text-[#3182f6]">{eyebrow}</p> : null}
       <h2 className="mt-2 text-[22px] font-bold tracking-[-0.02em] text-[#191f28]">{title}</h2>
       {description ? (
@@ -52,7 +52,7 @@ export function GamePlayHeader({
 
   return (
     <>
-      <div className="flex items-baseline justify-between text-[13px] font-medium text-[#8b95a1]">
+      <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 text-[13px] font-medium text-[#8b95a1]">
         <span>{label}</span>
         <span className="tabular-nums">
           {counter}

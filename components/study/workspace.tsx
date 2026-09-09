@@ -27,6 +27,7 @@ import { MemberManagement } from "./member-management";
 import { SourceCodeCompletion } from "./source-code-completion";
 import { SourceCodeMemo } from "./source-code-memo";
 import { StudyShell } from "./study-shell";
+import mobileStyles from "./study-mobile.module.css";
 import type { CurrentUser } from "@/lib/auth/api";
 import type {
   CodeExecutionResult,
@@ -114,6 +115,7 @@ export function Workspace({
       Object.fromEntries(studyWorkspace.files.map((file) => [file.id, file])))();
   const searchParams = useSearchParams();
   const router = useRouter();
+  const [mobilePane, setMobilePane] = useState<"code" | "details" | "terminal">("code");
   const requestedFileId = searchParams.get("file");
   const requestedSourceTab = searchParams.get("tab");
   const activeSourceTab: SourcePanelTab =
@@ -141,6 +143,7 @@ export function Workspace({
       : [];
 
   const openFile = (id: string) => {
+      setMobilePane("code");
       if (id === activeId) return;
 
       const url = new URL(window.location.href);
@@ -231,6 +234,7 @@ export function Workspace({
 
   async function executeCode() {
     if (!activeFile || !isProblemSource(activeFile)) return;
+    setMobilePane("terminal");
 
     const sourceCode = sourceContents[activeFile.id] ?? activeFile.content;
     const payloadError = codeExecutionPayloadError({ sourceCode, standardInput });
@@ -277,24 +281,22 @@ export function Workspace({
           />
         }
       >
-        <div className="flex min-h-0 flex-1 flex-col overflow-hidden md:rounded-md">
-          {/* mobile file switcher — the explorer is desktop only */}
-          <div className="thin-scroll flex shrink-0 gap-1.5 overflow-x-auto border-b border-code-border bg-code-panel px-2 py-1.5 md:hidden">
-            {studyWorkspace.files.map((file) => (
-              <button
-                key={file.id}
-                type="button"
-                onClick={() => openFile(file.id)}
-                className={`shrink-0 rounded-md border px-2 py-1 text-[11.5px] transition-colors ${
-                  file.id === activeId
-                    ? "border-accent/60 bg-accent/15 text-code-fg"
-                    : "border-code-border text-code-dim"
-                }`}
-              >
-                {file.name}
-              </button>
-            ))}
-          </div>
+        <div data-mobile-pane={mobilePane} className={`${mobileStyles.sourceWorkspace} flex min-h-0 flex-1 flex-col overflow-hidden md:rounded-md`}>
+          {activeFile && isProblemSource(activeFile) && (
+            <nav aria-label="코드 작업 영역" className="flex shrink-0 gap-1 border-b border-code-border bg-code-panel p-2 md:hidden">
+              {([["code", "코드"], ["details", "메모·리뷰"], ["terminal", "입력·결과"]] as const).map(([pane, label]) => (
+                <button
+                  key={pane}
+                  type="button"
+                  aria-pressed={mobilePane === pane}
+                  onClick={() => setMobilePane(pane)}
+                  className={`min-h-11 min-w-0 flex-1 rounded-lg px-2 text-sm font-medium ${mobilePane === pane ? "bg-code-active text-code-fg" : "text-code-dim hover:bg-code-hover"}`}
+                >
+                  {label}
+                </button>
+              ))}
+            </nav>
+          )}
 
           {activeFile ? (
             <>
@@ -357,7 +359,7 @@ export function Workspace({
                         id="source"
                         className="relative flex min-w-0 flex-col md:overflow-hidden md:rounded-md md:border md:border-code-border md:bg-code-bg"
                       >
-                        <header className="flex min-h-9 shrink-0 items-center gap-2 border-b border-code-border bg-code-panel px-4 text-[14px] text-code-faint">
+                        <header className="flex min-h-11 shrink-0 flex-wrap items-center gap-2 border-b border-code-border bg-code-panel px-3 py-1 text-[14px] text-code-faint md:min-h-9 md:flex-nowrap md:px-4 md:py-0">
                           <div className="flex min-w-0 flex-1 items-center gap-1.5 overflow-hidden">
                             {sourceBreadcrumbs.map((crumb, i) => (
                               <span

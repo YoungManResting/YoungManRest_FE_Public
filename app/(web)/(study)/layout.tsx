@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import localFont from "next/font/local";
 import styles from "./study.module.css";
+import { StudyMobileNavigationProvider } from "@/components/study/study-mobile-navigation";
 
 const hack = localFont({
   src: [
@@ -28,9 +29,11 @@ export default function StudyLayout({
     <div
       data-study-workspace
       data-theme="light"
-      className={`${hack.variable} ${styles.workspace} relative isolate flex h-dvh min-h-[592px] w-full flex-col overflow-hidden`}
+      className={`${hack.variable} ${styles.workspace} relative isolate flex h-dvh w-full flex-col overflow-hidden md:min-h-[592px]`}
     >
-      <div className="flex min-h-0 flex-1 flex-col">{children}</div>
+      <StudyMobileNavigationProvider>
+        <div className="flex min-h-0 flex-1 flex-col">{children}</div>
+      </StudyMobileNavigationProvider>
     </div>
   );
 }
