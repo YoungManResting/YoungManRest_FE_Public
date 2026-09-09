@@ -1,5 +1,7 @@
 import Link from "next/link";
 
+import { GAME_CONTENT_WIDTH_CLASS } from "@/components/games/shared/game-layout";
+
 export type GameSeoContent = {
   image: string;
   description: string;
@@ -173,24 +175,8 @@ export function GameSeoArticle({
   content: GameSeoContent;
 }) {
   return (
-    <article className="mx-auto w-full max-w-[900px] px-6 pb-16 pt-4 text-[#4e5968] max-[640px]:px-5">
-      <section className="mx-auto max-w-[700px]">
-        <p className="text-[15px] leading-7">{content.overview}</p>
-        {/*
-        <figure className="mt-8 overflow-hidden rounded-2xl bg-[#f2f4f6]">
-          <Image
-            alt={`${gameTitle} AI 역량검사 게임 연습 이미지`}
-            className="aspect-[3/2] w-full object-cover"
-            height={1024}
-            sizes="(max-width: 768px) calc(100vw - 40px), 700px"
-            src={`/images/ai-competency/${content.image}`}
-            width={1536}
-          />
-        </figure>
-        */}
-      </section>
-
-      <section className="mx-auto mt-12 max-w-[700px]">
+    <article className={`${GAME_CONTENT_WIDTH_CLASS} pb-12 text-[#4e5968]`}>
+      <section className="mx-auto mt-12 max-w-[900px]">
         <h2 className="text-2xl font-bold tracking-[-0.02em] text-[#1d1d1f]">
           {gameTitle}에서 익히는 역량
         </h2>
@@ -201,8 +187,9 @@ export function GameSeoArticle({
         </p>
       </section>
 
-      <section className="mx-auto mt-12 max-w-[700px]">
+      <section className="mx-auto mt-12 max-w-[900px]">
         <h2 className="text-2xl font-bold tracking-[-0.02em] text-[#1d1d1f]">연습 방법</h2>
+        <p className="mt-4 text-[15px] leading-7">{content.overview}</p>
         <ol className="mt-5 list-decimal space-y-3 pl-5 leading-7 marker:font-semibold marker:text-[#3182f6]">
           {content.practiceSteps.map((step) => (
             <li key={step} className="pl-1">{step}</li>
@@ -210,7 +197,7 @@ export function GameSeoArticle({
         </ol>
       </section>
 
-      <section className="mx-auto mt-12 max-w-[700px]">
+      <section className="mx-auto mt-12 max-w-[900px]">
         <h2 className="text-2xl font-bold tracking-[-0.02em] text-[#1d1d1f]">자주 묻는 질문</h2>
         <dl className="mt-5 divide-y divide-[#e5e8eb]">
           {content.faqs.map(({ question, answer }) => (
@@ -222,7 +209,7 @@ export function GameSeoArticle({
         </dl>
       </section>
 
-      <p className="mx-auto mt-12 max-w-[700px] text-sm leading-6 text-[#6b7684]">
+      <p className="mx-auto mt-12 max-w-[900px] text-sm leading-6 text-[#6b7684]">
         다른 유형도 함께 확인하려면{" "}
         <Link className="font-semibold text-[#3182f6] hover:underline" href="/ai-역량검사">
           AI 역량검사 전략게임 전체 보기

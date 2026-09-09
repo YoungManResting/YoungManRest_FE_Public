@@ -4,7 +4,7 @@ import { notFound } from "next/navigation";
 import { getSessionUser } from "@/lib/session";
 
 import { GAME_SEO_CONTENT, GameSeoArticle } from "./_components/game-seo-content";
-import { createGameSlug, GAMES } from "../_lib/games";
+import { createGameSlug, GAMES } from "@/lib/games/ai-competency-games";
 import { GAME_COMPONENTS } from "./_lib/game-components";
 
 export function generateStaticParams() {
@@ -106,6 +106,9 @@ export default async function AiCompetencyAssessmentGamePage({
           __html: JSON.stringify(faqJsonLd).replace(/</g, "\\u003c"),
         }}
       />
+      <h1 className="text-center text-[34px] font-bold leading-[1.18] tracking-[-0.03em] text-[#1d1d1f]">
+        {game.title} - AI 역량검사
+      </h1>
       <Game isLoggedIn={Boolean(user?.authenticated)} />
       <GameSeoArticle gameTitle={game.title} content={content} />
     </>

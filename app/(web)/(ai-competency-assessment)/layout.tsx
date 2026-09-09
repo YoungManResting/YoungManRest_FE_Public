@@ -1,4 +1,3 @@
-import { SiteFooter } from "@/components/layout/site-footer";
 import { SiteHeader } from "@/components/layout/site-header";
 
 export default function AiCompetencyAssessmentLayout({
@@ -7,10 +6,9 @@ export default function AiCompetencyAssessmentLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <div className="flex min-h-full flex-1 flex-col bg-white">
+    <div className="flex h-dvh min-h-[592px] w-full flex-col overflow-hidden bg-white">
       <SiteHeader />
-      <main className="flex-1">{children}</main>
-      <SiteFooter />
+      <main className="flex min-h-0 flex-1 flex-col">{children}</main>
     </div>
   );
 }
