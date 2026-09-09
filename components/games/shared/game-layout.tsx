@@ -1,9 +1,11 @@
 import type { ReactNode } from "react";
 
+export const GAME_CONTENT_WIDTH_CLASS = "mx-auto w-full max-w-[900px] px-5 md:px-8";
+
 /** 모든 게임이 쓰는 좁은 단일 컬럼 레이아웃. */
 export function GameShell({ children }: { children: ReactNode }) {
   return (
-    <div className="mx-auto w-full max-w-[560px] px-6 pb-16 pt-6 max-[640px]:px-5">{children}</div>
+    <section className={`${GAME_CONTENT_WIDTH_CLASS} py-6 md:py-8`}>{children}</section>
   );
 }
 
