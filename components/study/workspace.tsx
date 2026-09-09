@@ -23,6 +23,7 @@ import {
 } from "@/lib/study/workspace";
 import { Explorer } from "./sidebar";
 import { CollaborativeSchedule } from "./collaboration";
+import { MemberManagement } from "./member-management";
 import { SourceCodeCompletion } from "./source-code-completion";
 import { SourceCodeMemo } from "./source-code-memo";
 import { StudyShell } from "./study-shell";
@@ -107,7 +108,8 @@ export function Workspace({
     useState<CodeExecutionResult | null>(null);
   const [executionError, setExecutionError] = useState<string | null>(null);
   const [isExecuting, setIsExecuting] = useState(false);
-  const studyWorkspace = (() => createStudyWorkspace(scheduleSource, sourceCodes))();
+  const studyWorkspace = (() =>
+    createStudyWorkspace(scheduleSource, sourceCodes, studyGroupMembers))();
   const fileMap = (() =>
       Object.fromEntries(studyWorkspace.files.map((file) => [file.id, file])))();
   const searchParams = useSearchParams();
@@ -269,13 +271,9 @@ export function Workspace({
             activeId={activeId}
             onOpen={openFile}
             onOpenMany={openFiles}
-            studyGroupId={studyGroupId}
-            studyGroupName={studyGroupName}
-            isOwner={isOwner}
-            currentUserNickname={currentUser?.nickname ?? null}
-            studyGroupMembers={studyGroupMembers}
             tree={studyWorkspace.tree}
             files={fileMap}
+            showAddProblem={studyWorkspace.problems.length === 0}
           />
         }
       >
@@ -300,7 +298,14 @@ export function Workspace({
 
           {activeFile ? (
             <>
-              {activeFile.kind === "schedule" ? (
+              {activeFile.kind === "members" ? (
+                <MemberManagement
+                  studyGroupId={studyGroupId}
+                  studyGroupName={studyGroupName}
+                  studyGroupMembers={studyGroupMembers}
+                  isOwner={isOwner}
+                />
+              ) : activeFile.kind === "schedule" ? (
                 documentByKey.schedule && collaborationUser ? (
                   <CollaborativeSchedule
                     studyGroupId={studyGroupId}

@@ -1,9 +1,12 @@
-import type { StudySourceCodeSummary } from "@/lib/study/types";
+import type {
+  StudyGroupMember,
+  StudySourceCodeSummary,
+} from "@/lib/study/types";
 
 import { parseSchedule } from "./schedule";
 
 /** 스터디에서 지원하는 파일 종류 — Java · Python · Markdown · 일정. */
-export type FileKind = "java" | "py" | "md" | "schedule";
+export type FileKind = "java" | "py" | "md" | "schedule" | "members";
 
 export type Language = "java" | "python" | "markdown";
 export type CodeLanguage = Exclude<Language, "markdown">;
@@ -75,14 +78,20 @@ export function sourceProblems(scheduleSource: string): SourceProblem[] {
 export function createStudyWorkspace(
   scheduleSource: string,
   sourceCodes: StudySourceCodeSummary[],
+  studyGroupMembers: StudyGroupMember[] = [],
 ): StudyWorkspace {
   const files: WorkspaceFile[] = [];
   const tree: TreeNode[] = [];
   const sourcesByOwner = new Map<number, StudySourceCodeSummary[]>();
+  const ownerNicknames = new Map<number, string>();
   for (const sourceCode of sourceCodes) {
     const sources = sourcesByOwner.get(sourceCode.ownerUserId) ?? [];
     sources.push(sourceCode);
     sourcesByOwner.set(sourceCode.ownerUserId, sources);
+    ownerNicknames.set(sourceCode.ownerUserId, sourceCode.ownerNickname);
+  }
+  for (const member of studyGroupMembers) {
+    ownerNicknames.set(member.userId, member.nickname);
   }
 
   const problems = sourceProblems(scheduleSource);
@@ -93,11 +102,10 @@ export function createStudyWorkspace(
     ]),
   );
 
-  for (const [ownerUserId, ownerSources] of [...sourcesByOwner.entries()].sort(
-    ([, left], [, right]) =>
-      left[0].ownerNickname.localeCompare(right[0].ownerNickname, "ko"),
+  for (const [ownerUserId, ownerNickname] of [...ownerNicknames.entries()].sort(
+    ([, left], [, right]) => left.localeCompare(right, "ko"),
   )) {
-    const ownerNickname = ownerSources[0].ownerNickname;
+    const ownerSources = sourcesByOwner.get(ownerUserId) ?? [];
     const children = [...ownerSources]
       .sort(
         (left, right) =>
@@ -152,6 +160,14 @@ export function createStudyWorkspace(
       breadcrumbs: ["스터디", "일정.md"],
       content: scheduleSource,
     },
+    {
+      id: "members",
+      name: "스터디 관리.md",
+      kind: "members",
+      language: "markdown",
+      breadcrumbs: ["스터디", "스터디 관리.md"],
+      content: "",
+    },
   );
 
   return {
@@ -160,6 +176,7 @@ export function createStudyWorkspace(
       ...tree,
       { type: "file", id: "readme" },
       { type: "file", id: "schedule" },
+      { type: "file", id: "members" },
     ],
     initialActiveId: "schedule",
     problems,

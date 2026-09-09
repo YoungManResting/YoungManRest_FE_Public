@@ -1,4 +1,4 @@
-import { CalendarDays, File } from "lucide-react";
+import { CalendarDays, File, Users } from "lucide-react";
 
 import { JavaIcon, PythonIcon } from "@/components/ui/icons";
 import type { FileKind } from "@/lib/study/workspace";
@@ -16,6 +16,16 @@ export function FileKindIcon({
   if (kind === "schedule") {
     return (
       <CalendarDays
+        className={className}
+        strokeWidth={1.5}
+        color="#8f9bff"
+        aria-hidden
+      />
+    );
+  }
+  if (kind === "members") {
+    return (
+      <Users
         className={className}
         strokeWidth={1.5}
         color="#8f9bff"
