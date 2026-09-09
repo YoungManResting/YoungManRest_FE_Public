@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useState } from "react";
 
 import { ApiError, csrfHeader, request } from "@/lib/api-client";
 import type { CommunityComment } from "@/lib/community/server-api";
@@ -129,7 +129,7 @@ export function CommunityComments({
     }
   };
 
-  const { rootComments, repliesByParentId } = useMemo(() => {
+  const { rootComments, repliesByParentId } = (() => {
     const roots: CommunityComment[] = [];
     const replies = new Map<number, CommunityComment[]>();
 
@@ -145,7 +145,7 @@ export function CommunityComments({
     });
 
     return { rootComments: roots, repliesByParentId: replies };
-  }, [comments]);
+  })();
 
   return (
     <section aria-labelledby="comments-title" className="mt-12 border-t border-[#eef0f3] pt-7">

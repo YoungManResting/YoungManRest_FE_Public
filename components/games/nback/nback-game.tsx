@@ -2,7 +2,7 @@
 
 import { Circle, Diamond, Square, Star, Triangle } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
-import { useCallback, useEffect, useMemo, useReducer } from "react";
+import { useEffect, useReducer } from "react";
 
 import { GameCountdown } from "@/components/games/shared/game-countdown";
 import { GameIntro, GameOptionGroup } from "@/components/games/shared/game-intro";
@@ -72,12 +72,12 @@ export function NbackGame({ isLoggedIn }: { isLoggedIn: boolean }) {
     finishedAt,
   } = state;
 
-  const startRound = useCallback(() => {
+  const startRound = () => {
     const now = performance.now();
     dispatch({ type: "START_ROUND", shape: createNbackShape([], level), now });
-  }, [level]);
+  };
 
-  const finishRound = useCallback(() => dispatch({ type: "FINISH", now: performance.now() }), []);
+  const finishRound = () => dispatch({ type: "FINISH", now: performance.now() });
   const remainingMs = useRoundClock(roundEndsAt, finishRound);
 
   // 자극 하나의 수명(노출 → 공백 → 다음 자극)을 자극이 시작될 때 한 번에 예약한다.
@@ -111,7 +111,7 @@ export function NbackGame({ isLoggedIn }: { isLoggedIn: boolean }) {
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, [phase]);
 
-  const result = useMemo(() => {
+  const result = (() => {
     if (phase !== "RESULT" || startedAt === null || finishedAt === null) return null;
 
     return createNbackResult({
@@ -120,7 +120,7 @@ export function NbackGame({ isLoggedIn }: { isLoggedIn: boolean }) {
       trials,
       durationMs: Math.round(finishedAt - startedAt),
     });
-  }, [finishedAt, level, mode, phase, startedAt, trials]);
+  })();
 
   const { saveStatus, localHistory } = useGameSession({ result, isLoggedIn });
 

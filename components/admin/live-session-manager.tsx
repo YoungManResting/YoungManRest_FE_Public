@@ -5,7 +5,7 @@ import type {
   ContentShareObserver,
   MeetingSession,
 } from "amazon-chime-sdk-js";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import { csrfHeader, request } from "@/lib/api-client";
 import {
@@ -32,6 +32,21 @@ type BroadcastResources = {
   transcriptionPeer: RTCPeerConnection | null;
 };
 
+function disposeBroadcastResources(resources: BroadcastResources, stopTracks: boolean) {
+  const transcriptionPeer = resources.transcriptionPeer;
+  resources.transcriptionPeer = null;
+  transcriptionPeer?.close();
+  resources.meetingSession.audioVideo.removeObserver(resources.audioVideoObserver);
+  resources.meetingSession.audioVideo.removeContentShareObserver(resources.contentShareObserver);
+  void resources.meetingSession.audioVideo.stopContentShare();
+  resources.meetingSession.audioVideo.stop();
+  void resources.meetingSession.destroy();
+  if (stopTracks) {
+    resources.displayStream.getTracks().forEach((track) => track.stop());
+    resources.microphoneStream?.getTracks().forEach((track) => track.stop());
+  }
+}
+
 export function LiveSessionManager({
   initialSession,
 }: Readonly<{ initialSession: LiveSession | null }>) {
@@ -51,29 +66,7 @@ export function LiveSessionManager({
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
 
-  const disposeBroadcastResources = useCallback(
-    (resources: BroadcastResources, stopTracks: boolean) => {
-      const transcriptionPeer = resources.transcriptionPeer;
-      resources.transcriptionPeer = null;
-      transcriptionPeer?.close();
-      resources.meetingSession.audioVideo.removeObserver(
-        resources.audioVideoObserver,
-      );
-      resources.meetingSession.audioVideo.removeContentShareObserver(
-        resources.contentShareObserver,
-      );
-      void resources.meetingSession.audioVideo.stopContentShare();
-      resources.meetingSession.audioVideo.stop();
-      void resources.meetingSession.destroy();
-      if (stopTracks) {
-        resources.displayStream.getTracks().forEach((track) => track.stop());
-        resources.microphoneStream?.getTracks().forEach((track) => track.stop());
-      }
-    },
-    [],
-  );
-
-  const stopBrowserMedia = useCallback(() => {
+  const stopBrowserMedia = () => {
     const resources = resourcesRef.current;
     if (!resources) return;
 
@@ -81,7 +74,7 @@ export function LiveSessionManager({
     broadcastRecoveringRef.current = false;
     transcriptionReconnectingRef.current = false;
     disposeBroadcastResources(resources, true);
-  }, [disposeBroadcastResources]);
+  };
 
   useEffect(() => {
     void csrfHeader()
@@ -91,9 +84,15 @@ export function LiveSessionManager({
       .catch(() => undefined);
 
     return () => {
-      stopBrowserMedia();
+      const resources = resourcesRef.current;
+      if (!resources) return;
+
+      resourcesRef.current = null;
+      broadcastRecoveringRef.current = false;
+      transcriptionReconnectingRef.current = false;
+      disposeBroadcastResources(resources, true);
     };
-  }, [stopBrowserMedia]);
+  }, []);
 
   const canStart = activeSession
     ? !saving

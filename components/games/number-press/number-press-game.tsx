@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useReducer } from "react";
+import { useEffect, useReducer } from "react";
 
 import { GameCountdown } from "@/components/games/shared/game-countdown";
 import { GameIntro } from "@/components/games/shared/game-intro";
@@ -61,11 +61,11 @@ export function NumberPressGame({ isLoggedIn }: { isLoggedIn: boolean }) {
     finishedAt,
   } = state;
 
-  const startRound = useCallback(() => {
+  const startRound = () => {
     dispatch({ type: "START_ROUND", board: createNumberBoard(null), now: performance.now() });
-  }, []);
+  };
 
-  const finishRound = useCallback(() => dispatch({ type: "FINISH", now: performance.now() }), []);
+  const finishRound = () => dispatch({ type: "FINISH", now: performance.now() });
   const remainingMs = useRoundClock(roundEndsAt, finishRound);
 
   const isBoardCleared = board !== null && pressedCount >= board.sequence.length;
@@ -94,7 +94,7 @@ export function NumberPressGame({ isLoggedIn }: { isLoggedIn: boolean }) {
     return () => window.clearTimeout(timer);
   }, [lastPress]);
 
-  const result = useMemo(() => {
+  const result = (() => {
     if (phase !== "RESULT" || startedAt === null || finishedAt === null) return null;
 
     return createNumberPressResult({
@@ -103,7 +103,7 @@ export function NumberPressGame({ isLoggedIn }: { isLoggedIn: boolean }) {
       completedBoards,
       durationMs: Math.round(finishedAt - startedAt),
     });
-  }, [completedBoards, finishedAt, mode, phase, startedAt, trials]);
+  })();
 
   const { saveStatus, localHistory } = useGameSession({ result, isLoggedIn });
 

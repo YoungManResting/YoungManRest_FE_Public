@@ -31,14 +31,14 @@ function subscribe(onStoreChange: () => void) {
 
 function getThemeSnapshot(): StudyTheme {
   const savedTheme = window.localStorage.getItem(STORAGE_KEY);
-  return savedTheme === "light" ? "light" : "dark";
+  return savedTheme === "dark" ? "dark" : "light";
 }
 
 export function StudyThemeToggle() {
   const theme = useSyncExternalStore<StudyTheme>(
     subscribe,
     getThemeSnapshot,
-    () => "dark",
+    () => "light",
   );
 
   useEffect(() => {

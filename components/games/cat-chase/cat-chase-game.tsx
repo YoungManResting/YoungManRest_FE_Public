@@ -2,7 +2,7 @@
 
 import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, Cat } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
-import { useCallback, useEffect, useMemo, useReducer } from "react";
+import { useEffect, useReducer } from "react";
 
 import { GameCountdown } from "@/components/games/shared/game-countdown";
 import { GameIntro } from "@/components/games/shared/game-intro";
@@ -56,11 +56,11 @@ export function CatChaseGame({ isLoggedIn }: { isLoggedIn: boolean }) {
   const { phase, mode, question, moveStep, lastTrial, trials, roundEndsAt, startedAt, finishedAt } =
     state;
 
-  const startRound = useCallback(() => {
+  const startRound = () => {
     dispatch({ type: "START_ROUND", question: createCatQuestion(), now: performance.now() });
-  }, []);
+  };
 
-  const finishRound = useCallback(() => dispatch({ type: "FINISH", now: performance.now() }), []);
+  const finishRound = () => dispatch({ type: "FINISH", now: performance.now() });
   const remainingMs = useRoundClock(roundEndsAt, finishRound);
 
   // 시작 위치 노출 → 화살표 순차 노출 → 답변 순서로 진행한다.
@@ -94,11 +94,11 @@ export function CatChaseGame({ isLoggedIn }: { isLoggedIn: boolean }) {
     return () => window.clearTimeout(timer);
   }, [mode, phase]);
 
-  const result = useMemo(() => {
+  const result = (() => {
     if (phase !== "RESULT" || startedAt === null || finishedAt === null) return null;
 
     return createCatResult({ mode, trials, durationMs: Math.round(finishedAt - startedAt) });
-  }, [finishedAt, mode, phase, startedAt, trials]);
+  })();
 
   const { saveStatus, localHistory } = useGameSession({ result, isLoggedIn });
 

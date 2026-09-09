@@ -25,7 +25,6 @@ import {
   Server,
   UserRound,
 } from "lucide-react";
-import { useMemo } from "react";
 
 import "@xyflow/react/dist/style.css";
 
@@ -235,8 +234,8 @@ function toFlowEdges(records: CloudEdgeRecord[]): Edge[] {
 }
 
 export function CloudArchitecture({ topology }: { topology: CloudTopology }) {
-  const nodes = useMemo(() => toFlowNodes(topology.nodes), [topology.nodes]);
-  const edges = useMemo(() => toFlowEdges(topology.edges), [topology.edges]);
+  const nodes = (() => toFlowNodes(topology.nodes))();
+  const edges = (() => toFlowEdges(topology.edges))();
 
   return (
     <section className="flex min-h-0 w-full flex-1 flex-col gap-4 p-4 max-md:p-3">

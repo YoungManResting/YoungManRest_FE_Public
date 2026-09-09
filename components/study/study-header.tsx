@@ -15,7 +15,7 @@ export function StudyHeader({
 }) {
   return (
     <header className="sticky top-0 z-[2147483647] h-auto min-h-[50px] w-full shrink-0 bg-code-panel font-bold shadow-none [font-synthesis:auto]">
-      <div className="relative box-border flex min-h-[50px] w-full items-center justify-between px-3">
+      <div className="relative box-border flex min-h-[50px] w-full items-center justify-between px-4">
         {studyGroupName ? (
           <div className="flex min-w-0 flex-1 items-center">
             <Link

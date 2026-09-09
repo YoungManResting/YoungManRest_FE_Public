@@ -33,7 +33,7 @@ export default async function LivePage() {
         <p className="mt-2 text-center text-[15px] font-medium leading-6 text-white/50">
           {liveSession?.presenterName ?? "발표자 이름"}
         </p>
-        <LivePasswordEntry sessionAvailable={liveSession !== null} />
+        <LivePasswordEntry />
       </main>
     </div>
   );

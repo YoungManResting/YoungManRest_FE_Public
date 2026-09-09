@@ -27,6 +27,7 @@ export default function StudyLayout({
   return (
     <div
       data-study-workspace
+      data-theme="light"
       className={`${hack.variable} ${styles.workspace} relative isolate flex h-dvh min-h-[592px] w-full flex-col overflow-hidden`}
     >
       <div className="flex min-h-0 flex-1 flex-col">{children}</div>

@@ -1,11 +1,6 @@
 "use client";
 
-import {
-  useCallback,
-  useMemo,
-  useState,
-  type ReactNode,
-} from "react";
+import { useState, type ReactNode } from "react";
 import dynamic from "next/dynamic";
 import { ChevronDown, ChevronUp, Play } from "lucide-react";
 
@@ -148,21 +143,11 @@ export function Workspace({
   const [executionError, setExecutionError] = useState<string | null>(null);
   const [isExecuting, setIsExecuting] = useState(false);
 
-  const studyWorkspace = useMemo(
-    () => createStudyWorkspace(scheduleSource, sourceCodes),
-    [scheduleSource, sourceCodes],
-  );
-  const fileMap = useMemo(
-    () =>
-      Object.fromEntries(studyWorkspace.files.map((file) => [file.id, file])),
-    [studyWorkspace.files],
-  );
-  const sourceFiles = useMemo(
-    () => studyWorkspace.files.filter(isProblemSource),
-    [studyWorkspace.files],
-  );
-  const problemFolders = useMemo(
-    () =>
+  const studyWorkspace = (() => createStudyWorkspace(scheduleSource, sourceCodes))();
+  const fileMap = (() =>
+      Object.fromEntries(studyWorkspace.files.map((file) => [file.id, file])))();
+  const sourceFiles = (() => studyWorkspace.files.filter(isProblemSource))();
+  const problemFolders = (() =>
       studyWorkspace.problems
         .map((problem) => ({
           id: problem.problemKey,
@@ -174,9 +159,7 @@ export function Workspace({
             return file ? [file] : [];
           }),
         }))
-        .filter((problem) => problem.files.length > 0),
-    [fileMap, sourceCodes, studyWorkspace.problems],
-  );
+        .filter((problem) => problem.files.length > 0))();
 
   /** 일정에서 문제가 늘거나 줄면 선택이 사라질 수 있어 첫 파일로 되돌린다. */
   const activeSourceId = sourceFiles.some(
@@ -197,43 +180,37 @@ export function Workspace({
   const hasActiveSourceContent = Boolean(
     activeFile && Object.hasOwn(sourceContents, activeFile.id),
   );
-  const modalLocalContents = useMemo(
-    () =>
+  const modalLocalContents = (() =>
       Object.fromEntries(
         sourceFiles.map((file) => [
           file.id,
           sourceContents[file.id] ?? file.content,
         ]),
-      ),
-    [sourceContents, sourceFiles],
-  );
-  const modalGitContents = useMemo(
-    () =>
+      ))();
+  const modalGitContents = (() =>
       Object.fromEntries(
         sourceFiles.map((file) => [
           file.id,
           gitContents[file.id] ?? file.content,
         ]),
-      ),
-    [gitContents, sourceFiles],
-  );
+      ))();
 
-  const refreshSourceCodes = useCallback(() => {
+  const refreshSourceCodes = () => {
     void getStudySourceCodes(studyGroupId)
       .then(({ sourceCodes: nextSourceCodes }) => setSourceCodes(nextSourceCodes))
       .catch(() => undefined);
-  }, [studyGroupId]);
+  };
 
-  const updateSourceContent = useCallback((id: string, next: string) => {
+  const updateSourceContent = (id: string, next: string) => {
     setGitContents((current) =>
       Object.hasOwn(current, id) ? current : { ...current, [id]: next },
     );
     setSourceContents((current) =>
       current[id] === next ? current : { ...current, [id]: next },
     );
-  }, []);
+  };
 
-  const confirmSync = useCallback(() => {
+  const confirmSync = () => {
     if (!activeFile || !isProblemSource(activeFile)) return;
 
     if (syncMode === "push") {
@@ -249,18 +226,15 @@ export function Workspace({
     }
 
     setSyncMode(null);
-  }, [activeFile, canEditActiveSource, gitContents, sourceContents, syncMode]);
+  };
 
-  const documentByKey = useMemo(
-    () =>
+  const documentByKey = (() =>
       Object.fromEntries(
         documents.map((document) => [
           document.key === "README" ? "readme" : "schedule",
           document,
         ]),
-      ) as Record<string, StudyGroupDocument | undefined>,
-    [documents],
-  );
+      ) as Record<string, StudyGroupDocument | undefined>)();
   const collaborationUser =
     currentUser?.userId && currentUser.nickname
       ? { userId: currentUser.userId, nickname: currentUser.nickname }

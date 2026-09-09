@@ -1,12 +1,6 @@
 "use client";
 
-import {
-  useCallback,
-  useEffect,
-  useLayoutEffect,
-  useRef,
-  useState,
-} from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { ArrowUp } from "lucide-react";
 
 import {
@@ -19,6 +13,20 @@ import { type CollaborationUser, useCollaborationRoom } from "./collaboration";
 
 const MESSAGE_COMPOSER_MIN_HEIGHT = 48;
 const MESSAGE_COMPOSER_MAX_HEIGHT = 144;
+
+function mergeComments(
+  currentComments: SourceCodeComment[],
+  nextComments: SourceCodeComment[],
+) {
+  const commentsById = new Map(
+    currentComments.map((comment) => [comment.id, comment]),
+  );
+  nextComments.forEach((comment) => commentsById.set(comment.id, comment));
+  return [...commentsById.values()].sort(
+    (left, right) =>
+      new Date(left.createdAt).getTime() - new Date(right.createdAt).getTime(),
+  );
+}
 
 export function SourceCodeComments({
   studyGroupId,
@@ -37,32 +45,15 @@ export function SourceCodeComments({
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const messagesEndRef = useRef<HTMLDivElement>(null);
 
-  const mergeComments = useCallback((nextComments: SourceCodeComment[]) => {
-    setComments((current) => {
-      const commentsById = new Map(
-        current.map((comment) => [comment.id, comment]),
-      );
-      nextComments.forEach((comment) => commentsById.set(comment.id, comment));
-      return [...commentsById.values()].sort(
-        (left, right) =>
-          new Date(left.createdAt).getTime() -
-          new Date(right.createdAt).getTime(),
-      );
-    });
-  }, []);
-
-  const receiveCommentEvent = useCallback(
-    (payload: string) => {
+  const receiveCommentEvent = (payload: string) => {
       try {
         const event: unknown = JSON.parse(payload);
         if (!isCommentCreatedEvent(event)) return;
-        mergeComments([event.comment]);
+        setComments((current) => mergeComments(current, [event.comment]));
       } catch {
         // Invalid stateless messages are ignored; the REST list remains authoritative.
       }
-    },
-    [mergeComments],
-  );
+    };
 
   const { room } = useCollaborationRoom({
     studyGroupId,
@@ -71,23 +62,12 @@ export function SourceCodeComments({
     onStateless: receiveCommentEvent,
   });
 
-  const loadComments = useCallback(async () => {
-    try {
-      const response = await getSourceCodeComments(studyGroupId, sourceCodeId);
-      mergeComments(response.comments);
-    } catch {
-      setSendError(true);
-    } finally {
-      setIsLoading(false);
-    }
-  }, [mergeComments, sourceCodeId, studyGroupId]);
-
   useEffect(() => {
     if (!userId) return;
     let active = true;
     void getSourceCodeComments(studyGroupId, sourceCodeId)
       .then((response) => {
-        if (active) mergeComments(response.comments);
+        if (active) setComments((current) => mergeComments(current, response.comments));
       })
       .catch(() => {
         if (active) setSendError(true);
@@ -98,16 +78,21 @@ export function SourceCodeComments({
     return () => {
       active = false;
     };
-  }, [mergeComments, sourceCodeId, studyGroupId, userId]);
+  }, [sourceCodeId, studyGroupId, userId]);
 
   useEffect(() => {
     if (!room) return;
-    const refreshComments = () => void loadComments();
+    const refreshComments = () => {
+      void getSourceCodeComments(studyGroupId, sourceCodeId)
+        .then((response) => setComments((current) => mergeComments(current, response.comments)))
+        .catch(() => setSendError(true))
+        .finally(() => setIsLoading(false));
+    };
     room.provider.on("synced", refreshComments);
     return () => {
       room.provider.off("synced", refreshComments);
     };
-  }, [loadComments, room]);
+  }, [room, sourceCodeId, studyGroupId]);
 
   useLayoutEffect(() => {
     const textarea = textareaRef.current;
@@ -138,7 +123,7 @@ export function SourceCodeComments({
         sourceCodeId,
         content,
       );
-      mergeComments([comment]);
+      setComments((current) => mergeComments(current, [comment]));
       room?.provider.sendStateless(
         JSON.stringify({ type: "comment-created", commentId: comment.id }),
       );
