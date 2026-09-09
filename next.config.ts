@@ -3,7 +3,7 @@ import type { NextConfig } from "next";
 const nextConfig: NextConfig = {
   output: "standalone",
   reactCompiler: true,
-  allowedDevOrigins: ["127.0.0.1"],
+  allowedDevOrigins: ["**.*", "127.0.0.1"],
   images: {
     remotePatterns: [
       { protocol: "https", hostname: "cdn.xn--os4bm5dj7a.com" },
