@@ -236,7 +236,7 @@ export default function AiCompetencyAssessmentPage() {
   };
 
   return (
-    <main className="min-h-dvh bg-white">
+    <div className="min-h-dvh bg-white">
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{
@@ -329,6 +329,6 @@ export default function AiCompetencyAssessmentPage() {
           ))}
         </dl>
       </section>
-    </main>
+    </div>
   );
 }
