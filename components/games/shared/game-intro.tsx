@@ -8,6 +8,7 @@ export function GameIntro({
   rules,
   mode,
   onModeChange,
+  modeDescription,
   options,
   onStart,
 }: {
@@ -58,6 +59,7 @@ export function GameIntro({
         ))}
       </div>
 
+      {modeDescription ? <p className="mt-3 text-sm leading-6 text-[#6b7684]">{modeDescription}</p> : null}
       {options}
 
       <footer className="mt-auto pt-6">

@@ -25,10 +25,12 @@ export function createWordPositions(count: number): WordPosition[] {
     size: ([14, 18, 24] as const)[Math.floor(Math.random() * 3)],
   }));
 }
-export function createCountQuestion(index: number): CountQuestion {
-  const progress = Math.min(index, QUESTION_COUNT - 1) / (QUESTION_COUNT - 1);
+export function createCountQuestion(index: number, mode: GameMode = "real"): CountQuestion {
+  const progress = Math.min(index, countQuestionCount(mode) - 1) / (countQuestionCount(mode) - 1);
   const smaller = Math.min(41, 16 + Math.round(progress * 23) + Math.floor(Math.random() * 3));
-  const difference = progress < 0.2 ? 5 + Math.floor(Math.random() * 3) : Math.random() < 0.25 ? 1 + Math.floor(Math.random() * 2) : 3 + Math.floor(Math.random() * 2);
+  const difference = progress < 0.2 ? 5 + Math.floor(Math.random() * 3)
+    : mode === "practice" ? (index === 1 ? 3 : 1) + Math.floor(Math.random() * 2)
+      : Math.random() < 0.25 ? 1 + Math.floor(Math.random() * 2) : 3 + Math.floor(Math.random() * 2);
   const [leftWord, rightWord] = shuffle([...WORD_PAIRS[Math.floor(Math.random() * WORD_PAIRS.length)]]);
   const leftLarger = Math.random() < 0.5;
   const left = { word: leftWord, positions: createWordPositions(smaller + (leftLarger ? difference : 0)) };

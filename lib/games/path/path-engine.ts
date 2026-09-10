@@ -93,9 +93,26 @@ function rotatePort(port: Port): Port {
 
 export function createPathPuzzle(questionIndex = 0): PathPuzzle {
   const template = TEMPLATES[questionIndex % TEMPLATES.length];
-  let pairs = template.pairs;
-  let solution = { ...template.solution };
-  const turns = questionIndex === 0 ? 0 : Math.floor(Math.random() * 4);
+  // Move occupied rows/columns in order: route intersections and shared fences are preserved.
+  function coordinateMap(axis: "x" | "y") {
+    const used = new Set(Object.keys(template.solution).map((cell) => axis === "x" ? Number(cell) % GRID_SIZE : Math.floor(Number(cell) / GRID_SIZE)));
+    for (const pair of template.pairs) for (const port of [pair.vehicle, pair.passenger]) {
+      if ((axis === "x") === (port.side === "top" || port.side === "bottom")) used.add(port.offset);
+    }
+    const available = Array.from({ length: GRID_SIZE }, (_, i) => i);
+    for (let i = available.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [available[i], available[j]] = [available[j], available[i]];
+    }
+    const chosen = available.slice(0, used.size).sort((a, b) => a - b);
+    return new Map([...used].sort((a, b) => a - b).map((value, i) => [value, chosen[i]]));
+  }
+  const columns = coordinateMap("x");
+  const rows = coordinateMap("y");
+  const remapPort = (port: Port): Port => ({ ...port, offset: (port.side === "top" || port.side === "bottom" ? columns : rows).get(port.offset)! });
+  let pairs = template.pairs.map(({ vehicle, passenger }) => ({ vehicle: remapPort(vehicle), passenger: remapPort(passenger) }));
+  let solution: Record<number, Fence> = Object.fromEntries(Object.entries(template.solution).map(([cell, fence]) => [rows.get(Math.floor(Number(cell) / GRID_SIZE))! * GRID_SIZE + columns.get(Number(cell) % GRID_SIZE)!, fence]));
+  const turns = Math.floor(Math.random() * 4);
   for (let turn = 0; turn < turns; turn += 1) {
     pairs = pairs.map(({ vehicle, passenger }) => ({
       vehicle: rotatePort(vehicle), passenger: rotatePort(passenger),

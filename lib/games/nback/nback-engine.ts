@@ -22,15 +22,70 @@ export function expectedAnswer(sequence: readonly ShapeKind[], index: number, ro
   if (round === 2 && sequence[index] === sequence[index - 3]) return "right";
   return "space";
 }
-export function createNbackSequence(round: NbackRound, mode: GameMode = "real"): ShapeKind[] {
-  const sequence: ShapeKind[] = [];
-  const total = PRIME_COUNTS[round] + nbackTrialCount(mode, round);
+function fillSequence(sequence: ShapeKind[], round: NbackRound, total: number): ShapeKind[] {
   while (sequence.length < total) {
     const index = sequence.length;
     const candidates = SHAPES.filter((shape) => !(round === 2 && index >= 3 && shape === sequence[index - 2] && shape === sequence[index - 3]));
     sequence.push(candidates[Math.floor(Math.random() * candidates.length)]);
   }
   return sequence;
+}
+
+function sequencePenalty(sequence: ShapeKind[], round: NbackRound): number {
+  const answers = sequence.slice(PRIME_COUNTS[round]).map((_, i) => expectedAnswer(sequence, i + PRIME_COUNTS[round], round)!);
+  let penalty = 0;
+  // Broad bands preserve variation instead of imposing equal counts each round.
+  for (const shape of SHAPES) {
+    const count = sequence.filter((value) => value === shape).length;
+    penalty += Math.max(0, sequence.length * 0.2 - count) + Math.max(0, count - sequence.length * 0.5);
+  }
+  for (const answer of round === 1 ? ["left", "space"] : ["left", "right", "space"]) {
+    const count = answers.filter((value) => value === answer).length;
+    penalty += Math.max(0, answers.length * (round === 1 ? 0.2 : 0.15) - count);
+    penalty += Math.max(0, count - answers.length * (round === 1 ? 0.65 : 0.5));
+  }
+  // Penalize long runs and cycles, but keep short repetitions possible.
+  for (const period of [1, 2, 3]) {
+    let repeated = 0;
+    for (let i = period; i < sequence.length; i++) {
+      repeated = sequence[i] === sequence[i - period] ? repeated + 1 : 0;
+      if (repeated >= (period === 1 ? 3 : period * 2)) penalty += 2;
+    }
+  }
+  let answerRun = 1;
+  for (let i = 1; i < answers.length; i++) {
+    answerRun = answers[i] === answers[i - 1] ? answerRun + 1 : 1;
+    if (answerRun > 4) penalty += 0.5;
+  }
+  return penalty;
+}
+
+export function createNbackSequence(round: NbackRound, mode: GameMode = "real"): ShapeKind[] {
+  const total = PRIME_COUNTS[round] + nbackTrialCount(mode, round);
+  let selected: ShapeKind[] | null = null;
+  let totalWeight = 0;
+  // Bounded weighted sampling favors variety without always picking the most balanced round.
+  for (let attempt = 0; attempt < 64; attempt++) {
+    const sequence = fillSequence([], round, total);
+    if (new Set(sequence).size !== SHAPES.length) continue;
+    if (mode === "practice") {
+      const answers = sequence.slice(PRIME_COUNTS[round]).map((_, i) => expectedAnswer(sequence, i + PRIME_COUNTS[round], round));
+      if (new Set(answers).size !== (round === 1 ? 2 : 3)) continue;
+    }
+    const weight = Math.exp(-sequencePenalty(sequence, round));
+    totalWeight += weight;
+    if (selected === null || Math.random() * totalWeight < weight) selected = sequence;
+  }
+  if (selected) return selected;
+
+  // Even degenerate random input must terminate with all shapes and practice answers.
+  // A B A C B C includes both round-1 answers and space/right/left in round 2.
+  const shapes = [...SHAPES];
+  for (let i = shapes.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [shapes[i], shapes[j]] = [shapes[j], shapes[i]];
+  }
+  return fillSequence([shapes[0], shapes[1], shapes[0], shapes[2], shapes[1], shapes[2]], round, total);
 }
 export type NbackState = {
   phase: "INTRO" | "READY" | "PRIME" | "ANSWERING" | "ANSWERED" | "FEEDBACK" | "ROUND_END" | "RESULT";

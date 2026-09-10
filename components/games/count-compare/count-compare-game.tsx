@@ -28,15 +28,15 @@ export function CountCompareGame({ isLoggedIn }: { isLoggedIn: boolean }) {
   const panelRef = useRef<HTMLDivElement>(null);
   const { phase, mode, question, deadline, trials, startedAt, finishedAt } = state;
   const questionCount = countQuestionCount(mode);
-  const start = useCallback(() => dispatch({ type: "START_ROUND", question: createCountQuestion(0), now: performance.now() }), []);
+  const start = useCallback(() => dispatch({ type: "START_ROUND", question: createCountQuestion(0, mode), now: performance.now() }), [mode]);
   const tick = useCallback(() => { if (question) dispatch({ type: "TICK", questionId: question.id, phase, now: performance.now() }); }, [question, phase]);
   const remaining = useRoundClock(deadline, tick);
   useEffect(() => {
     if (question) panelRef.current?.scrollIntoView({ block: "start", behavior: "instant" });
   }, [question]);
   const next = useCallback(() => {
-    if (question) dispatch({ type: "NEXT_QUESTION", questionId: question.id, question: createCountQuestion(question.index + 1), now: performance.now() });
-  }, [question]);
+    if (question) dispatch({ type: "NEXT_QUESTION", questionId: question.id, question: createCountQuestion(question.index + 1, mode), now: performance.now() });
+  }, [question, mode]);
   useEffect(() => {
     if (phase !== "FEEDBACK") return;
     const timer = window.setTimeout(next, mode === "practice" ? 10_000 : trials.at(-1)?.timedOut ? 1500 : 250);
