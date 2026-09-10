@@ -1,7 +1,12 @@
 import Link from "next/link";
+import type { Metadata } from "next";
 
 import { AdminContent } from "@/components/admin/admin-content";
 import { getAdminForms } from "@/lib/admin/server-api";
+
+export const metadata: Metadata = {
+  title: "폼 - 관리자 페이지 - 쉬었음.com",
+};
 
 export default async function AdminFormsPage() {
   const forms = await getAdminForms();
