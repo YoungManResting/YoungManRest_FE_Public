@@ -8,8 +8,10 @@ import layout from "./ai-competency-workspace.module.css";
 import { AiCompetencyChatComposer } from "./ai-competency-chat-composer";
 import { AiCompetencyClearFeed } from "./ai-competency-clear-feed";
 import { AiCompetencyNavigation } from "@/components/ai-competency/ai-competency-navigation";
+import { useAiCommunity } from "./use-ai-community";
 
 export function AiCompetencyWorkspace({ children }: { children: ReactNode }) {
+  const community = useAiCommunity();
   return (
     <div
       data-theme="light"
@@ -59,7 +61,7 @@ export function AiCompetencyWorkspace({ children }: { children: ReactNode }) {
                     aria-label="AI 역량검사 푸터 사이드 패널"
                     className="size-full rounded-md border border-code-border bg-code-panel"
                   >
-                    <AiCompetencyClearFeed />
+                    <AiCompetencyClearFeed clearEvents={community.clears} />
                   </aside>
                 </Panel>
                 <Separator className="relative w-2 shrink-0 cursor-col-resize before:absolute before:inset-y-0 before:left-1/2 before:w-px before:-translate-x-1/2 before:bg-transparent hover:before:bg-accent-soft focus-visible:before:bg-accent-soft active:before:bg-accent-soft" />
@@ -68,7 +70,7 @@ export function AiCompetencyWorkspace({ children }: { children: ReactNode }) {
                     aria-label="AI 역량검사 푸터 메인 패널"
                     className="relative size-full overflow-hidden rounded-md border border-code-border bg-code-bg"
                   >
-                    <AiCompetencyChatComposer />
+                    <AiCompetencyChatComposer community={community} />
                   </section>
                 </Panel>
               </Group>

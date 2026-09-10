@@ -7,6 +7,7 @@ export class ApiError extends Error {
   constructor(
     message: string,
     public readonly status: number,
+    public readonly retryAfterSeconds?: number,
   ) {
     super(message);
   }
@@ -35,7 +36,9 @@ export async function request<T>(path: string, init?: RequestInit): Promise<T> {
           : response.status >= 500
             ? `서버에서 요청을 처리하지 못했습니다. (HTTP ${response.status})`
             : `요청에 실패했습니다. (HTTP ${response.status})`;
-    throw new ApiError(body?.message ?? fallbackMessage, response.status);
+    const retryAfter = Number(response.headers.get("Retry-After"));
+    throw new ApiError(body?.message ?? fallbackMessage, response.status,
+      retryAfter > 0 && Number.isFinite(retryAfter) ? retryAfter : undefined);
   }
 
   const body = await response.text();

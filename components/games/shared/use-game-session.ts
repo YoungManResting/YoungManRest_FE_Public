@@ -16,13 +16,22 @@ type SavedSession = {
   history: GameRecord[];
 };
 
-/**
- * 결과가 확정되면 한 번만 저장한다. 로그인 사용자는 서버에 저장하고,
- * 비로그인이거나 서버 저장이 실패하면 이 기기 기록으로 남긴다.
- */
+const saves = new WeakMap<GameResult, Promise<SavedSession>>();
+
+function saveOnce(result: GameResult): Promise<SavedSession> {
+  const existing = saves.get(result);
+  if (existing) return existing;
+  const clientCompletionId = crypto.randomUUID();
+  const pending = saveGameSession(result, clientCompletionId)
+    .then((): SavedSession => ({ result, status: "server", history: NO_HISTORY }))
+    .catch((): SavedSession => ({ result, status: "local", history: appendGameHistory(result) }));
+  saves.set(result, pending);
+  return pending;
+}
+
+/** Strict Mode나 동일 결과 재렌더링에서도 완료를 한 번만 전송한다. */
 export function useGameSession({
   result,
-  isLoggedIn,
 }: {
   result: GameResult | null;
   isLoggedIn: boolean;
@@ -34,27 +43,12 @@ export function useGameSession({
 
     let cancelled = false;
 
-    const save = async () => {
-      if (isLoggedIn) {
-        try {
-          await saveGameSession(result);
-          if (!cancelled) setSaved({ result, status: "server", history: NO_HISTORY });
-          return;
-        } catch {
-          // 서버 저장에 실패하면 이 기기 기록으로 남긴다.
-        }
-      }
-
-      const history = appendGameHistory(result);
-      if (!cancelled) setSaved({ result, status: "local", history });
-    };
-
-    void save();
+    void saveOnce(result).then((value) => { if (!cancelled) setSaved(value); });
 
     return () => {
       cancelled = true;
     };
-  }, [isLoggedIn, result]);
+  }, [result]);
 
   // 다시하기로 새 결과가 만들어지면 이전 저장 상태를 보여주지 않는다.
   const current = saved && saved.result === result ? saved : null;
