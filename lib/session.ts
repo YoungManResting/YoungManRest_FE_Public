@@ -2,7 +2,6 @@ import { cookies } from "next/headers";
 
 import type { CurrentUser } from "@/lib/auth/api";
 import type { MandalartResponse } from "@/lib/mandalart/types";
-import type { Portfolio } from "@/lib/portfolio/types";
 import type { TodoListResponse } from "@/lib/todo-list/types";
 
 const API_BASE_URL = process.env.API_BASE_URL ?? "http://127.0.0.1:8080";
@@ -50,29 +49,5 @@ export async function getSessionMandalart(): Promise<MandalartResponse> {
     return (await response.json()) as MandalartResponse;
   } catch {
     return { cells: [] };
-  }
-}
-
-export async function getSessionPortfolio(): Promise<Portfolio | null> {
-  const cookie = (await cookies()).toString();
-
-  try {
-    const response = await fetch(`${API_BASE_URL}/api/portfolios/me`, {
-      headers: cookie ? { cookie } : undefined,
-    });
-    if (!response.ok) return null;
-    return (await response.json()) as Portfolio;
-  } catch {
-    return null;
-  }
-}
-
-export async function getPublicPortfolio(userId: number): Promise<Portfolio | null> {
-  try {
-    const response = await fetch(`${API_BASE_URL}/api/public/portfolios/${userId}`);
-    if (!response.ok) return null;
-    return (await response.json()) as Portfolio;
-  } catch {
-    return null;
   }
 }

@@ -10,8 +10,6 @@
 - [스터디](https://xn--os4bm5dj7a.com/study): 알고리즘 스터디 목록과 스터디 작업공간의 진입점입니다.
 - [커뮤니티](https://xn--os4bm5dj7a.com/community): 공개 게시판과 게시글을 확인할 수 있습니다.
 - [만다라트](https://xn--os4bm5dj7a.com/mandalart): 목표를 9×9 만다라트로 계획하는 기능의 소개와 FAQ입니다.
-- [포트폴리오](https://xn--os4bm5dj7a.com/portfolio): 개발 포트폴리오 작성·공유 기능의 소개입니다.
-- [라이브세션](https://xn--os4bm5dj7a.com/live): 현재 진행 중인 라이브세션의 입장 페이지입니다.
 
 ## Optional
 

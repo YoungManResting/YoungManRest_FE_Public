@@ -109,7 +109,7 @@ function createProgram(gl: WebGLRenderingContext): WebGLProgram | null {
   return null;
 }
 
-export function LiveParticleField({
+export function MandalartParticleField({
   className,
 }: Readonly<{ className?: string }>) {
   const canvasRef = useRef<HTMLCanvasElement>(null);

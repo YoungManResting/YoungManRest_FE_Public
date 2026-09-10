@@ -4,7 +4,6 @@ import Link from "next/link";
 
 import communityPreview from "@/public/images/landing/service-previews/community-content.webp";
 import mandalartPreview from "@/public/images/landing/service-previews/mandalart-content.webp";
-import portfolioPreview from "@/public/images/landing/service-previews/portfolio-content.webp";
 import studyPreview from "@/public/images/landing/service-previews/study.webp";
 import todoPreview from "@/public/images/landing/service-previews/todo-content.webp";
 
@@ -41,14 +40,6 @@ const services = [
     imageAlt: "알고리즘 스터디 경험을 나눈 커뮤니티 화면",
     className: "bg-[#e6f9fc]",
   },
-  {
-    name: "포트폴리오",
-    description: "나의 성장 과정과 결과물을 한눈에 보여주는 나만의 소개 페이지",
-    href: "/portfolio",
-    image: portfolioPreview,
-    imageAlt: "알고리즘 문제 해결 포트폴리오 편집 화면",
-    className: "bg-[#fff1ed]",
-  },
 ] as const;
 
 const faqs = [
@@ -71,11 +62,6 @@ const faqs = [
     question: "만다라트에 작성한 내용은 저장되나요?",
     answer:
       "로그인한 사용자의 만다라트는 81칸 구성으로 저장되며, 입력 후 자동 저장됩니다. 핵심 목표와 세부 목표의 관계를 한눈에 보면서 계획을 계속 다듬을 수 있습니다.",
-  },
-  {
-    question: "포트폴리오는 어떻게 만들고 공유하나요?",
-    answer:
-      "에디터에서 프로젝트와 경험을 자유롭게 작성하면 내용이 자동 저장됩니다. 공개 설정을 켜면 나만의 링크로 결과물을 공유할 수 있고, 비공개로 전환해 작성 중인 내용을 관리할 수도 있습니다.",
   },
   {
     question: "커뮤니티에서는 어떤 도움을 받을 수 있나요?",
