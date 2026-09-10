@@ -4,21 +4,38 @@ export type StudyGroupListItem = {
   studyGroupId: number;
   studyGroupName: string;
   memberCount: number;
-  isOwner: boolean;
+  currentUserRole: StudyGroupRole;
+  isPrivate: boolean;
+};
+
+export type PublicStudyGroupListItem = {
+  studyGroupId: number;
+  studyGroupName: string;
+  memberCount: number;
 };
 
 export type StudyGroupInvitation = {
   invitationId: number;
   studyGroupId: number;
   studyGroupName: string;
-  nickname: string;
-  createdAt: string;
+  invitedUserNickname: string;
+  sentAt: string;
 };
+
+export type StudyGroupJoinRequest = {
+  joinRequestId: number;
+  studyGroupId: number;
+  studyGroupName: string;
+  applicantNickname: string;
+  requestedAt: string;
+};
+
+export type StudyGroupRole = "OWNER" | "ADMIN" | "MEMBER";
 
 export type StudyGroupMember = {
   userId: number;
   nickname: string;
-  role: "OWNER" | "ADMIN" | "MEMBER";
+  role: StudyGroupRole;
 };
 
 export type StudyGroupDocument = {
@@ -75,6 +92,7 @@ export type SourceCodeComment = {
 export type StudyGroupCreateInput = {
   name: string;
   description: string;
+  isPrivate: boolean;
 };
 
 export type StudyGroupCreateResponse = {

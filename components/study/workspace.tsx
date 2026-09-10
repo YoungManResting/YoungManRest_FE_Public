@@ -34,7 +34,10 @@ import type {
   SourceCodeAnalysis,
   SourceCodeAnalysisUsage,
   StudyGroupDocument,
+  StudyGroupInvitation,
+  StudyGroupJoinRequest,
   StudyGroupMember,
+  StudyGroupRole,
   StudySourceCodeSummary,
 } from "@/lib/study/types";
 
@@ -71,8 +74,11 @@ const SOURCE_PANEL_LAYOUT = {
 export function Workspace({
   studyGroupId,
   studyGroupName,
-  isOwner,
+  currentUserRole,
+  isPrivate,
   studyGroupMembers,
+  sentInvitations,
+  pendingJoinRequests,
   documents,
   initialSourceCodes,
   currentUser,
@@ -81,8 +87,11 @@ export function Workspace({
 }: {
   studyGroupId: number;
   studyGroupName: string;
-  isOwner: boolean;
+  currentUserRole: StudyGroupRole;
+  isPrivate: boolean;
   studyGroupMembers: StudyGroupMember[];
+  sentInvitations: StudyGroupInvitation[];
+  pendingJoinRequests: StudyGroupJoinRequest[];
   documents: StudyGroupDocument[];
   initialSourceCodes: StudySourceCodeSummary[];
   currentUser: CurrentUser | null;
@@ -305,7 +314,10 @@ export function Workspace({
                   studyGroupId={studyGroupId}
                   studyGroupName={studyGroupName}
                   studyGroupMembers={studyGroupMembers}
-                  isOwner={isOwner}
+                  sentInvitations={sentInvitations}
+                  pendingJoinRequests={pendingJoinRequests}
+                  currentUserRole={currentUserRole}
+                  isPrivate={isPrivate}
                 />
               ) : activeFile.kind === "schedule" ? (
                 documentByKey.schedule && collaborationUser ? (

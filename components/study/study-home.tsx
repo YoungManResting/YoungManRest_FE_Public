@@ -2,12 +2,16 @@ import Link from "next/link";
 
 import { SiteLoginButton } from "@/components/layout/site-header";
 import {
-  getReceivedStudyGroupInvitations,
+  getMyPendingStudyGroupInvitations,
+  getMyPendingStudyGroupJoinRequests,
+  getPublicStudyGroups,
   getStudyGroups,
 } from "@/lib/study/server-api";
 
 import { studyGroupHref } from "@/lib/study/workspace";
 import { CreateStudyGroupTrigger } from "./create-study-group-trigger";
+import { StudyGroupJoinRequestButton } from "./study-group-join-request-button";
+import { MyStudyGroupJoinRequests } from "./my-study-group-join-requests";
 import { ReceivedStudyInvitations } from "./received-study-invitations";
 import { StudyProgressIcon } from "./progress-ring";
 import { StudyShell, StudySidebar } from "./study-shell";
@@ -35,9 +39,11 @@ export async function StudyHome({ isAuthenticated }: { isAuthenticated: boolean 
     );
   }
 
-  const [studyGroups, invitations] = await Promise.all([
+  const [studyGroups, publicStudyGroups, invitations, joinRequests] = await Promise.all([
     getStudyGroups(),
-    getReceivedStudyGroupInvitations(),
+    getPublicStudyGroups(),
+    getMyPendingStudyGroupInvitations(),
+    getMyPendingStudyGroupJoinRequests(),
   ]);
 
   return (
@@ -64,6 +70,7 @@ export async function StudyHome({ isAuthenticated }: { isAuthenticated: boolean 
             ))}
 
             <ReceivedStudyInvitations invitations={invitations} />
+            <MyStudyGroupJoinRequests joinRequests={joinRequests} />
           </nav>
         </StudySidebar>
       }
@@ -90,6 +97,40 @@ export async function StudyHome({ isAuthenticated }: { isAuthenticated: boolean 
               </Link>
             ))}
           </div>
+
+          <section className="mt-10" aria-labelledby="public-study-groups-heading">
+            <h2
+              id="public-study-groups-heading"
+              className="text-[18px] font-semibold text-code-fg"
+            >
+              공개 스터디
+            </h2>
+            <div className="mt-4 space-y-2">
+              {publicStudyGroups.map((group) => (
+                <div
+                  key={group.studyGroupId}
+                  className="flex items-center gap-3 rounded-md border border-code-border bg-code-panel px-4 py-3 text-[13px] font-semibold text-code-fg"
+                >
+                  <StudyProgressIcon progress={100} className="size-5" />
+                  <span className="min-w-0 flex-1 truncate">
+                    {group.studyGroupName}
+                  </span>
+                  <span className="shrink-0 text-[11.5px] font-normal text-code-faint">
+                    {group.memberCount}명
+                  </span>
+                  <StudyGroupJoinRequestButton
+                    studyGroupId={group.studyGroupId}
+                    studyGroupName={group.studyGroupName}
+                  />
+                </div>
+              ))}
+              {publicStudyGroups.length === 0 && (
+                <p className="py-3 text-[13px] text-code-dim">
+                  공개 스터디가 없습니다.
+                </p>
+              )}
+            </div>
+          </section>
         </div>
       </div>
     </StudyShell>

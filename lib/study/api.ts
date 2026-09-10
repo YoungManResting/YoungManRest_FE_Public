@@ -8,13 +8,8 @@ import type {
   SourceCodeMemo,
   StudyGroupCreateInput,
   StudyGroupCreateResponse,
-  StudyGroupInvitation,
   StudySourceCodeSummary,
 } from "@/lib/study/types";
-
-type StudyGroupInvitationListResponse = {
-  invitations: StudyGroupInvitation[];
-};
 
 export async function createStudyGroup(input: StudyGroupCreateInput) {
   return request<StudyGroupCreateResponse>("/api/study-groups", {
@@ -215,6 +210,17 @@ export async function updateStudyGroupName(
   });
 }
 
+export async function updateStudyGroupVisibility(
+  studyGroupId: number,
+  isPrivate: boolean,
+) {
+  return request<void>(`/api/study-groups/${studyGroupId}/visibility`, {
+    method: "PATCH",
+    headers: { ...(await csrfHeader()), "Content-Type": "application/json" },
+    body: JSON.stringify({ isPrivate }),
+  });
+}
+
 export async function deleteStudyGroup(studyGroupId: number) {
   return request<void>(`/api/study-groups/${studyGroupId}`, {
     method: "DELETE",
@@ -238,34 +244,4 @@ export async function transferStudyGroupOwnership(
     headers: { ...(await csrfHeader()), "Content-Type": "application/json" },
     body: JSON.stringify({ userId }),
   });
-}
-
-export function getSentStudyGroupInvitations(studyGroupId: number) {
-  return request<StudyGroupInvitationListResponse>(
-    `/api/study-groups/${studyGroupId}/invitations`,
-  );
-}
-
-export async function inviteToStudyGroup(
-  studyGroupId: number,
-  nickname: string,
-) {
-  return request<void>(`/api/study-groups/${studyGroupId}/invitations`, {
-    method: "POST",
-    headers: { ...(await csrfHeader()), "Content-Type": "application/json" },
-    body: JSON.stringify({ nickname }),
-  });
-}
-
-export async function respondToStudyGroupInvitation(
-  invitationId: number,
-  response: "accept" | "reject",
-) {
-  return request<void>(
-    `/api/study-group-invitations/${invitationId}/${response}`,
-    {
-      method: "POST",
-      headers: await csrfHeader(),
-    },
-  );
 }
