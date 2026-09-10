@@ -18,6 +18,7 @@ export function CreateStudyGroupTrigger({
   const [open, setOpen] = useState(false);
   const [name, setName] = useState("");
   const [description, setDescription] = useState("");
+  const [isPublic, setIsPublic] = useState(true);
   const [error, setError] = useState("");
   const [submitting, setSubmitting] = useState(false);
 
@@ -39,6 +40,7 @@ export function CreateStudyGroupTrigger({
       const { studyGroupId } = await createStudyGroup({
         name: trimmedName,
         description: trimmedDescription,
+        isPrivate: !isPublic,
       });
       setOpen(false);
       router.push(returnTo ?? `/study/${studyGroupId}`);
@@ -115,6 +117,15 @@ export function CreateStudyGroupTrigger({
               className="min-h-28 w-full resize-none rounded-xl border border-code-border bg-code-bg px-4 py-3 text-[13px] text-code-fg outline-none transition-colors placeholder:text-code-line hover:border-code-faint focus:border-accent"
             />
           </div>
+          <label className="flex items-center gap-2 text-[13px] text-code-fg">
+            <input
+              type="checkbox"
+              checked={isPublic}
+              onChange={(event) => setIsPublic(event.target.checked)}
+              className="size-4 accent-accent"
+            />
+            공개 목록에 표시하고 가입 신청 받기
+          </label>
           {error && (
             <p role="alert" className="text-[11.5px] text-red-400">
               {error}

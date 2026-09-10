@@ -45,6 +45,14 @@ export async function completeRegistration(input: RegistrationInput) {
   });
 }
 
+export async function changeNickname(nickname: string) {
+  return request<CurrentUser>("/api/users/nickname", {
+    method: "PATCH",
+    headers: { ...(await csrfHeader()), "Content-Type": "application/json" },
+    body: JSON.stringify({ nickname }),
+  });
+}
+
 export async function completeMobileLogin() {
   return request<MobileLoginComplete>("/api/mobile/auth/complete", {
     method: "POST",

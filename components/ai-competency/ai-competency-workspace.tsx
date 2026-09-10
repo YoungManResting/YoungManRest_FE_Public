@@ -5,9 +5,13 @@ import { Group, Panel, Separator } from "react-resizable-panels";
 
 import styles from "@/app/(web)/(study)/study.module.css";
 import layout from "./ai-competency-workspace.module.css";
+import { AiCompetencyChatComposer } from "./ai-competency-chat-composer";
+import { AiCompetencyClearFeed } from "./ai-competency-clear-feed";
 import { AiCompetencyNavigation } from "@/components/ai-competency/ai-competency-navigation";
+import { useAiCommunity } from "./use-ai-community";
 
 export function AiCompetencyWorkspace({ children }: { children: ReactNode }) {
+  const community = useAiCommunity();
   return (
     <div
       data-theme="light"
@@ -44,8 +48,33 @@ export function AiCompetencyWorkspace({ children }: { children: ReactNode }) {
           <Panel id="ai-competency-footer-panel" defaultSize={200} className="hidden min-h-0 md:block">
             <footer
               aria-label="AI 역량검사 푸터 패널"
-              className="size-full rounded-md border border-code-border bg-code-panel"
-            />
+              className="size-full"
+            >
+              <Group className="size-full" orientation="horizontal">
+                <Panel
+                  id="ai-competency-footer-sidebar-panel"
+                  defaultSize={300}
+                  maxSize={420}
+                  className="min-w-0"
+                >
+                  <aside
+                    aria-label="AI 역량검사 푸터 사이드 패널"
+                    className="size-full rounded-md border border-code-border bg-code-panel"
+                  >
+                    <AiCompetencyClearFeed clearEvents={community.clears} />
+                  </aside>
+                </Panel>
+                <Separator className="relative w-2 shrink-0 cursor-col-resize before:absolute before:inset-y-0 before:left-1/2 before:w-px before:-translate-x-1/2 before:bg-transparent hover:before:bg-accent-soft focus-visible:before:bg-accent-soft active:before:bg-accent-soft" />
+                <Panel id="ai-competency-footer-main-panel" className="min-w-0">
+                  <section
+                    aria-label="AI 역량검사 푸터 메인 패널"
+                    className="relative size-full overflow-hidden rounded-md border border-code-border bg-code-bg"
+                  >
+                    <AiCompetencyChatComposer community={community} />
+                  </section>
+                </Panel>
+              </Group>
+            </footer>
           </Panel>
         </Group>
       </div>
