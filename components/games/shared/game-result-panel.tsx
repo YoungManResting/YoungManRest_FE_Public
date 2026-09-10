@@ -70,7 +70,7 @@ function SaveNotice({
 
   if (saveStatus === "server") {
     return (
-      <p className="mt-4 text-center text-[13px] text-[#8b95a1]">기록을 계정에 저장했습니다.</p>
+      <p className="mt-4 text-center text-[13px] text-[#8b95a1]">게임 클리어 기록을 저장했습니다.</p>
     );
   }
 

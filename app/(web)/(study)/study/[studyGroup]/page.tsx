@@ -11,6 +11,8 @@ import {
   getStudyGroup,
   getStudyGroupDocuments,
   getStudyGroupMembers,
+  getPendingStudyGroupJoinRequests,
+  getPendingSentStudyGroupInvitations,
   getSourceCodeAnalyses,
   getSourceCodeAnalysisUsage,
   getStudySourceCodes,
@@ -62,15 +64,23 @@ export default async function StudyGroupPage({
 
   if (!Number.isSafeInteger(studyGroupId)) notFound();
 
-  const [studyGroup, user, studyGroupMembers, documents, sourceCodes] = await Promise.all([
+  const [studyGroup, user] = await Promise.all([
     getStudyGroup(studyGroupId),
     getSessionUser(),
-    getStudyGroupMembers(studyGroupId),
-    getStudyGroupDocuments(studyGroupId),
-    getStudySourceCodes(studyGroupId),
   ]);
 
   if (!studyGroup) notFound();
+
+  const canManage =
+    studyGroup.currentUserRole === "OWNER" ||
+    studyGroup.currentUserRole === "ADMIN";
+  const [studyGroupMembers, documents, sourceCodes, sentInvitations, pendingJoinRequests] = await Promise.all([
+    getStudyGroupMembers(studyGroupId),
+    getStudyGroupDocuments(studyGroupId),
+    getStudySourceCodes(studyGroupId),
+    canManage ? getPendingSentStudyGroupInvitations(studyGroupId) : Promise.resolve([]),
+    canManage ? getPendingStudyGroupJoinRequests(studyGroupId) : Promise.resolve([]),
+  ]);
 
   const sourceCodeId =
     tab === "visualization" && file?.startsWith("source-")
@@ -113,8 +123,11 @@ export default async function StudyGroupPage({
       <Workspace
         studyGroupId={studyGroup.studyGroupId}
         studyGroupName={studyGroup.studyGroupName}
-        isOwner={studyGroup.isOwner}
+        currentUserRole={studyGroup.currentUserRole}
+        isPrivate={studyGroup.isPrivate}
         studyGroupMembers={studyGroupMembers}
+        sentInvitations={sentInvitations}
+        pendingJoinRequests={pendingJoinRequests}
         documents={documents}
         initialSourceCodes={sourceCodes}
         currentUser={user}

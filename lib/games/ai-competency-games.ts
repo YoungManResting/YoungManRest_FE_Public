@@ -16,7 +16,7 @@ export function createGameSlug(title: string) {
     .replace(/^-+|-+$/g, "");
 }
 
-/** `gameKey`는 게임 모듈과 기록 저장(`/api/games/{gameKey}/sessions`)에서 쓰는 식별자다. */
+/** `gameKey`는 게임 모듈과 클리어 API에서 쓰는 식별자다. */
 export const GAMES = [
   { gameKey: "rps", title: "가위바위보", competencies: ["순발력", "판단력"], icon: Hand },
   { gameKey: "rotation", title: "도형 회전하기", competencies: ["공간지각력"], icon: Rotate3D },

@@ -5,8 +5,10 @@ import type {
   SourceCodeAnalysisUsage,
   StudyGroupDocument,
   StudyGroupInvitation,
+  StudyGroupJoinRequest,
   StudyGroupListItem,
   StudyGroupMember,
+  PublicStudyGroupListItem,
   StudySourceCodeSummary,
 } from "@/lib/study/types";
 
@@ -18,6 +20,14 @@ type StudyGroupListResponse = {
 
 type StudyGroupInvitationListResponse = {
   invitations: StudyGroupInvitation[];
+};
+
+type StudyGroupJoinRequestListResponse = {
+  joinRequests: StudyGroupJoinRequest[];
+};
+
+type PublicStudyGroupListResponse = {
+  studyGroups: PublicStudyGroupListItem[];
 };
 
 type StudyGroupMemberListResponse = {
@@ -97,6 +107,15 @@ export async function getStudyGroups(): Promise<StudyGroupListItem[]> {
   return studyGroups;
 }
 
+export async function getPublicStudyGroups(): Promise<
+  PublicStudyGroupListItem[]
+> {
+  const { studyGroups } = await get<PublicStudyGroupListResponse>(
+    "/api/study-groups/public?size=100",
+  );
+  return studyGroups;
+}
+
 export async function getStudyGroup(studyGroupId: number) {
   const studyGroups = await getStudyGroups();
 
@@ -159,11 +178,38 @@ export function createSourceCodeAnalysis(
   );
 }
 
-export async function getReceivedStudyGroupInvitations(): Promise<
+export async function getMyPendingStudyGroupInvitations(): Promise<
   StudyGroupInvitation[]
 > {
   const { invitations } = await get<StudyGroupInvitationListResponse>(
-    "/api/study-group-invitations",
+    "/api/users/me/study-group-invitations",
+  );
+  return invitations;
+}
+
+export async function getMyPendingStudyGroupJoinRequests(): Promise<
+  StudyGroupJoinRequest[]
+> {
+  const { joinRequests } = await get<StudyGroupJoinRequestListResponse>(
+    "/api/users/me/study-group-join-requests",
+  );
+  return joinRequests;
+}
+
+export async function getPendingStudyGroupJoinRequests(
+  studyGroupId: number,
+): Promise<StudyGroupJoinRequest[]> {
+  const { joinRequests } = await get<StudyGroupJoinRequestListResponse>(
+    `/api/study-groups/${studyGroupId}/join-requests`,
+  );
+  return joinRequests;
+}
+
+export async function getPendingSentStudyGroupInvitations(
+  studyGroupId: number,
+): Promise<StudyGroupInvitation[]> {
+  const { invitations } = await get<StudyGroupInvitationListResponse>(
+    `/api/study-groups/${studyGroupId}/invitations`,
   );
   return invitations;
 }
