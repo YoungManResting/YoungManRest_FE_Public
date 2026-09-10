@@ -26,7 +26,7 @@ function shuffle<T>(values: readonly T[]): T[] {
   }
   return result;
 }
-export function createAppointmentQuestion(round: AppointmentRound, index: number): AppointmentQuestion {
+export function createAppointmentQuestion(round: AppointmentRound, index: number, mode: GameMode = "real"): AppointmentQuestion {
   if (round === "bus") {
     const numbers = shuffle([
       ...shuffle(Array.from({ length: 9 }, (_, i) => String(i + 1))).slice(0, 2),
@@ -40,10 +40,10 @@ export function createAppointmentQuestion(round: AppointmentRound, index: number
       people: PEOPLE.map((name, i) => ({ name, picks: used.slice(i * 2, i * 2 + 2) })),
       // 공개 맛보기에는 5개·6개 보기가 모두 등장한다. 전체 문항의 전환 시점은
       // 다른 유형과 같은 기존 난이도 기준(6번째 문항)을 사용한다.
-      options: shuffle([answer, ...shuffle(used).slice(0, index < 5 ? 4 : 5)]), answer,
+      options: shuffle([answer, ...shuffle(used).slice(0, mode === "practice" || index >= 5 ? 5 : 4)]), answer,
     };
   }
-  const memoryLoad = index < 5 ? 3 : 4;
+  const memoryLoad = mode === "practice" ? round === "weekday" ? 3 : 4 : index < 5 ? 3 : 4;
   const pool = round === "weekday" ? DAYS : round === "place" ? Array.from({ length: 16 }, (_, i) => String(i)) : MENUS;
   const [answer, ...rest] = shuffle(pool);
   // 처음 두 사람에게 공통 오답도 주고, 세 번째 사람의 정보로 최종 정답을 가려낸다.

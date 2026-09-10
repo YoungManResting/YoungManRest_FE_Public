@@ -32,7 +32,7 @@ export function createPotionSetup(random: Random = Math.random, mode: GameMode =
   const order: number[] = [];
   // 짧은 연습에서도 같은 조합의 결과를 다시 관찰할 수 있도록 표본을 줄인다.
   // 조합 선택과 결과 확률은 공식 출제표가 아닌 위의 별도 학습 모델이다.
-  const sampledMasks = mode === "practice" ? shuffle([...masks], random).slice(0, 5) : masks;
+  const sampledMasks = mode === "practice" ? shuffle([...masks], random).slice(0, 3) : masks;
   while (order.length < questionCount) order.push(...shuffle([...sampledMasks], random));
   const seen = new Set<number>();
   const questions = order.slice(0, questionCount).map((mask, index): PotionQuestion => {
@@ -81,8 +81,16 @@ export function potionReducer(state: PotionState, action: PotionAction): PotionS
 export function createPotionResult({ mode, trials, durationMs }: { mode: GameMode; trials: PotionTrial[]; durationMs: number }) {
   const halfway = potionQuestionCount(mode) / 2;
   const optimalTrials = trials.map((t) => ({ ...t, isCorrect: t.optimalChoice }));
+  const observed = new Set<number>();
+  const first: PotionTrial[] = [];
+  const repeated: PotionTrial[] = [];
+  for (const trial of trials) {
+    (observed.has(trial.mask) ? repeated : first).push(trial);
+    if (trial.actualOutcome !== null) observed.add(trial.mask);
+  }
   const detail = { version: 2, answeredCount: trials.filter((t) => !t.timedOut).length, timeoutCount: trials.filter((t) => t.timedOut).length, optimal: summarizeAccuracy(optimalTrials),
     byHalf: [summarizeAccuracy(trials.filter((t) => t.index < halfway)), summarizeAccuracy(trials.filter((t) => t.index >= halfway))],
+    byExposure: { first: summarizeAccuracy(first), repeated: summarizeAccuracy(repeated) },
     byCombination: Array.from({ length: 14 }, (_, i) => ({ mask: i + 1, ...summarizeAccuracy(optimalTrials.filter((t) => t.mask === i + 1)) })),
     reversalAdaptation: Array.from(new Set(trials.filter((t) => t.reversed).map((t) => t.mask))).map((mask) => {
       const responses = trials.filter((t) => t.mask === mask && t.reversed && !t.timedOut);

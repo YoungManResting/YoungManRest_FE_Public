@@ -42,7 +42,7 @@ export function AppointmentGame({ isLoggedIn }: { isLoggedIn: boolean }) {
   const [state, dispatch] = useReducer(appointmentReducer, undefined, createInitialAppointmentState);
   const { phase, mode, roundIndex, question, personIndex, deadline, trials, startedAt, finishedAt } = state;
   const round = ROUNDS[roundIndex];
-  const startRound = useCallback(() => dispatch({ type: "START_ROUND", question: createAppointmentQuestion(round, 0), now: performance.now() }), [round]);
+  const startRound = useCallback(() => dispatch({ type: "START_ROUND", question: createAppointmentQuestion(round, 0, mode), now: performance.now() }), [round, mode]);
   const tick = useCallback(() => {
     if (question) dispatch({ type: "TICK", questionId: question.id, now: performance.now() });
   }, [question]);
@@ -51,11 +51,11 @@ export function AppointmentGame({ isLoggedIn }: { isLoggedIn: boolean }) {
     if (question) panelRef.current?.scrollIntoView({ block: "start", behavior: "instant" });
   }, [question]);
   const nextQuestion = useCallback(() => {
-    if (question) dispatch({ type: "NEXT_QUESTION", questionId: question.id, question: createAppointmentQuestion(mode === "practice" ? ROUNDS[Math.min(roundIndex + 1, ROUNDS.length - 1)] : round, mode === "practice" ? 0 : question.index + 1), now: performance.now() });
+    if (question) dispatch({ type: "NEXT_QUESTION", questionId: question.id, question: createAppointmentQuestion(mode === "practice" ? ROUNDS[Math.min(roundIndex + 1, ROUNDS.length - 1)] : round, mode === "practice" ? 0 : question.index + 1, mode), now: performance.now() });
   }, [round, roundIndex, question, mode]);
   useEffect(() => {
-    if (phase !== "FEEDBACK") return;
-    const timer = window.setTimeout(nextQuestion, mode === "practice" ? 10_000 : trials.at(-1)?.timedOut ? 1500 : 250);
+    if (phase !== "FEEDBACK" || mode === "practice") return;
+    const timer = window.setTimeout(nextQuestion, trials.at(-1)?.timedOut ? 1500 : 250);
     return () => window.clearTimeout(timer);
   }, [phase, mode, nextQuestion, trials]);
   const result = useMemo(() => phase === "RESULT" && startedAt !== null && finishedAt !== null
@@ -72,7 +72,7 @@ export function AppointmentGame({ isLoggedIn }: { isLoggedIn: boolean }) {
       { text: "1~3라운드는 세 사람 모두가 선호하는 항목을, 4라운드는 아무도 타지 않은 버스 번호를 선택하세요." },
     ]}
     mode={mode} onModeChange={(value) => dispatch({ type: "SELECT_MODE", mode: value })}
-    options={<p className={styles.modeHelp}>{mode === "practice" ? "연습: 문항별 피드백을 확인합니다. 닫기를 누르거나 10초가 지나면 다음 유형으로 넘어갑니다." : "실전: 정답 공개 없이 다음 문항으로 자동 이동합니다."}</p>}
+    options={<p className={styles.modeHelp}>{mode === "practice" ? "연습: 세 사람의 정보와 정답의 근거를 확인한 뒤 닫기를 누르면 다음 유형으로 넘어갑니다." : "실전: 정답 공개 없이 다음 문항으로 자동 이동합니다."}</p>}
     onStart={() => dispatch({ type: "START" })}
   /></GameShell>;
   if (result) return <GameShell><GameResultPanel result={result} summary={[MODE_LABEL[mode], formatSeconds(result.durationMs)].join(" · ")}
@@ -103,8 +103,12 @@ export function AppointmentGame({ isLoggedIn }: { isLoggedIn: boolean }) {
         {!(timedOut && mode === "real") ? <><h2 className={styles.prompt}>{memorizing ? question.people[personIndex].name : PROMPTS[round]}</h2>
         <Choices question={question} picks={memorizing ? question.people[personIndex].picks : undefined} answering={answering} answer={trial?.answer} selected={trial?.selected} onAnswer={(option) => dispatch({ type: "ANSWER", questionId: question.id, option, now: performance.now() })} /></> : null}
       </div>
-      {review && trial ? <GamePracticeFeedback correct={trial.isCorrect} timedOut={trial.timedOut} onClose={nextQuestion}>
+      {review && trial ? <GamePracticeFeedback correct={trial.isCorrect} timedOut={trial.timedOut} onClose={nextQuestion} autoAdvance={false}>
         <p>정답: {round === "place" ? `${Math.floor(Number(trial.answer) / 4) + 1}행 ${Number(trial.answer) % 4 + 1}열` : trial.answer}{round === "bus" ? "번 버스" : ""}</p>
+        <div className="mt-4 space-y-3 text-left text-sm">
+          {question.people.map((person) => <p key={person.name}><strong>{person.name}</strong>: {person.picks.map((pick, i) => <span key={pick}>{i ? " · " : ""}<span className={pick === trial.answer ? "font-bold text-blue-600" : undefined}>{round === "place" ? `${Math.floor(Number(pick) / 4) + 1}행 ${Number(pick) % 4 + 1}열` : pick}</span></span>)}</p>)}
+          <p>{round === "bus" ? "세 사람이 탄 번호를 모으면, 정답 번호는 그 안에 없습니다." : "첫 두 사람의 공통 항목을 남긴 뒤, 세 번째 사람도 고른 항목을 찾으세요."}</p>
+        </div>
       </GamePracticeFeedback> : null}
     </div>
     {timedOut && mode === "real" ? <GameTimeoutNotice /> : null}

@@ -27,20 +27,23 @@ export function getCorrectHand({
   return perspective === "ME" ? winningHand[givenHand] : losingHand[givenHand];
 }
 
-function pickPerspective(round: RpsRound): Perspective {
+function pickPerspective(round: RpsRound, practiced: readonly Perspective[]): Perspective {
   if (round === 1) return "ME";
   if (round === 2) return "OPPONENT";
+  if (practiced.length && !practiced.includes("ME")) return "ME";
+  if (practiced.length && !practiced.includes("OPPONENT")) return "OPPONENT";
   return Math.random() < 0.5 ? "ME" : "OPPONENT";
 }
 
 export function createRpsQuestion(
   round: RpsRound,
   startedAt: number,
+  practiced: readonly Perspective[] = [],
 ): RpsQuestion {
   return {
     id: crypto.randomUUID(),
     round,
-    perspective: pickPerspective(round),
+    perspective: pickPerspective(round, practiced),
     givenHand: HANDS[Math.floor(Math.random() * HANDS.length)],
     startedAt,
   };

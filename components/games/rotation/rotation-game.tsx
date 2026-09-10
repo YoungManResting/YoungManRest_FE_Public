@@ -143,6 +143,13 @@ export function RotationGame({ isLoggedIn }: { isLoggedIn: boolean }) {
           <div><ShapeFigure shape={question.shape} orientation={applySequence(question.before, steps)} label="내 답안의 최종 모양" /><span>내 답안의 결과</span></div>
           <p><strong>{trials.at(-1)?.isCorrect ? "정답입니다." : "목표 모양과 다릅니다."}</strong><br />가장 짧은 정답: {shortestSolution(question).map((operation) => OPERATION_LABELS[operation]).join(" → ")}</p>
         </div> : null}
+        {review ? <details key={question.id} className="my-4 rounded-2xl border border-slate-200 p-4">
+          <summary className="cursor-pointer font-semibold">정답의 중간 모양 확인</summary>
+          <ol className="mt-4 flex flex-wrap gap-4">{shortestSolution(question).map((operation, i, solution) => <li key={i} className="w-32 text-center text-sm">
+            <ShapeFigure shape={question.shape} orientation={applySequence(question.before, solution.slice(0, i + 1))} label={`${i + 1}단계: ${OPERATION_LABELS[operation]}`} />
+            <p>{i + 1}. {OPERATION_LABELS[operation]}</p>
+          </li>)}</ol>
+        </details> : null}
         {clicks >= CLICK_LIMIT && !feedback ? <p className={styles.notice} role="status">클릭 횟수를 모두 사용했습니다. 현재 답안을 제출하세요.</p> : null}
         <button type="button" className={styles.submit} disabled={feedback && !review} onClick={review ? nextQuestion : () => dispatch({ type: "SUBMIT", now: performance.now() })}>{review ? "다음 문제" : "답안 제출"}</button>
       </div>

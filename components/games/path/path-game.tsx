@@ -135,6 +135,11 @@ export function PathGame({ isLoggedIn }: { isLoggedIn: boolean }) {
           <div role="status" aria-live="polite">
             {message ? <p className={styles.feedback}>{message}</p> : null}
           </div>
+          {feedback && mode === "practice" ? <details key={puzzle.id} className="mx-auto my-5 max-w-xl rounded-2xl border border-slate-200 p-4">
+            <summary className="cursor-pointer font-semibold">정답 울타리와 경로 확인</summary>
+            <p className="my-3 text-sm">정답의 한 가지 예시입니다. 내 경로와 비교하고, 하나의 울타리를 여러 교통수단이 함께 사용하는지 확인하세요.</p>
+            <PathBoard puzzle={puzzle} fences={puzzle.solution} disabled showRoutes onFence={() => {}} />
+          </details> : null}
           <button
             type="button"
             className={styles.submit}

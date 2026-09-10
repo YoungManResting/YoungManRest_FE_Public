@@ -9,7 +9,7 @@ import { GameQuitButton, GameShell, GameStageCard } from "@/components/games/sha
 import { GameResultPanel } from "@/components/games/shared/game-result-panel";
 import { useGameSession } from "@/components/games/shared/use-game-session";
 import { useRoundClock } from "@/components/games/shared/use-round-clock";
-import { ANSWER_MS, CONFIDENCE_LABELS, GRID_SIZE, catQuestionCount, catChaseReducer, createCatQuestion, createCatResult, createInitialCatState, type Confidence } from "@/lib/games/cat-chase/cat-chase-engine";
+import { ANSWER_MS, CONFIDENCE_LABELS, GRID_SIZE, catQuestionCount, catChaseReducer, createCatQuestion, createCatResult, createInitialCatState, type Confidence, type CatQuestion, type CatTrial } from "@/lib/games/cat-chase/cat-chase-engine";
 import { formatReactionTime, formatSeconds, MODE_LABEL } from "@/lib/games/shared/game-labels";
 import styles from "@/components/games/cat-chase/cat-chase-game.module.css";
 
@@ -22,32 +22,36 @@ function Animal({ mouse = false }: { mouse?: boolean }) {
   </svg>;
 }
 
-function PracticeFeedback({ timedOut, correct, found, colorLabel, onClose }: { timedOut: boolean; correct: boolean; found: boolean; colorLabel: string; onClose: () => void }) {
+function PracticeFeedback({ question, trials, onClose }: { question: CatQuestion; trials: CatTrial[]; onClose: () => void }) {
   const ref = useRef<HTMLDialogElement>(null);
   useEffect(() => { ref.current?.showModal(); }, []);
   return <dialog ref={ref} className={styles.feedback} aria-labelledby="cat-feedback" onCancel={(event) => { event.preventDefault(); onClose(); }}>
-    <p>연습 피드백</p><div className={styles.feedbackMark} data-correct={correct} aria-hidden="true">{correct ? "✓" : "×"}</div><h2 id="cat-feedback">{timedOut ? "시간이 초과되었습니다." : correct ? "정답입니다." : "오답입니다."}</h2>
-    <p>{colorLabel} 칸의 고양이는 생쥐를 {found ? "찾았습니다." : "놓쳤습니다."}</p><p className={styles.help}>10초 후 자동으로 이어집니다.</p><button autoFocus className={styles.next} onClick={onClose}>닫기</button>
+    <p>연습 피드백</p><h2 id="cat-feedback">두 고양이의 위치를 확인하세요</h2>
+    <div className={styles.reviewGrid} aria-label="원래 생쥐 위치와 빨간색·파란색 목표 위치">
+      {Array.from({ length: GRID_SIZE ** 2 }, (_, i) => <div key={i} data-color={question.targets.red === i ? "red" : question.targets.blue === i ? "blue" : undefined} aria-label={`${Math.floor(i / GRID_SIZE) + 1}행 ${i % GRID_SIZE + 1}열: ${question.mice.includes(i) ? "생쥐 있음" : "생쥐 없음"}${question.targets.red === i ? ", 빨간 목표" : question.targets.blue === i ? ", 파란 목표" : ""}`}>{question.mice.includes(i) ? <Animal mouse /> : null}</div>)}
+    </div>
+    {trials.map((trial) => <p key={trial.color}>{trial.color === "red" ? "빨간" : "파란"} 칸: {trial.found ? "찾았다" : "놓쳤다"} · {trial.timedOut ? "시간 초과" : trial.isCorrect ? "정답" : "오답"}{trial.confidence ? ` · 내 확신: ${CONFIDENCE_LABELS[trial.confidence]}` : ""}</p>)}
+    <p className={styles.help}>생쥐가 있던 칸에 목표 고양이가 나타나면 ‘찾았다’입니다.</p><button autoFocus className={styles.next} onClick={onClose}>다음 문제</button>
   </dialog>;
 }
 
 export function CatChaseGame({ isLoggedIn }: { isLoggedIn: boolean }) {
   const [state, dispatch] = useReducer(catChaseReducer, undefined, createInitialCatState);
   const { phase, mode, question, color, deadline, trials, startedAt, finishedAt } = state;
-  const start = useCallback(() => dispatch({ type: "START_ROUND", question: createCatQuestion(0), now: performance.now() }), []);
+  const start = useCallback(() => dispatch({ type: "START_ROUND", question: createCatQuestion(0, mode), now: performance.now() }), [mode]);
   const tick = useCallback(() => { if (question) dispatch({ type: "TICK", questionId: question.id, phase, color, now: performance.now() }); }, [question, phase, color]);
   const remaining = useRoundClock(deadline, tick);
-  const next = useCallback(() => { if (question) dispatch({ type: "CONTINUE", questionId: question.id, color, question: createCatQuestion(question.index + 1), now: performance.now() }); }, [question, color]);
+  const next = useCallback(() => { if (question) dispatch({ type: "CONTINUE", questionId: question.id, color, question: createCatQuestion(question.index + 1, mode), now: performance.now() }); }, [question, color, mode]);
   useEffect(() => {
-    if (phase !== "FEEDBACK") return;
-    const timer = window.setTimeout(next, mode === "practice" ? 10_000 : trials.at(-1)?.timedOut ? 1500 : 250);
+    if (phase !== "FEEDBACK" || (mode === "practice" && color === "blue")) return;
+    const timer = window.setTimeout(next, mode === "practice" ? 250 : trials.at(-1)?.timedOut ? 1500 : 250);
     return () => window.clearTimeout(timer);
-  }, [phase, mode, next, trials]);
+  }, [phase, mode, color, next, trials]);
   const result = useMemo(() => phase === "RESULT" && startedAt !== null && finishedAt !== null ? createCatResult({ mode, trials, durationMs: Math.round(finishedAt - startedAt) }) : null, [phase, mode, trials, startedAt, finishedAt]);
   const { saveStatus, localHistory } = useGameSession({ result, isLoggedIn });
   if (phase === "INTRO") return <GameShell><GameIntro description={<>생쥐 무리의 위치를 기억하고, 두 고양이가 생쥐를 찾았는지 <strong>판단과 확신도를 함께</strong> 응답하세요.</>}
     rules={[{ text: "6×6 격자에 생쥐 무리가 1초 동안 나타나고, 같은 수의 고양이 무리로 바뀝니다." }, { text: "빨간 칸과 파란 칸의 고양이가 생쥐가 있던 위치에 등장했는지 기억하세요." }, { text: "격자가 사라지면 빨간색 → 파란색 순서로 각각 3초 안에 답합니다." }, { text: "놓쳤다/찾았다 중 하나를 고르고, 확신하는 정도를 4단계로 표시하세요. 연습은 3문항·6번 판단, 실전은 20문항·40번 판단합니다." }]}
-    mode={mode} onModeChange={(value) => dispatch({ type: "SELECT_MODE", mode: value })} options={<p className={styles.help}>{mode === "practice" ? "연습: 각 판단 후 피드백을 확인합니다. 10초 후 자동으로 이어집니다." : "실전: 정답 공개 없이 자동으로 진행합니다."}</p>} onStart={() => dispatch({ type: "START" })} /></GameShell>;
+    mode={mode} onModeChange={(value) => dispatch({ type: "SELECT_MODE", mode: value })} options={<p className={styles.help}>{mode === "practice" ? "연습: 생쥐 수가 늘어나는 세 배치를 경험합니다. 두 색에 모두 답한 뒤 원래 위치와 판단을 함께 복기합니다." : "실전: 정답 공개 없이 자동으로 진행합니다."}</p>} onStart={() => dispatch({ type: "START" })} /></GameShell>;
   if (result) return <GameShell><GameResultPanel result={result} summary={`${MODE_LABEL[mode]} · ${formatSeconds(result.durationMs)}`}
     metrics={[{ label: "평균 반응 속도", value: formatReactionTime(result.averageReactionTimeMs) }, { label: "시간 초과", value: `${result.detail.timeoutCount}회` }, { label: "확신도별 정확도 차이", value: result.detail.confidenceAccuracyGap === null ? "표본 부족" : `${result.detail.confidenceAccuracyGap}%p` }]}
     breakdowns={[{ title: "고양이별 정확도", rows: result.detail.byColor.map(({ color: c, ...stat }) => ({ label: c === "red" ? "빨간 칸" : "파란 칸", stat })) }, { title: "확신도별 정확도 (연습 참고용)", rows: [{ label: "확실하다 · 매우 확실하다", stat: result.detail.confident }, { label: "불확실하다 · 조금 확실하다", stat: result.detail.uncertain }] }]}
@@ -59,7 +63,7 @@ export function CatChaseGame({ isLoggedIn }: { isLoggedIn: boolean }) {
   const answering = phase === "ANSWERING";
   const last = trials.at(-1);
   const timedOut = phase === "FEEDBACK" && last?.timedOut;
-  const review = phase === "FEEDBACK" && mode === "practice" && last;
+  const review = phase === "FEEDBACK" && mode === "practice" && color === "blue";
   const colorLabel = color === "red" ? "빨간" : "파란";
   return <section className={styles.surface} aria-label="고양이 술래잡기 게임">
     <div ref={revealGamePanel} className={styles.panel}>
@@ -77,7 +81,7 @@ export function CatChaseGame({ isLoggedIn }: { isLoggedIn: boolean }) {
           </div></div>)}</div></>}
       </div>
     </div>
-    {review ? <PracticeFeedback timedOut={last.timedOut} correct={last.isCorrect} found={last.found} colorLabel={colorLabel} onClose={next} /> : null}
+    {review ? <PracticeFeedback question={question} trials={trials.filter((trial) => trial.questionId === question.id)} onClose={next} /> : null}
     {phase === "FEEDBACK" && mode === "real" && last?.timedOut ? <GameTimeoutNotice /> : null}
     <p className={styles.help}>{MODE_LABEL[mode]} · {question.mice.length}마리 · 빨간색 → 파란색 순서로 판단하세요.</p><GameQuitButton onQuit={() => dispatch({ type: "RESET" })} />
   </section>;

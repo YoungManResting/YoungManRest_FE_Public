@@ -20,9 +20,9 @@ function shuffle<T>(items: T[]): T[] {
   for (let i = items.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [items[i], items[j]] = [items[j], items[i]]; }
   return items;
 }
-export function createCatQuestion(index: number): CatQuestion {
+export function createCatQuestion(index: number, mode: GameMode = "real"): CatQuestion {
   const cells = Array.from({ length: GRID_SIZE ** 2 }, (_, i) => i);
-  const count = 4 + Math.round(14 * Math.pow(Math.min(index, QUESTION_COUNT - 1) / (QUESTION_COUNT - 1), 1.3));
+  const count = 4 + Math.round(14 * Math.pow(Math.min(index, catQuestionCount(mode) - 1) / (catQuestionCount(mode) - 1), 1.3));
   const mice = shuffle([...cells]).slice(0, count);
   const targets = {} as Record<CatColor, number>;
   for (const color of COLORS) {

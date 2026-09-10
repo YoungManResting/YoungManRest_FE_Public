@@ -31,7 +31,7 @@ export type NumberPressState = {
   phase: "INTRO" | "ROUND_INTRO" | "READY" | "PLAYING" | "FEEDBACK" | "ROUND_END" | "RESULT";
   mode: GameMode; round: NumberRound; board: NumberBoard | null; cursor: number; clicked: number[];
   signalAt: number | null; activeAt: number | null; roundEndsAt: number | null; trials: PressTrial[];
-  startedAt: number | null; finishedAt: number | null;
+  startedAt: number | null; finishedAt: number | null; pausedRemainingMs: number | null;
 };
 export type NumberPressAction =
   | { type: "SELECT_MODE"; mode: GameMode } | { type: "START" } | { type: "RESET" }
@@ -41,7 +41,7 @@ export type NumberPressAction =
   | { type: "NEXT_BOARD"; boardId: string; board: NumberBoard; now: number }
   | { type: "FINISH_ROUND"; now: number } | { type: "NEXT_ROUND"; now: number };
 export function createInitialNumberPressState(): NumberPressState {
-  return { phase: "INTRO", mode: "practice", round: 1, board: null, cursor: 0, clicked: [], signalAt: null, activeAt: null, roundEndsAt: null, trials: [], startedAt: null, finishedAt: null };
+  return { phase: "INTRO", mode: "practice", round: 1, board: null, cursor: 0, clicked: [], signalAt: null, activeAt: null, roundEndsAt: null, trials: [], startedAt: null, finishedAt: null, pausedRemainingMs: null };
 }
 function beginBoard(state: NumberPressState, board: NumberBoard, now: number): NumberPressState {
   return { ...state, phase: "READY", board, cursor: 0, clicked: [], signalAt: now + board.readyMs, activeAt: null };
@@ -53,7 +53,9 @@ function over(state: NumberPressState, now: number) { return state.roundEndsAt !
 function evaluate(state: NumberPressState, clicked: number[], reason: FailureReason | null, now: number): NumberPressState {
   const isCorrect = reason === null;
   const elapsed = state.activeAt === null ? null : Math.max(0, Math.round(now - state.activeAt));
-  return { ...state, phase: "FEEDBACK", clicked, signalAt: null, trials: [...state.trials, {
+  return { ...state, phase: "FEEDBACK", clicked, signalAt: null,
+    pausedRemainingMs: state.mode === "practice" ? Math.max(0, state.roundEndsAt! - now) : null,
+    roundEndsAt: state.mode === "practice" ? null : state.roundEndsAt, trials: [...state.trials, {
     boardId: state.board!.id, round: state.round, isCorrect, reason, clicked,
     reactionTimeMs: isCorrect && state.round === 1 ? elapsed : null,
     completionTimeMs: isCorrect && state.round === 2 ? elapsed : null,
@@ -82,11 +84,13 @@ export function numberPressReducer(state: NumberPressState, action: NumberPressA
     }
     case "NEXT_BOARD":
       if (state.phase !== "FEEDBACK" || !state.board || state.board.id !== action.boardId || action.board.round !== state.round) return state;
-      return over(state, action.now) ? finishRound(state) : beginBoard(state, action.board, action.now);
+      return over(state, action.now) ? finishRound(state) : beginBoard({ ...state,
+        roundEndsAt: state.pausedRemainingMs !== null ? action.now + state.pausedRemainingMs : state.roundEndsAt,
+        pausedRemainingMs: null }, action.board, action.now);
     case "FINISH_ROUND": return over(state, action.now) ? finishRound(state) : state;
     case "NEXT_ROUND":
       if (state.phase !== "ROUND_END") return state;
-      return state.mode === "real" && state.round === 1 ? { ...state, phase: "ROUND_INTRO", round: 2 } : { ...state, phase: "RESULT", finishedAt: action.now };
+      return state.round === 1 ? { ...state, phase: "ROUND_INTRO", round: 2 } : { ...state, phase: "RESULT", finishedAt: action.now };
     case "RESET": return { ...createInitialNumberPressState(), mode: state.mode };
   }
 }

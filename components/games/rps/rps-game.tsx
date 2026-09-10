@@ -29,7 +29,7 @@ import {
   type RpsPhase,
 } from "@/lib/games/rps/rps-reducer";
 import { createRpsResult } from "@/lib/games/rps/rps-result";
-import type { Hand, RpsResponse } from "@/lib/games/rps/rps-types";
+import type { Hand, RpsResponse, RpsQuestion } from "@/lib/games/rps/rps-types";
 import {
   formatReactionTime,
   formatSeconds,
@@ -75,7 +75,7 @@ function getChoiceState(
   return "disabled";
 }
 
-function PracticeFeedback({ response, onClose }: { response: RpsResponse; onClose: () => void }) {
+function PracticeFeedback({ response, question, onClose }: { response: RpsResponse; question: RpsQuestion; onClose: () => void }) {
   const dialog = useRef<HTMLDialogElement>(null);
   useEffect(() => { dialog.current?.showModal(); }, []);
   return <dialog ref={dialog} className={styles.feedbackDialog} aria-labelledby="rps-feedback-title" onCancel={(event) => { event.preventDefault(); onClose(); }}>
@@ -83,6 +83,7 @@ function PracticeFeedback({ response, onClose }: { response: RpsResponse; onClos
     <div className={styles.feedbackMark} data-correct={response.isCorrect} aria-hidden="true">{response.isCorrect ? "✓" : "×"}</div>
     <h2 id="rps-feedback-title">{response.selectedHand === null ? "시간이 초과되었습니다." : response.isCorrect ? "정답입니다." : "오답입니다."}</h2>
     <p>정답은 {HAND_LABEL[response.correctHand]}입니다.</p>
+    <p>{question.perspective === "ME" ? `상대가 ${HAND_LABEL[question.givenHand]}를 냈으므로, 내가 이기는 ${HAND_LABEL[response.correctHand]}를 고릅니다.` : `내 손 ${HAND_LABEL[question.givenHand]}에 지는 ${HAND_LABEL[response.correctHand]}를 상대의 손으로 골라야 내가 이깁니다.`}</p>
     <p className={styles.help}>10초 후 자동으로 이어집니다.</p>
     <button autoFocus className={styles.feedbackClose} onClick={onClose}>닫기</button>
   </dialog>;
@@ -138,13 +139,13 @@ export function RpsGame({ isLoggedIn }: { isLoggedIn: boolean }) {
       dispatch({
         type: "NEXT_QUESTION",
         questionId: question.id,
-        question: createRpsQuestion(currentRound, now),
+        question: createRpsQuestion(currentRound, now, mode === "practice" ? responses.map((response) => response.perspective) : []),
         now,
       });
     }, FEEDBACK_MS[mode]);
 
     return () => window.clearTimeout(timer);
-  }, [currentRound, mode, phase, question]);
+  }, [currentRound, mode, phase, question, responses]);
 
   // 라운드가 끝나면 다음 라운드 또는 결과로 이동한다.
   useEffect(() => {
@@ -326,9 +327,9 @@ export function RpsGame({ isLoggedIn }: { isLoggedIn: boolean }) {
         })}
       </div>
 
-      {isPractice && phase === "ANSWER_EVALUATED" && lastResponse ? <PracticeFeedback response={lastResponse} onClose={() => {
+      {isPractice && phase === "ANSWER_EVALUATED" && lastResponse ? <PracticeFeedback response={lastResponse} question={question} onClose={() => {
         const now = performance.now();
-        dispatch({ type: "NEXT_QUESTION", questionId: question.id, question: createRpsQuestion(currentRound, now), now });
+        dispatch({ type: "NEXT_QUESTION", questionId: question.id, question: createRpsQuestion(currentRound, now, responses.map((response) => response.perspective)), now });
       }} /> : null}
 
       </div></div>
