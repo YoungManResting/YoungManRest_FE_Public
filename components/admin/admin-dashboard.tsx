@@ -95,9 +95,9 @@ export async function AdminDashboard() {
         </div>
       </div>
       <AdminDataTable
-        columns={[{ label: "사용자 ID" }, { label: "닉네임" }, { label: "가입일" }, { label: "가입 경로" }, { label: "최근 활동" }]}
+        columns={[{ label: "사용자 ID" }, { label: "닉네임" }, { label: "최근 활동" }, { label: "가입일" }, { label: "가입 경로" }]}
         emptyMessage="표시할 사용자가 없습니다."
-        renderCells={(user) => [user.userId, user.nickname ?? "-", formatDateTime(user.createdAt), user.oauthProvider ? OAUTH_PROVIDER_LABELS[user.oauthProvider] : "-", user.lastActiveAt ? formatDateTime(user.lastActiveAt) : "-"]}
+        renderCells={(user) => [user.userId, user.nickname ?? "-", user.lastActiveAt ? formatDateTime(user.lastActiveAt) : "-", formatDateTime(user.createdAt), user.oauthProvider ? OAUTH_PROVIDER_LABELS[user.oauthProvider] : "-"]}
         rows={usersByRecentActivity.map((user) => ({ ...user, id: user.userId }))}
       />
     </section>

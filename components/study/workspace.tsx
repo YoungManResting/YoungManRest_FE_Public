@@ -287,6 +287,7 @@ export function Workspace({
             tree={studyWorkspace.tree}
             files={fileMap}
             showAddProblem={studyWorkspace.problems.length === 0}
+            nickname={currentUser?.nickname}
           />
         }
       >

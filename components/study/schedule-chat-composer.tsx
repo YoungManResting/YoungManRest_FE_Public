@@ -3,6 +3,8 @@
 import { useLayoutEffect, useRef, useState } from "react";
 import { ArrowUp, X } from "lucide-react";
 import Image from "next/image";
+import ReactMarkdown from "react-markdown";
+import remarkGfm from "remark-gfm";
 
 import { sendScheduleAgentMessage } from "@/lib/study/api";
 import type { ScheduleAgentWeek } from "@/lib/study/types";
@@ -142,15 +144,21 @@ export function ScheduleChatComposer({
                         />
                       </span>
                     )}
-                    <p
+                    <div
                       className={`max-w-[78%] whitespace-pre-wrap break-words rounded-2xl px-3 py-2 text-[12px] leading-5 ${
                         chat.role === "user"
                           ? "rounded-br-md bg-accent text-white"
-                          : "rounded-bl-md bg-code-raised text-code-fg"
+                          : "rounded-bl-md bg-code-raised text-code-fg [&_a]:text-accent-soft [&_a]:underline [&_a]:underline-offset-2 [&_code]:rounded [&_code]:bg-code-bg [&_code]:px-1 [&_code]:font-mono [&_code]:text-[11px] [&_h1]:mb-2 [&_h1]:text-[16px] [&_h1]:font-semibold [&_h2]:mb-1.5 [&_h2]:text-[14px] [&_h2]:font-semibold [&_h3]:mb-1 [&_h3]:text-[13px] [&_h3]:font-semibold [&_li]:ml-4 [&_ol]:list-decimal [&_ol]:space-y-0.5 [&_pre]:my-2 [&_pre]:overflow-x-auto [&_pre]:rounded-md [&_pre]:bg-code-bg [&_pre]:p-2 [&_pre_code]:bg-transparent [&_pre_code]:p-0 [&_ul]:list-disc [&_ul]:space-y-0.5"
                       }`}
                     >
-                      {chat.text}
-                    </p>
+                      {chat.role === "assistant" ? (
+                        <ReactMarkdown remarkPlugins={[remarkGfm]}>
+                          {chat.text}
+                        </ReactMarkdown>
+                      ) : (
+                        chat.text
+                      )}
+                    </div>
                   </div>
                 ))
               )}

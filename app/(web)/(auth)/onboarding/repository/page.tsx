@@ -5,7 +5,7 @@ import { ConnectRepositoryForm } from "@/components/onboarding/connect-repositor
 import { getSessionUser } from "@/lib/session";
 
 export const metadata: Metadata = {
-  title: "GitHub 저장소 연결 — 쉬었음.com",
+  title: "GitHub 저장소 연결 - 쉬었음.com",
   description: "GitHub 저장소를 연결하세요.",
 };
 

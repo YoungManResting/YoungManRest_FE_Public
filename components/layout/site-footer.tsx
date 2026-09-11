@@ -27,6 +27,7 @@ const SECTIONS: FooterSection[] = [
   {
     title: "정보",
     links: [
+      { label: "What Is", href: "/what-is" },
       { label: "문의하기", href: "/form/support" },
       { label: "사이트맵", href: "/sitemap.xml" },
     ],
