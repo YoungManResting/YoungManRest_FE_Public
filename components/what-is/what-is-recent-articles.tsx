@@ -4,20 +4,34 @@ import type { WhatIsArticleSummary } from "@/lib/what-is/articles";
 
 type WhatIsRecentArticlesProps = {
   articles: WhatIsArticleSummary[];
+  layout?: "index" | "detail";
+  maxItems?: number;
+  title?: string;
 };
 
-/** What Is에 최근 추가된 설명 글을 최대 세 개까지 보여 준다. */
-export function WhatIsRecentArticles({ articles }: WhatIsRecentArticlesProps) {
+/** What Is에 최근 추가된 설명 글을 지정된 개수까지 보여 준다. */
+export function WhatIsRecentArticles({
+  articles,
+  layout = "index",
+  maxItems = 3,
+  title = "최근 게시물",
+}: WhatIsRecentArticlesProps) {
+  const isDetailLayout = layout === "detail";
+
   return (
     <section className="pb-24 pt-20 sm:pb-32 sm:pt-28">
-      <div className="mx-auto w-full max-w-[1296px] px-6">
-        <div className="mb-10 sm:mb-12">
-          <h2 className="text-2xl font-bold tracking-[-0.04em] text-[#1d1d1f] sm:text-3xl">
-            최근 게시물
+      <div className={isDetailLayout ? "w-full" : "mx-auto w-full max-w-[1296px] px-6"}>
+        <div className={isDetailLayout ? "mb-5" : "mb-10 sm:mb-12"}>
+          <h2
+            className={`text-2xl font-bold tracking-[-0.04em] text-[#1d1d1f] ${
+              isDetailLayout ? "" : "sm:text-3xl"
+            }`}
+          >
+            {title}
           </h2>
         </div>
-        <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-          {articles.slice(0, 3).map((article) => (
+        <div className={isDetailLayout ? "grid gap-4" : "grid gap-4 md:grid-cols-2 xl:grid-cols-3"}>
+          {articles.slice(0, maxItems).map((article) => (
             <Link
               key={article.slug}
               href={`/what-is/${encodeURIComponent(article.slug)}`}

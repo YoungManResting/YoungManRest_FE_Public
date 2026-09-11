@@ -1,70 +1,41 @@
-import { readFile } from "node:fs/promises";
-import path from "node:path";
+import type { WhatIsArticleData } from "@/lib/what-is/types";
 
-const ARTICLE_FILES = [
-  "\uC624\uD508\uC18C\uC2A4\uC640_GitHub_\uD0C4\uC0DD_\uC131\uC7A5_\uC218\uC775\uAD6C\uC870.md",
-];
+const API_BASE_URL = process.env.API_BASE_URL ?? "http://127.0.0.1:8080";
 
 export type WhatIsTableOfContentsItem = {
   id: string;
   level: 2 | 3;
   title: string;
 };
-
 export type WhatIsArticleSummary = {
   slug: string;
   title: string;
   description: string;
+  updatedAt: string;
 };
 
 export async function getWhatIsArticleSummaries(): Promise<WhatIsArticleSummary[]> {
-  const articles = await Promise.all(
-    ARTICLE_FILES.map(async (fileName) => {
-      const markdown = await readFile(
-        path.join(process.cwd(), "content", "what-is", fileName),
-        "utf8",
-      );
-      const title = getWhatIsArticleTitle(markdown);
-
-      if (!title) {
-        return null;
-      }
-
-      return {
-        slug: getWhatIsArticleSlug(title),
-        title,
-        description: getWhatIsArticleDescription(markdown),
-      };
-    }),
-  );
-
-  return articles.filter(
-    (article): article is WhatIsArticleSummary => article !== null,
-  );
+  const response = await fetch(`${API_BASE_URL}/api/what-is/articles`, { cache: "no-store" });
+  if (!response.ok) throw new Error("게시글 목록을 불러오지 못했습니다.");
+  const articles: WhatIsArticleData[] = await response.json();
+  return articles.map((article) => ({
+    slug: article.slug, title: article.title, description: article.metaDescription,
+    updatedAt: article.updatedAt,
+  }));
 }
 
-export async function getWhatIsArticle(slug: string) {
-  const decodedSlug = decodeURIComponent(slug);
-
-  for (const fileName of ARTICLE_FILES) {
-    const markdown = await readFile(
-      path.join(process.cwd(), "content", "what-is", fileName),
-      "utf8",
-    );
-    const title = getWhatIsArticleTitle(markdown);
-
-    if (title && getWhatIsArticleSlug(title) === decodedSlug) {
-      return markdown;
-    }
+export async function getWhatIsArticle(slug: string): Promise<WhatIsArticleData | null> {
+  let decodedSlug: string;
+  try {
+    decodedSlug = decodeURIComponent(slug);
+  } catch {
+    return null;
   }
-
-  return null;
-}
-
-export async function getWhatIsArticleSlugs() {
-  const articles = await getWhatIsArticleSummaries();
-
-  return articles.map((article) => article.slug);
+  if (!/^[\p{L}\p{N}-]+$/u.test(decodedSlug)) return null;
+  const response = await fetch(`${API_BASE_URL}/api/what-is/articles/${encodeURIComponent(decodedSlug)}`, { cache: "no-store" });
+  if (response.status === 404) return null;
+  if (!response.ok) throw new Error("게시글을 불러오지 못했습니다.");
+  return response.json();
 }
 
 export function getWhatIsTableOfContents(markdown: string): WhatIsTableOfContentsItem[] {
@@ -75,30 +46,4 @@ export function getWhatIsTableOfContents(markdown: string): WhatIsTableOfContent
       title,
     }),
   );
-}
-
-export function getWhatIsArticleTitle(markdown: string) {
-  const title = markdown.match(/^#\s+(.+)$/m)?.[1];
-
-  if (!title) {
-    return null;
-  }
-
-  return title.trim();
-}
-
-function getWhatIsArticleDescription(markdown: string) {
-  const [, ...sections] = markdown.split(/\n{2,}/);
-  const description = sections.find(
-    (section) => !section.startsWith("#") && !section.startsWith("-"),
-  );
-
-  return description?.replace(/\n/g, " ").trim() ?? "";
-}
-
-export function getWhatIsArticleSlug(title: string) {
-  return title
-    .trim()
-    .replace(/[^\p{L}\p{N}]+/gu, "-")
-    .replace(/^-+|-+$/g, "");
 }

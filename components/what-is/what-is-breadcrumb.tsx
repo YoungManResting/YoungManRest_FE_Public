@@ -5,7 +5,7 @@ export function WhatIsBreadcrumb({ currentTitle }: { currentTitle: string }) {
   return (
     <nav aria-label="Breadcrumb" className="mb-8">
       <ol className="m-0 flex list-none items-center p-0 text-base">
-        <li className="inline-flex items-center">
+        <li className="inline-flex shrink-0 items-center whitespace-nowrap">
           <Link
             href="/"
             className="text-[rgba(3,24,50,0.56)] no-underline transition-colors hover:text-[#3182f6]"
@@ -17,7 +17,7 @@ export function WhatIsBreadcrumb({ currentTitle }: { currentTitle: string }) {
             className="mx-1 size-4 text-[rgba(3,24,50,0.36)]"
           />
         </li>
-        <li>
+        <li className="shrink-0 whitespace-nowrap">
           <Link
             href="/what-is"
             className="text-[#1a1f29] no-underline transition-colors hover:text-[#3182f6]"
