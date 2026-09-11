@@ -16,6 +16,7 @@ const MENUS: MenuItem[] = [
   { label: "스터디", href: "/study" },
   { label: "AI 역량검사", href: "/ai-%EC%97%AD%EB%9F%89%EA%B2%80%EC%82%AC" },
   { label: "커뮤니티", href: "/community" },
+  { label: "What Is", href: "/what-is" },
   { label: "Todo", href: "/todolist" },
   { label: "만다라트", href: "/mandalart" },
 ];

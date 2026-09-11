@@ -2,6 +2,9 @@
 
 import { ChevronDown } from "lucide-react";
 import { useEffect, useState } from "react";
+import ReactMarkdown from "react-markdown";
+import rehypeKatex from "rehype-katex";
+import remarkMath from "remark-math";
 
 import type { WhatIsTableOfContentsItem } from "@/lib/what-is/articles";
 
@@ -20,6 +23,21 @@ function groupTableOfContents(items: WhatIsTableOfContentsItem[]) {
 
     return groups;
   }, []);
+}
+
+function WhatIsTableOfContentsTitle({ title }: { title: string }) {
+  return (
+    <ReactMarkdown
+      components={{
+        a: ({ children }) => <span>{children}</span>,
+        p: ({ children }) => <span>{children}</span>,
+      }}
+      remarkPlugins={[remarkMath]}
+      rehypePlugins={[rehypeKatex]}
+    >
+      {title}
+    </ReactMarkdown>
+  );
 }
 
 export function WhatIsTableOfContents({
@@ -90,7 +108,7 @@ export function WhatIsTableOfContents({
                       active ? "text-[#3182f6]" : "text-[#4e5968]"
                     }`}
                   >
-                    {group.item.title}
+                    <WhatIsTableOfContentsTitle title={group.item.title} />
                   </a>
                   {group.children.length > 0 ? (
                     <button
@@ -119,7 +137,7 @@ export function WhatIsTableOfContents({
                               : "text-[#8b95a1]"
                           }`}
                         >
-                          {item.title}
+                          <WhatIsTableOfContentsTitle title={item.title} />
                         </a>
                       </li>
                     ))}
