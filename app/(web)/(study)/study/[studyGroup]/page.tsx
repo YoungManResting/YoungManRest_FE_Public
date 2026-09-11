@@ -45,7 +45,7 @@ export async function generateMetadata({
   const studyGroup = await findStudyGroup(studyGroupParam);
 
   return {
-    title: `${studyGroup.studyGroupName} — 쉬었음.com`,
+    title: `${studyGroup.studyGroupName} - 쉬었음.com`,
   };
 }
 

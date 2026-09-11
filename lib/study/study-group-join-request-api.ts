@@ -1,6 +1,8 @@
 import { csrfHeader, request } from "@/lib/api-client";
+import type { StudyGroupJoinRequest } from "@/lib/study/types";
+
 export async function submitStudyGroupJoinRequest(studyGroupId: number) {
-  return request<void>(`/api/study-groups/${studyGroupId}/join-requests`, {
+  return request<StudyGroupJoinRequest>(`/api/study-groups/${studyGroupId}/join-requests`, {
     method: "POST",
     headers: await csrfHeader(),
   });

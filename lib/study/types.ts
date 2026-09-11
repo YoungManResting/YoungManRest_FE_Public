@@ -6,12 +6,19 @@ export type StudyGroupListItem = {
   memberCount: number;
   currentUserRole: StudyGroupRole;
   isPrivate: boolean;
+  capacity: number;
+  description: string;
+  /** 대표 이미지 URL. 없으면 카드가 fallback 이미지를 쓴다. */
+  imageUrl?: string | null;
 };
 
 export type PublicStudyGroupListItem = {
   studyGroupId: number;
   studyGroupName: string;
   memberCount: number;
+  capacity: number;
+  description: string;
+  imageUrl?: string | null;
 };
 
 export type StudyGroupInvitation = {
