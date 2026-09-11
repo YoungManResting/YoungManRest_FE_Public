@@ -14,7 +14,11 @@ export type WhatIsArticleData = WhatIsTopic & {
   metaTitle: string;
   metaDescription: string;
   primaryKeywords: string[];
-  faqs: { question: string; answer: string }[];
+  faqs: {
+    question: string;
+    answer: string;
+    citations: { title: string; url: string }[];
+  }[];
   sources: { title: string; url: string }[];
   publishedAt: string;
   updatedAt: string;
