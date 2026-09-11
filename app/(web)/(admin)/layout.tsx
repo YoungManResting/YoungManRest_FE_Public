@@ -7,7 +7,6 @@ const ADMIN_NAVIGATION: AdminNavItem[] = [
   { label: "폼", href: "/admin/forms" },
   { label: "클라우드", href: "/admin/cloud" },
   { label: "ERD", href: "/admin/erd" },
-  { label: "Tech", href: "/admin/tech" },
   { label: "What Is", href: "/admin/what-is" },
 ];
 
