@@ -6,6 +6,7 @@ const SITEMAP_PATHS = [
   "/sitemaps/sitemap-ai-competency.xml",
   "/sitemaps/sitemap-study.xml",
   "/sitemaps/sitemap-community.xml",
+  "/sitemaps/sitemap-what-is.xml",
   "/sitemaps/sitemap-legal.xml",
 ];
 
