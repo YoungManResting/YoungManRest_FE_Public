@@ -25,7 +25,7 @@ export async function generateMetadata({
 
   const content = GAME_SEO_CONTENT[game.title];
   const pagePath = `/ai-역량검사/${createGameSlug(game.title)}`;
-  const title = `${game.title} AI 역량검사 게임 연습 방법 | 쉬었음.com`;
+  const title = `${game.title} AI 역량검사 게임 연습 방법 - 쉬었음.com`;
 
   return {
     title,

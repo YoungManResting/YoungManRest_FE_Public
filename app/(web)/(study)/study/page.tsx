@@ -7,8 +7,13 @@ import { StudyHome } from "@/components/study/study-home";
 import { StudyHeader } from "@/components/study/study-header";
 import { getSessionUser } from "@/lib/session";
 
-export default async function StudyPage() {
+export default async function StudyPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ q?: string }>;
+}) {
   const user = await getSessionUser();
+  const searchQuery = (await searchParams).q?.trim() ?? "";
 
   return (
     <>
@@ -18,7 +23,11 @@ export default async function StudyPage() {
           user?.authenticated ? <SiteAccountActions dark /> : <SiteLoginButton />
         }
       />
-      <StudyHome isAuthenticated={user?.authenticated ?? false} />
+      <StudyHome
+        isAuthenticated={user?.authenticated ?? false}
+        nickname={user?.nickname}
+        searchQuery={searchQuery}
+      />
     </>
   );
 }

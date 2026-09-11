@@ -1,13 +1,13 @@
 "use client";
 
 import { useState } from "react";
-import { useRouter } from "next/navigation";
 
 import { cancelStudyGroupJoinRequest } from "@/lib/study/study-group-join-request-api";
-import type { StudyGroupJoinRequest } from "@/lib/study/types";
+import { useStudyJoinRequests } from "./study-join-request-provider";
+import { StudyRequestActionsMenu } from "./study-request-actions-menu";
 
-export function MyStudyGroupJoinRequests({ joinRequests }: { joinRequests: StudyGroupJoinRequest[] }) {
-  const router = useRouter();
+export function MyStudyGroupJoinRequests() {
+  const { joinRequests, removeJoinRequest } = useStudyJoinRequests();
   const [cancelingId, setCancelingId] = useState<number | null>(null);
   const [error, setError] = useState("");
 
@@ -16,7 +16,7 @@ export function MyStudyGroupJoinRequests({ joinRequests }: { joinRequests: Study
     setError("");
     try {
       await cancelStudyGroupJoinRequest(joinRequestId);
-      router.refresh();
+      removeJoinRequest(joinRequestId);
     } catch (caughtError) {
       setError(caughtError instanceof Error ? caughtError.message : "가입 신청을 취소하지 못했습니다.");
       setCancelingId(null);
@@ -27,13 +27,22 @@ export function MyStudyGroupJoinRequests({ joinRequests }: { joinRequests: Study
 
   return (
     <section className="mt-3 border-t border-code-border pt-2" aria-label="내 가입 신청">
-      <h3 className="px-3 pb-1 text-[11px] font-semibold uppercase tracking-wide text-code-faint">내 가입 신청</h3>
+      <h3 className="px-3 pb-1 text-[11px] font-semibold uppercase tracking-wide text-code-faint">가입 신청</h3>
       <ul>
         {joinRequests.map((joinRequest) => (
           <li key={joinRequest.joinRequestId} className="flex min-w-0 items-center gap-2 py-[5px] pl-3 pr-2 text-[12.5px] text-code-dim">
             <span className="min-w-0 flex-1 truncate">{joinRequest.studyGroupName}</span>
-            <span className="shrink-0 text-[10.5px] text-[#d7ba7d]">승인 대기</span>
-            <button type="button" onClick={() => cancel(joinRequest.joinRequestId)} disabled={cancelingId === joinRequest.joinRequestId} className="rounded px-1.5 py-1 text-[10.5px] text-code-faint hover:bg-code-hover hover:text-code-fg disabled:opacity-60">취소</button>
+            <StudyRequestActionsMenu
+              label={joinRequest.studyGroupName}
+              disabled={cancelingId === joinRequest.joinRequestId}
+              actions={[
+                {
+                  label: "취소",
+                  onSelect: () => cancel(joinRequest.joinRequestId),
+                  tone: "danger",
+                },
+              ]}
+            />
           </li>
         ))}
       </ul>

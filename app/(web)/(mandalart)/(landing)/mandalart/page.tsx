@@ -5,7 +5,7 @@ import { MandalartParticleField } from "@/components/mandalart/mandalart-particl
 import { getSessionUser } from "@/lib/session";
 
 export const metadata: Metadata = {
-  title: "만다라트 — 쉬었음.com",
+  title: "만다라트 - 쉬었음.com",
   description: "별처럼 선명한 목표를 한 장의 만다라트에 담아보세요.",
 };
 

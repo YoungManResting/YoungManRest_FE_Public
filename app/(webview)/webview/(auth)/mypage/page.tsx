@@ -4,7 +4,7 @@ import { AccountPanel } from "@/components/my-page/account-panel";
 import { getSessionUser } from "@/lib/session";
 
 export const metadata: Metadata = {
-  title: "마이페이지 — 쉬었음.com",
+  title: "마이페이지 - 쉬었음.com",
 };
 
 export default async function WebviewMyPage() {

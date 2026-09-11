@@ -15,9 +15,18 @@ const hack = localFont({
 });
 
 export const metadata: Metadata = {
-  title: "스터디 — 쉬었음.com",
+  title: "알고리즘 스터디 - 쉬었음.com",
   description:
-    "알고리즘 스터디를 만들고 일정과 코드 리뷰를 한곳에서 관리하는 스터디 스페이스.",
+    "알고리즘·코딩테스트 스터디를 만들고, 일정 관리와 코드 리뷰를 한곳에서 함께하세요.",
+  alternates: {
+    canonical: "/study",
+  },
+  openGraph: {
+    title: "알고리즘 스터디 - 쉬었음.com",
+    description:
+      "알고리즘·코딩테스트 스터디를 만들고, 일정 관리와 코드 리뷰를 한곳에서 함께하세요.",
+    url: "/study",
+  },
 };
 
 export default function StudyLayout({
