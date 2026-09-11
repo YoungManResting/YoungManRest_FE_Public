@@ -1,6 +1,9 @@
 import type { ComponentPropsWithoutRef } from "react";
+import "katex/dist/katex.min.css";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
+import remarkMath from "remark-math";
+import rehypeKatex from "rehype-katex";
 
 import type { WhatIsTableOfContentsItem } from "@/lib/what-is/articles";
 
@@ -38,9 +41,8 @@ export function WhatIsArticle({
   });
   const publishedDate = dateFormatter.format(new Date(publishedAt));
   const updatedDate = dateFormatter.format(new Date(updatedAt));
-
   return (
-    <article className="min-h-full space-y-7 bg-white pb-12 text-[17px] leading-[1.8] tracking-[-0.01em] text-[#333d4b] outline-none sm:pb-16 [&_a]:text-[#3182f6] [&_a]:underline [&_a]:underline-offset-2 [&_h1]:mb-3 [&_h1]:mt-0 [&_h1]:text-[32px] [&_h1]:font-bold [&_h1]:leading-[1.3] [&_h1]:tracking-tight [&_h1]:text-[#1a1f29] [&_h2]:mb-4 [&_h2]:mt-12 [&_h2]:scroll-mt-[120px] [&_h2]:text-[24px] [&_h2]:font-bold [&_h2]:leading-[1.4] [&_h2]:tracking-tight [&_h2]:text-[#1a1f29] [&_h3]:mb-3 [&_h3]:mt-8 [&_h3]:scroll-mt-[120px] [&_h3]:text-[19px] [&_h3]:font-bold [&_h3]:leading-[1.5] [&_h3]:text-[#1a1f29] [&_img]:h-auto [&_img]:max-w-full [&_li]:my-1 [&_ol]:my-5 [&_ol]:list-decimal [&_ol]:pl-6 [&_p]:my-0 [&_p+p]:mt-7 [&_pre]:my-4 [&_pre]:overflow-x-auto [&_pre]:rounded-xl [&_pre]:bg-[#f2f4f6] [&_pre]:p-4 [&_pre]:font-mono [&_pre]:text-sm [&_pre]:leading-6 [&_td]:border [&_td]:border-[#e5e7eb] [&_td]:px-3 [&_td]:py-2 [&_th]:border [&_th]:border-[#e5e7eb] [&_th]:bg-[#f8fafc] [&_th]:px-3 [&_th]:py-2 [&_th]:text-left [&_th]:font-bold [&_ul]:my-5 [&_ul]:list-disc [&_ul]:pl-6 max-sm:[&_h1]:text-[28px] max-sm:[&_h2]:text-[22px] max-sm:[&_h3]:text-[18px] max-sm:[&_ol]:pl-5 max-sm:[&_td]:px-2 max-sm:[&_td]:text-sm max-sm:[&_th]:px-2 max-sm:[&_th]:text-sm max-sm:[&_ul]:pl-5">
+    <article className="min-h-full space-y-7 bg-white pb-12 text-[17px] leading-[1.8] tracking-[-0.01em] text-[#333d4b] outline-none sm:pb-16 [&_code]:rounded-md [&_code]:bg-[#f2f4f6] [&_code]:px-1.5 [&_code]:py-0.5 [&_code]:font-mono [&_code]:text-[0.9em] [&_h1]:mb-3 [&_h1]:mt-0 [&_h1]:text-[32px] [&_h1]:font-bold [&_h1]:leading-[1.3] [&_h1]:tracking-tight [&_h1]:text-[#1a1f29] [&_h2]:mb-4 [&_h2]:mt-12 [&_h2]:scroll-mt-[120px] [&_h2]:text-[24px] [&_h2]:font-bold [&_h2]:leading-[1.4] [&_h2]:tracking-tight [&_h2]:text-[#1a1f29] [&_h3]:mb-3 [&_h3]:mt-8 [&_h3]:scroll-mt-[120px] [&_h3]:text-[19px] [&_h3]:font-bold [&_h3]:leading-[1.5] [&_h3]:text-[#1a1f29] [&_img]:h-auto [&_img]:max-w-full [&_katex-display]:my-6 [&_katex-display]:overflow-x-auto [&_katex-display]:overflow-y-hidden [&_katex]:text-[1.05em] [&_li]:my-1 [&_ol]:my-5 [&_ol]:list-decimal [&_ol]:pl-6 [&_p]:my-0 [&_p+p]:mt-7 [&_pre]:my-4 [&_pre]:overflow-x-auto [&_pre]:rounded-xl [&_pre]:bg-[#f2f4f6] [&_pre]:p-4 [&_pre]:font-mono [&_pre]:text-sm [&_pre]:leading-6 [&_pre_code]:bg-transparent [&_pre_code]:p-0 [&_td]:border [&_td]:border-[#e5e7eb] [&_td]:px-3 [&_td]:py-2 [&_th]:border [&_th]:border-[#e5e7eb] [&_th]:bg-[#f8fafc] [&_th]:px-3 [&_th]:py-2 [&_th]:text-left [&_th]:font-bold [&_ul]:my-5 [&_ul]:list-disc [&_ul]:pl-6 max-sm:[&_h1]:text-[28px] max-sm:[&_h2]:text-[22px] max-sm:[&_h3]:text-[18px] max-sm:[&_ol]:pl-5 max-sm:[&_td]:px-2 max-sm:[&_td]:text-sm max-sm:[&_th]:px-2 max-sm:[&_th]:text-sm max-sm:[&_ul]:pl-5">
       <ReactMarkdown
         components={{
           h1: ({ children }) => (
@@ -64,9 +66,22 @@ export function WhatIsArticle({
           ),
           h2: ({ children }) => <h2 id={h2Items[h2Index++]?.id}>{children}</h2>,
           h3: ({ children }) => <h3 id={h3Items[h3Index++]?.id}>{children}</h3>,
+          a: ({ children, href, ...props }) => (
+            <a
+              {...props}
+              className="mx-1 inline-flex items-center gap-1 rounded-md bg-[#eef6ff] px-1.5 py-0.5 align-baseline text-xs font-semibold leading-5 text-[#2574c7] no-underline transition-colors hover:bg-[#dceeff]"
+              href={href}
+              rel="noreferrer"
+              target="_blank"
+            >
+              <span>{children}</span>
+              <span aria-hidden="true">↗</span>
+            </a>
+          ),
           table: WhatIsTable,
         }}
-        remarkPlugins={[remarkGfm]}
+        remarkPlugins={[remarkGfm, remarkMath]}
+        rehypePlugins={[rehypeKatex]}
       >
         {markdown}
       </ReactMarkdown>

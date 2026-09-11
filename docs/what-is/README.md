@@ -16,12 +16,11 @@
 3. [OpenAI 생성 워크플로우](./03-openai-generation.md)
 4. [프론트엔드, SEO 및 기존 글 이관](./04-frontend-seo-migration.md)
 5. [구현 순서와 검증 기준](./05-implementation-verification.md)
-6. [Article 스킬 원문](./SKILL.md)
 
 ## 확정 결정
 
 - 생성 모델은 `gpt-5.6-terra`로 고정합니다.
-- `POST /v1/responses`에 `background: true`, `web_search`, `tool_choice: "auto"`, strict JSON Schema를 사용합니다.
+- 조사와 집필을 분리한 두 번의 `POST /v1/responses`를 사용합니다. 조사 단계만 `web_search`를 필수로 사용하고, 집필 단계는 서버가 발급한 출처 ID와 strict JSON Schema만 사용합니다.
 - DB의 `what_is_article` 한 테이블을 토픽, 생성 상태, 발행 결과의 단일 원본으로 사용합니다.
 - 초기 구현은 Spring 스케줄러의 polling만 사용합니다.
 - OpenAI 호출은 Spring `RestClient`로 직접 구현하며 별도 SDK를 추가하지 않습니다.
@@ -49,10 +48,8 @@
 - OpenAI 웹훅
 - WebSocket 또는 SSE 진행률
 - 모델 fallback
-- 다단계 연구·집필 모델 호출
 - 예약 발행, 검수 승인 화면, 버전 관리
 - 이미지 생성
-- 프롬프트 캐시 수동 최적화
 - 공급자 추상화 인터페이스
 
 위 기능은 현재 한 명의 관리자가 토픽 단위로 생성하는 요구를 해결하는 데 필요하지 않습니다. 운영에서 실제 처리량이나 장애 지표가 필요성을 입증할 때 별도 변경으로 검토합니다.
