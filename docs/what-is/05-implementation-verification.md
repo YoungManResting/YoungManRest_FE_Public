@@ -33,7 +33,7 @@
 
 ## 2단계: OpenAI 생성
 
-- `WhatIsGenerationClient`의 create/retrieve 구현
+- `WhatIsGenerationClient`의 조사·집필 create와 retrieve 구현
 - 고정 developer 지침과 JSON Schema 정의
 - 생성 상태 조건부 변경 구현
 - 트랜잭션 밖 OpenAI 요청 구현
@@ -43,7 +43,9 @@
 완료 조건:
 
 - 요청 모델은 항상 `gpt-5.6-terra`입니다.
-- 요청에 `web_search`, `tool_choice: "auto"`, background, strict schema가 포함됩니다.
+- 조사 요청에 `web_search`, `tool_choice: "required"`, background가 포함되고 집필 요청에는 strict schema가 포함됩니다.
+- 추적 파라미터를 제외한 동일 출처는 하나의 서버 발급 ID로 합쳐집니다.
+- 집필 결과는 서버 전용 인용 토큰만 사용하며 raw URL과 Markdown 링크를 포함하지 않습니다.
 - 실제 검색이 없는 결과는 발행되지 않습니다.
 - 서버 재시작 후 response ID로 조회를 재개합니다.
 - 검증된 결과만 원자적으로 `PUBLISHED`가 됩니다.

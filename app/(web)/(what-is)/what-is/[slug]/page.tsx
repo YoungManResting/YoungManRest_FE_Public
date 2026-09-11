@@ -10,6 +10,7 @@ import {
   getWhatIsArticleSummaries,
   getWhatIsTableOfContents,
 } from "@/lib/what-is/articles";
+import { formatWhatIsSourceLabel } from "@/lib/what-is/source-label";
 
 type WhatIsDetailPageProps = {
   params: Promise<{ slug: string }>;
@@ -105,23 +106,23 @@ export default async function WhatIsDetailPage({
             {article.faqs.map((faq) => (
               <div key={faq.question}>
                 <h3 className="font-semibold text-[#1d1d1f]">{faq.question}</h3>
-                <p className="mt-2 leading-7 text-[#4e5968]">
-                  {faq.answer}
-                  {faq.citations.map((citation) => (
-                    <span key={citation.url}>
-                      {" ("}
+                <p className="mt-2 leading-7 text-[#4e5968]">{faq.answer}</p>
+                {faq.citations.length > 0 && (
+                  <div className="mt-3 flex flex-wrap items-center text-xs" aria-label="답변 출처">
+                    {faq.citations.map((citation) => (
                       <a
-                        className="text-[#3182f6] underline underline-offset-2"
+                        key={citation.url}
+                        className="mx-1 inline-flex items-center gap-1 rounded-md bg-[#eef6ff] px-1.5 py-0.5 align-baseline text-xs font-semibold leading-5 text-[#2574c7] no-underline transition-colors hover:bg-[#dceeff]"
                         href={citation.url}
                         rel="noreferrer"
                         target="_blank"
                       >
-                        {citation.title}
+                        <span>{formatWhatIsSourceLabel(citation.title, citation.url)}</span>
+                        <span aria-hidden="true">↗</span>
                       </a>
-                      {')'}
-                    </span>
-                  ))}
-                </p>
+                    ))}
+                  </div>
+                )}
               </div>
             ))}
           </div>
