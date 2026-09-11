@@ -105,7 +105,23 @@ export default async function WhatIsDetailPage({
             {article.faqs.map((faq) => (
               <div key={faq.question}>
                 <h3 className="font-semibold text-[#1d1d1f]">{faq.question}</h3>
-                <p className="mt-2 leading-7 text-[#4e5968]">{faq.answer}</p>
+                <p className="mt-2 leading-7 text-[#4e5968]">
+                  {faq.answer}
+                  {faq.citations.map((citation) => (
+                    <span key={citation.url}>
+                      {" ("}
+                      <a
+                        className="text-[#3182f6] underline underline-offset-2"
+                        href={citation.url}
+                        rel="noreferrer"
+                        target="_blank"
+                      >
+                        {citation.title}
+                      </a>
+                      {')'}
+                    </span>
+                  ))}
+                </p>
               </div>
             ))}
           </div>

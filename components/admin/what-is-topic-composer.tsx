@@ -103,37 +103,36 @@ export function WhatIsTopicComposer({ initialTopics }: { initialTopics: WhatIsTo
           enterKeyHint="send"
           maxLength={300}
           placeholder="토픽을 입력해 보세요."
-          className="h-9 w-full rounded-full border border-[#e5e8eb] bg-white px-3 pr-10 text-sm text-[#333d4b] outline-none placeholder:text-[#8b95a1] focus:border-[#3182f6]"
+          className="h-11 w-full rounded-full border border-[#e5e8eb] bg-white px-4 pr-12 text-base text-[#333d4b] outline-none placeholder:text-[#8b95a1] focus:border-[#3182f6] sm:h-9 sm:px-3 sm:pr-10 sm:text-sm"
         />
         <button
           type="submit"
           aria-label="토픽 추가"
           disabled={busy !== null}
-          className="absolute right-3 top-1/2 inline-flex size-5 -translate-y-1/2 cursor-pointer items-center justify-center text-[#6b7684]"
+          className="absolute right-3 top-1/2 inline-flex size-8 -translate-y-1/2 cursor-pointer items-center justify-center text-[#6b7684] sm:size-5"
         >
           <Search aria-hidden="true" className="size-5" />
         </button>
       </form>
 
       {error && <p role="alert" className="mt-3 text-sm text-red-600">{error}</p>}
-      <div className="mt-10">
+      <div className="mt-8 sm:mt-10">
         <AdminDataTable
           columns={[
             { label: "토픽" },
-            { label: "날짜", className: "w-40 whitespace-nowrap" },
-            { label: "완료", className: "w-24 whitespace-nowrap" },
-            { label: "진행", className: "w-24 whitespace-nowrap" },
+            { label: "날짜" },
+            { label: "완료" },
+            { label: "진행" },
           ]}
           emptyMessage="표시할 토픽이 없습니다."
-          fixedLayout
           renderCells={(item) => [
-            <div key="topic">{item.topic}{item.errorMessage && <p className="mt-1 text-xs text-red-600">{item.errorMessage}</p>}</div>,
+            <div className="min-w-0 break-words" key="topic">{item.topic}{item.errorMessage && <p className="mt-1 text-xs text-red-600">{item.errorMessage}</p>}</div>,
             formatDateTime(new Date(item.createdAt)),
             item.status === "PUBLISHED" ? "완료" : item.status === "GENERATING" ? "생성 중" : item.status === "FAILED" ? "실패" : "대기",
             item.status === "PUBLISHED" && item.slug ? <Link key="published" className="text-[#3182f6] underline" href={`/what-is/${encodeURIComponent(item.slug)}`}>게시글 보기</Link> : <button
               onClick={() => generate(item.id)}
               disabled={busy !== null || item.status === "GENERATING"}
-              className="inline-flex min-h-8 items-center justify-center rounded-md bg-[#3182f6] px-3 text-sm font-semibold text-white transition-colors hover:bg-[#1b64da] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#3182f6]"
+              className="inline-flex min-h-10 items-center justify-center rounded-md bg-[#3182f6] px-4 text-sm font-semibold text-white transition-colors hover:bg-[#1b64da] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#3182f6] sm:min-h-8 sm:px-3"
               key="proceed"
               type="button"
             >
