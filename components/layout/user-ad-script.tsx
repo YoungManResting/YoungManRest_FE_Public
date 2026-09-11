@@ -5,7 +5,7 @@ import { getSessionUser } from "@/lib/session";
 export async function UserAdScript() {
   const user = await getSessionUser();
 
-  if (user?.adsEnabled === false) return null;
+  if (user?.authenticated && user.adsEnabled === false) return null;
 
   return (
     <Script
