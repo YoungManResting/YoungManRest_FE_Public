@@ -1,15 +1,45 @@
 "use client";
 
+import { Settings } from "lucide-react";
 import type { ReactNode } from "react";
 import { Group, Panel, Separator } from "react-resizable-panels";
 import { StudyMobileNavigation } from "./study-mobile-navigation";
 import styles from "./study-mobile.module.css";
 
-export function StudySidebar({ children }: { children: ReactNode }) {
+export function StudySidebar({
+  children,
+  footer,
+}: {
+  children: ReactNode;
+  footer?: ReactNode;
+}) {
   return (
     <aside className="flex size-full min-w-0 flex-col overflow-hidden">
+      <header className="hidden min-h-12 shrink-0 items-center border-b border-code-border px-3 text-sm font-semibold text-code-fg md:flex">
+        내 스터디
+      </header>
       {children}
+      {footer}
     </aside>
+  );
+}
+
+export function StudySidebarFooter({ nickname }: { nickname: string }) {
+  return (
+    <footer className="flex min-h-12 shrink-0 items-center justify-between border-t border-code-border px-3">
+      <span className="min-w-0 truncate text-[12.5px] font-medium text-code-fg">
+        {nickname}
+      </span>
+      <button
+        type="button"
+        disabled
+        aria-label="설정 준비 중"
+        title="설정 준비 중"
+        className="inline-flex size-9 shrink-0 items-center justify-center rounded-lg text-code-dim disabled:cursor-not-allowed disabled:opacity-60"
+      >
+        <Settings aria-hidden className="size-4" />
+      </button>
+    </footer>
   );
 }
 

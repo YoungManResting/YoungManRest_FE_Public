@@ -32,6 +32,7 @@ Next.js 16.3 App Router, React 19, TypeScript strict, Tailwind CSS v4, and `outp
 - `params`, `searchParams`, `cookies()`, `headers()`, and `draftMode()` are async in Next 16.
 - `fetch` is uncached by default. Cache only deliberately; Cache Components are disabled.
 - `proxy.ts` replaces `middleware.ts`.
+- HTML `<title>` convention: when a route metadata title includes the brand, use exactly `<page title> - 쉬었음.com`; use a normal hyphen with one space on each side, never `|`, `—`, or duplicated whitespace. Apply the same convention to dynamic metadata and Open Graph titles.
 
 ## Project structure
 

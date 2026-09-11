@@ -8,7 +8,7 @@ import { FileKindIcon } from "@/components/ui/file-icon";
 import type { TreeNode, WorkspaceFile } from "@/lib/study/workspace";
 
 import { StudyProgressIcon } from "./progress-ring";
-import { StudySidebar } from "./study-shell";
+import { StudySidebar, StudySidebarFooter } from "./study-shell";
 
 function FileRow({ file, depth, active, onOpen }: { file: WorkspaceFile; depth: number; active: boolean; onOpen: (id: string) => void }) {
   const displayName = file.sourceCodeId ? `Solution.${file.language === "java" ? "java" : "py"}` : file.name;
@@ -66,9 +66,9 @@ function Tree({ nodes, files, depth, activeId, onOpen, onOpenMany, showAddProble
   );
 }
 
-export function Explorer({ activeId, onOpen, onOpenMany, tree, files, showAddProblem }: { activeId: string; onOpen: (id: string) => void; onOpenMany: (ids: string[]) => void; tree: TreeNode[]; files: Record<string, WorkspaceFile>; showAddProblem: boolean }) {
+export function Explorer({ activeId, onOpen, onOpenMany, tree, files, showAddProblem, nickname }: { activeId: string; onOpen: (id: string) => void; onOpenMany: (ids: string[]) => void; tree: TreeNode[]; files: Record<string, WorkspaceFile>; showAddProblem: boolean; nickname?: string | null }) {
   return (
-    <StudySidebar>
+    <StudySidebar footer={nickname ? <StudySidebarFooter nickname={nickname} /> : undefined}>
       <div className="thin-scroll min-h-0 flex-1 overflow-y-auto pb-2">
         <Tree nodes={tree} files={files} depth={1} activeId={activeId} onOpen={onOpen} onOpenMany={onOpenMany} showAddProblem={showAddProblem} />
       </div>

@@ -60,12 +60,12 @@ export function StudyThemeToggle() {
       aria-pressed={theme === "light"}
       title={`${themeLabel}로 전환`}
       onClick={() => selectTheme(nextTheme)}
-      className="inline-flex size-9 cursor-pointer items-center justify-center rounded-lg border border-code-border bg-code-raised text-code-dim transition-colors hover:bg-code-hover hover:text-code-fg focus-visible:outline-none"
+      className="inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-lg border-0 bg-transparent text-code-fg transition-colors hover:bg-white/10 hover:text-code-fg focus-visible:bg-white/10 focus-visible:text-code-fg focus-visible:outline-none"
     >
       {nextTheme === "light" ? (
-        <Sun className="size-4" aria-hidden />
+        <Sun className="size-5" aria-hidden />
       ) : (
-        <Moon className="size-4" aria-hidden />
+        <Moon className="size-5" aria-hidden />
       )}
     </button>
   );
