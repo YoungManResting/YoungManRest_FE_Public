@@ -1,0 +1,75 @@
+import type { ComponentPropsWithoutRef } from "react";
+import ReactMarkdown from "react-markdown";
+import remarkGfm from "remark-gfm";
+
+import type { WhatIsTableOfContentsItem } from "@/lib/what-is/articles";
+
+function WhatIsTable({ children, ...props }: ComponentPropsWithoutRef<"table">) {
+  return (
+    <div className="my-6 overflow-x-auto pb-2">
+      <table
+        {...props}
+        className="w-full min-w-[560px] border-collapse"
+      >
+        {children}
+      </table>
+    </div>
+  );
+}
+
+export function WhatIsArticle({
+  markdown,
+  publishedAt,
+  tableOfContents,
+  updatedAt,
+}: {
+  markdown: string;
+  publishedAt: string;
+  tableOfContents: WhatIsTableOfContentsItem[];
+  updatedAt: string;
+}) {
+  const h2Items = tableOfContents.filter((item) => item.level === 2);
+  const h3Items = tableOfContents.filter((item) => item.level === 3);
+  let h2Index = 0;
+  let h3Index = 0;
+  const dateFormatter = new Intl.DateTimeFormat("ko-KR", {
+    dateStyle: "long",
+    timeZone: "Asia/Seoul",
+  });
+  const publishedDate = dateFormatter.format(new Date(publishedAt));
+  const updatedDate = dateFormatter.format(new Date(updatedAt));
+
+  return (
+    <article className="min-h-full space-y-7 bg-white pb-12 text-[17px] leading-[1.8] tracking-[-0.01em] text-[#333d4b] outline-none sm:pb-16 [&_a]:text-[#3182f6] [&_a]:underline [&_a]:underline-offset-2 [&_h1]:mb-3 [&_h1]:mt-0 [&_h1]:text-[32px] [&_h1]:font-bold [&_h1]:leading-[1.3] [&_h1]:tracking-tight [&_h1]:text-[#1a1f29] [&_h2]:mb-4 [&_h2]:mt-12 [&_h2]:scroll-mt-[120px] [&_h2]:text-[24px] [&_h2]:font-bold [&_h2]:leading-[1.4] [&_h2]:tracking-tight [&_h2]:text-[#1a1f29] [&_h3]:mb-3 [&_h3]:mt-8 [&_h3]:scroll-mt-[120px] [&_h3]:text-[19px] [&_h3]:font-bold [&_h3]:leading-[1.5] [&_h3]:text-[#1a1f29] [&_img]:h-auto [&_img]:max-w-full [&_li]:my-1 [&_ol]:my-5 [&_ol]:list-decimal [&_ol]:pl-6 [&_p]:my-0 [&_p+p]:mt-7 [&_pre]:my-4 [&_pre]:overflow-x-auto [&_pre]:rounded-xl [&_pre]:bg-[#f2f4f6] [&_pre]:p-4 [&_pre]:font-mono [&_pre]:text-sm [&_pre]:leading-6 [&_td]:border [&_td]:border-[#e5e7eb] [&_td]:px-3 [&_td]:py-2 [&_th]:border [&_th]:border-[#e5e7eb] [&_th]:bg-[#f8fafc] [&_th]:px-3 [&_th]:py-2 [&_th]:text-left [&_th]:font-bold [&_ul]:my-5 [&_ul]:list-disc [&_ul]:pl-6 max-sm:[&_h1]:text-[28px] max-sm:[&_h2]:text-[22px] max-sm:[&_h3]:text-[18px] max-sm:[&_ol]:pl-5 max-sm:[&_td]:px-2 max-sm:[&_td]:text-sm max-sm:[&_th]:px-2 max-sm:[&_th]:text-sm max-sm:[&_ul]:pl-5">
+      <ReactMarkdown
+        components={{
+          h1: ({ children }) => (
+            <>
+              <h1>{children}</h1>
+              <div
+                aria-label="게시글 정보"
+                className="mb-8 flex flex-wrap items-center gap-x-3 gap-y-1 border-b border-[#e5e8eb] pb-5 text-sm text-[#6b7684]"
+              >
+                <span>작성·검토 <strong className="font-semibold text-[#4e5968]">쉬었음.com</strong></span>
+                <span aria-hidden="true">·</span>
+                <time dateTime={publishedAt}>발행 {publishedDate}</time>
+                {updatedDate !== publishedDate && (
+                  <>
+                    <span aria-hidden="true">·</span>
+                    <time dateTime={updatedAt}>수정 {updatedDate}</time>
+                  </>
+                )}
+              </div>
+            </>
+          ),
+          h2: ({ children }) => <h2 id={h2Items[h2Index++]?.id}>{children}</h2>,
+          h3: ({ children }) => <h3 id={h3Items[h3Index++]?.id}>{children}</h3>,
+          table: WhatIsTable,
+        }}
+        remarkPlugins={[remarkGfm]}
+      >
+        {markdown}
+      </ReactMarkdown>
+    </article>
+  );
+}
