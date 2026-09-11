@@ -26,7 +26,9 @@ export async function StudyHome({ isAuthenticated }: { isAuthenticated: boolean 
       <StudyShell sidebar={<StudySidebar><div className="px-4 py-6 text-sm leading-6 text-code-dim"><p className="mb-4">로그인하고 내 스터디를 확인하세요.</p><SiteLoginButton /></div></StudySidebar>}>
         <div className="flex min-h-0 flex-1 items-center justify-center px-5 py-10">
           <section className="max-w-sm text-center">
-            <h1 className="text-[20px] font-semibold text-code-fg">스터디</h1>
+            <h1 className="!text-[34px] font-bold leading-[1.16] tracking-[-0.03em] text-code-fg">
+              나에게 맞는 스터디 그룹을 찾아보세요
+            </h1>
             <p className="mt-3 text-sm leading-6 text-code-dim">
               로그인하고 스터디를 만들거나 참여해 보세요.
             </p>
@@ -58,7 +60,7 @@ export async function StudyHome({ isAuthenticated }: { isAuthenticated: boolean 
               <Link
                 key={group.studyGroupId}
                 href={studyGroupHref(group.studyGroupId)}
-                className="flex w-full items-center gap-2 py-[5px] pl-3 pr-2 text-left text-[12.5px] text-code-dim transition-colors hover:bg-code-hover/60 hover:text-code-fg"
+                className="flex w-full items-center gap-2 py-[5px] pl-3 pr-2 text-left text-[12.5px] text-code-dim transition-none hover:transition-colors hover:bg-code-hover/60 hover:text-code-fg"
               >
                 <StudyProgressIcon progress={100} />
                 <span className="truncate">{group.studyGroupName}</span>
@@ -77,8 +79,12 @@ export async function StudyHome({ isAuthenticated }: { isAuthenticated: boolean 
     >
       <div className="thin-scroll min-h-0 flex-1 overflow-y-auto">
         <div className="mx-auto w-full max-w-[860px] px-4 py-6 pb-[max(1.5rem,env(safe-area-inset-bottom))] md:px-5 md:py-10">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <h1 className="text-[20px] font-semibold text-code-fg">내 스터디</h1>
+          <h1 className="!text-[34px] font-bold leading-[1.16] tracking-[-0.03em] text-code-fg">
+            나에게 맞는 스터디 그룹을 찾아보세요
+          </h1>
+
+          <div className="mt-10 flex flex-wrap items-center justify-between gap-3">
+            <h2 className="text-[20px] font-semibold text-code-fg">내 스터디</h2>
             <CreateStudyGroupTrigger className="flex min-h-11 shrink-0 items-center justify-center rounded-md border border-accent bg-accent px-4 font-semibold text-white transition-colors hover:bg-accent-soft md:min-h-9" />
           </div>
 
@@ -87,7 +93,7 @@ export async function StudyHome({ isAuthenticated }: { isAuthenticated: boolean 
               <Link
                 key={group.studyGroupId}
                 href={studyGroupHref(group.studyGroupId)}
-                className="flex items-center gap-3 rounded-md border border-code-border bg-code-panel px-4 py-3 text-[13px] font-semibold text-code-fg transition-colors hover:bg-code-hover"
+                className="flex items-center gap-3 rounded-md border border-code-border bg-code-panel px-4 py-3 text-[13px] font-semibold text-code-fg transition-none hover:transition-colors hover:bg-code-hover"
               >
                 <StudyProgressIcon progress={100} className="size-5" />
                 <span className="min-w-0 flex-1 truncate">{group.studyGroupName}</span>
