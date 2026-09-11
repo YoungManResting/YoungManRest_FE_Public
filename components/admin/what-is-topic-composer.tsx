@@ -28,7 +28,7 @@ function formatDateTime(value: Date) {
   return `${part("year")}.${part("month")}.${part("day")} ${part("hour")}:${part("minute")}`;
 }
 
-export function TechTopicComposer() {
+export function WhatIsTopicComposer() {
   const [topic, setTopic] = useState("");
   const [topics, setTopics] = useState<Topic[]>([]);
 
@@ -53,11 +53,11 @@ export function TechTopicComposer() {
   return (
     <>
       <form className="relative min-w-0" onSubmit={handleSubmit} role="search">
-        <label className="sr-only" htmlFor="tech-topic-composer">
+        <label className="sr-only" htmlFor="what-is-topic-composer">
           토픽 입력
         </label>
         <input
-          id="tech-topic-composer"
+          id="what-is-topic-composer"
           value={topic}
           onChange={(event) => setTopic(event.target.value)}
           type="text"

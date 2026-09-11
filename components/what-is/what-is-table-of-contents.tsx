@@ -3,14 +3,14 @@
 import { ChevronDown } from "lucide-react";
 import { useEffect, useState } from "react";
 
-import type { TechTableOfContentsItem } from "@/lib/tech/articles";
+import type { WhatIsTableOfContentsItem } from "@/lib/what-is/articles";
 
 type TableOfContentsGroup = {
-  item: TechTableOfContentsItem;
-  children: TechTableOfContentsItem[];
+  item: WhatIsTableOfContentsItem;
+  children: WhatIsTableOfContentsItem[];
 };
 
-function groupTableOfContents(items: TechTableOfContentsItem[]) {
+function groupTableOfContents(items: WhatIsTableOfContentsItem[]) {
   return items.reduce<TableOfContentsGroup[]>((groups, item) => {
     if (item.level === 2) {
       groups.push({ item, children: [] });
@@ -22,10 +22,10 @@ function groupTableOfContents(items: TechTableOfContentsItem[]) {
   }, []);
 }
 
-export function TechTableOfContents({
+export function WhatIsTableOfContents({
   items,
 }: {
-  items: TechTableOfContentsItem[];
+  items: WhatIsTableOfContentsItem[];
 }) {
   const groups = (() => groupTableOfContents(items))();
   const [expandedIds, setExpandedIds] = useState<Set<string>>(() => new Set());
@@ -34,7 +34,7 @@ export function TechTableOfContents({
   useEffect(() => {
     const updateActiveItem = () => {
       const scrollPosition = window.scrollY + 160;
-      const activeItem = items.reduce<TechTableOfContentsItem | null>(
+      const activeItem = items.reduce<WhatIsTableOfContentsItem | null>(
         (current, item) => {
           const heading = document.getElementById(item.id);
 

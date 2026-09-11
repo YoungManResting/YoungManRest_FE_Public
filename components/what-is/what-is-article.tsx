@@ -2,9 +2,9 @@ import type { ComponentPropsWithoutRef } from "react";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 
-import type { TechTableOfContentsItem } from "@/lib/tech/articles";
+import type { WhatIsTableOfContentsItem } from "@/lib/what-is/articles";
 
-function TechTable({ children, ...props }: ComponentPropsWithoutRef<"table">) {
+function WhatIsTable({ children, ...props }: ComponentPropsWithoutRef<"table">) {
   return (
     <div className="my-6 overflow-x-auto pb-2">
       <table
@@ -17,12 +17,12 @@ function TechTable({ children, ...props }: ComponentPropsWithoutRef<"table">) {
   );
 }
 
-export function TechArticle({
+export function WhatIsArticle({
   markdown,
   tableOfContents,
 }: {
   markdown: string;
-  tableOfContents: TechTableOfContentsItem[];
+  tableOfContents: WhatIsTableOfContentsItem[];
 }) {
   const h2Items = tableOfContents.filter((item) => item.level === 2);
   const h3Items = tableOfContents.filter((item) => item.level === 3);
@@ -35,7 +35,7 @@ export function TechArticle({
         components={{
           h2: ({ children }) => <h2 id={h2Items[h2Index++]?.id}>{children}</h2>,
           h3: ({ children }) => <h3 id={h3Items[h3Index++]?.id}>{children}</h3>,
-          table: TechTable,
+          table: WhatIsTable,
         }}
         remarkPlugins={[remarkGfm]}
       >
