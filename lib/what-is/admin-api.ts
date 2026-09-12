@@ -16,3 +16,9 @@ export async function generateWhatIsArticle(id: number) {
     method: "POST", headers: await csrfHeader(),
   });
 }
+
+export async function deleteWhatIsArticle(id: number) {
+  await request<void>(`/api/admin/what-is/articles/${id}`, {
+    method: "DELETE", headers: await csrfHeader(),
+  });
+}

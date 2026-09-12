@@ -6,6 +6,8 @@ import remarkMath from "remark-math";
 import rehypeKatex from "rehype-katex";
 
 import type { WhatIsTableOfContentsItem } from "@/lib/what-is/articles";
+import { WHAT_IS_COPY } from "@/lib/what-is/copy";
+import { WHAT_IS_LOCALES, type WhatIsLocale } from "@/lib/what-is/locales";
 
 function WhatIsTable({ children, ...props }: ComponentPropsWithoutRef<"table">) {
   return (
@@ -25,17 +27,20 @@ export function WhatIsArticle({
   publishedAt,
   tableOfContents,
   updatedAt,
+  locale = "ko",
 }: {
   markdown: string;
   publishedAt: string;
   tableOfContents: WhatIsTableOfContentsItem[];
   updatedAt: string;
+  locale?: WhatIsLocale;
 }) {
+  const copy = WHAT_IS_COPY[locale];
   const h2Items = tableOfContents.filter((item) => item.level === 2);
   const h3Items = tableOfContents.filter((item) => item.level === 3);
   let h2Index = 0;
   let h3Index = 0;
-  const dateFormatter = new Intl.DateTimeFormat("ko-KR", {
+  const dateFormatter = new Intl.DateTimeFormat(WHAT_IS_LOCALES[locale].tag, {
     dateStyle: "long",
     timeZone: "Asia/Seoul",
   });
@@ -49,16 +54,16 @@ export function WhatIsArticle({
             <>
               <h1>{children}</h1>
               <div
-                aria-label="게시글 정보"
+                aria-label={copy.articleInfo}
                 className="mb-8 flex flex-wrap items-center gap-x-3 gap-y-1 border-b border-[#e5e8eb] pb-5 text-sm text-[#6b7684]"
               >
-                <span>작성·검토 <strong className="font-semibold text-[#4e5968]">쉬었음.com</strong></span>
+                <span>{copy.author} <strong className="font-semibold text-[#4e5968]">쉬었음.com</strong></span>
                 <span aria-hidden="true">·</span>
-                <time dateTime={publishedAt}>발행 {publishedDate}</time>
+                <time dateTime={publishedAt}>{copy.published} {publishedDate}</time>
                 {updatedDate !== publishedDate && (
                   <>
                     <span aria-hidden="true">·</span>
-                    <time dateTime={updatedAt}>수정 {updatedDate}</time>
+                    <time dateTime={updatedAt}>{copy.updated} {updatedDate}</time>
                   </>
                 )}
               </div>

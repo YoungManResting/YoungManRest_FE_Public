@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import { GoogleAnalytics } from "@next/third-parties/google";
 import { Suspense } from "react";
+import { headers } from "next/headers";
+import { isWhatIsLocale, WHAT_IS_LOCALES } from "@/lib/what-is/locales";
 
 import { UserAdScript } from "@/components/layout/user-ad-script";
 import { SITE_ORIGIN } from "@/lib/site";
@@ -42,13 +44,15 @@ export const metadata: Metadata = {
   },
 };
 
-export default function WebLayout({
+export default async function WebLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
+  const requestedLocale = (await headers()).get("x-what-is-locale") ?? "ko";
+  const language = isWhatIsLocale(requestedLocale) ? WHAT_IS_LOCALES[requestedLocale].tag : "ko";
   return (
-    <html lang="ko" className="h-full antialiased">
+    <html lang={language} className="h-full antialiased">
       <body className="flex min-h-full flex-col bg-desk">
         {children}
         <GoogleAnalytics gaId={process.env.NEXT_PUBLIC_GA_MEASUREMENT_ID!} />
