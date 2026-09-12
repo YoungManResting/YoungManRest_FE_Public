@@ -1,6 +1,6 @@
 # What Is 자동 발행 설계 및 구현
 
-최종 갱신일: 2026-09-11
+최종 갱신일: 2026-09-12
 
 관리자가 `/admin/what-is`에 토픽을 등록하고 **진행**을 누르면, 백엔드가 OpenAI Responses API로 웹을 조사해 게시글을 생성하고 검증을 통과한 결과만 DB에 발행합니다. 공개 페이지와 SEO 데이터도 모두 DB를 원본으로 사용합니다.
 
@@ -16,6 +16,7 @@
 3. [OpenAI 생성 워크플로우](./03-openai-generation.md)
 4. [프론트엔드, SEO 및 기존 글 이관](./04-frontend-seo-migration.md)
 5. [구현 순서와 검증 기준](./05-implementation-verification.md)
+6. [다국어 프론트엔드, 백엔드 및 ERD 작업 계획](./06-multilingual-frontend-backend-erd-plan.md)
 
 ## 확정 결정
 
