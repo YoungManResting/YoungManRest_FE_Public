@@ -11,7 +11,7 @@ export const metadata: Metadata = {
 export default async function AdminWhatIsPage() {
   const topics = await getAdminWhatIsTopics();
   return (
-    <AdminContent>
+    <AdminContent maxWidthClassName="max-w-[900px]">
       <h1 className="mb-6 text-[22px] font-bold leading-8 text-slate-950 sm:mb-8 sm:text-2xl">What Is 게시글 발행</h1>
       <WhatIsTopicComposer initialTopics={topics} />
     </AdminContent>

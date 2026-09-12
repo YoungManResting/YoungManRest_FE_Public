@@ -5,7 +5,12 @@ import { Search } from "lucide-react";
 
 import { AdminDataTable } from "@/components/admin/admin-data-table";
 import Link from "next/link";
-import { createWhatIsTopic, generateWhatIsArticle, getWhatIsTopics } from "@/lib/what-is/admin-api";
+import {
+  createWhatIsTopic,
+  deleteWhatIsArticle,
+  generateWhatIsArticle,
+  getWhatIsTopics,
+} from "@/lib/what-is/admin-api";
 import type { WhatIsTopic } from "@/lib/what-is/types";
 
 const dateTimeFormatter = new Intl.DateTimeFormat("ko-KR", {
@@ -89,6 +94,23 @@ export function WhatIsTopicComposer({ initialTopics }: { initialTopics: WhatIsTo
     }
   }
 
+  async function remove(id: number) {
+    if (mutationPending.current || !window.confirm("이 What Is 게시글을 삭제할까요?")) return;
+    mutationPending.current = true;
+    mutationVersion.current += 1;
+    setBusy(id);
+    setError("");
+    try {
+      await deleteWhatIsArticle(id);
+      setTopics((rows) => rows.filter((item) => item.id !== id));
+    } catch (error) {
+      setError(error instanceof Error ? error.message : "게시글 삭제에 실패했습니다.");
+    } finally {
+      mutationPending.current = false;
+      setBusy(null);
+    }
+  }
+
   return (
     <>
       <form className="relative min-w-0" onSubmit={handleSubmit} role="search">
@@ -121,22 +143,33 @@ export function WhatIsTopicComposer({ initialTopics }: { initialTopics: WhatIsTo
           columns={[
             { label: "토픽" },
             { label: "날짜" },
-            { label: "완료" },
+            { label: "완료", className: "!whitespace-nowrap" },
             { label: "진행" },
+            { label: "삭제", className: "!whitespace-nowrap" },
           ]}
           emptyMessage="표시할 토픽이 없습니다."
           renderCells={(item) => [
             <div className="min-w-0 break-words" key="topic">{item.topic}{item.errorMessage && <p className="mt-1 text-xs text-red-600">{item.errorMessage}</p>}</div>,
             formatDateTime(new Date(item.createdAt)),
             item.status === "PUBLISHED" ? "완료" : item.status === "GENERATING" ? "생성 중" : item.status === "FAILED" ? "실패" : "대기",
-            item.status === "PUBLISHED" && item.slug ? <Link key="published" className="text-[#3182f6] underline" href={`/what-is/${encodeURIComponent(item.slug)}`}>게시글 보기</Link> : <button
+            item.status === "PUBLISHED" && item.slug ? <Link key="published" className="inline-flex min-h-10 items-center justify-center whitespace-nowrap rounded-md bg-[#3182f6] px-4 text-sm font-semibold text-white transition-colors hover:bg-[#1b64da] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#3182f6] sm:min-h-8 sm:px-3" href={`/what-is/${encodeURIComponent(item.slug)}`}>보기</Link> : <button
               onClick={() => generate(item.id)}
               disabled={busy !== null || item.status === "GENERATING"}
-              className="inline-flex min-h-10 items-center justify-center rounded-md bg-[#3182f6] px-4 text-sm font-semibold text-white transition-colors hover:bg-[#1b64da] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#3182f6] sm:min-h-8 sm:px-3"
+              className="inline-flex min-h-10 items-center justify-center whitespace-nowrap rounded-md bg-[#3182f6] px-4 text-sm font-semibold text-white transition-colors hover:bg-[#1b64da] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#3182f6] sm:min-h-8 sm:px-3"
               key="proceed"
               type="button"
             >
               {item.status === "GENERATING" ? "생성 중" : item.status === "FAILED" ? "재시도" : "진행"}
+            </button>,
+            <button
+              aria-label={`${item.topic} 삭제`}
+              className="inline-flex min-h-10 items-center justify-center rounded-md bg-red-600 px-4 text-sm font-semibold text-white transition-colors hover:bg-red-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-600 disabled:cursor-not-allowed disabled:opacity-50 sm:min-h-8 sm:px-3"
+              disabled={busy !== null}
+              key="delete"
+              onClick={() => remove(item.id)}
+              type="button"
+            >
+              {busy === item.id ? "삭제 중" : "삭제"}
             </button>,
           ]}
           rows={topics}
