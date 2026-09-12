@@ -42,8 +42,12 @@ function WhatIsTableOfContentsTitle({ title }: { title: string }) {
 
 export function WhatIsTableOfContents({
   items,
+  label = "목차",
+  toggleLabel = "Toggle subheadings",
 }: {
   items: WhatIsTableOfContentsItem[];
+  label?: string;
+  toggleLabel?: string;
 }) {
   const groups = (() => groupTableOfContents(items))();
   const [expandedIds, setExpandedIds] = useState<Set<string>>(() => new Set());
@@ -89,8 +93,8 @@ export function WhatIsTableOfContents({
 
   return (
     <aside className="fixed left-[calc(50%+410px)] top-[120px] hidden max-h-[calc(100dvh-144px)] w-[220px] overflow-y-auto overscroll-contain pr-2 xl:block">
-      <nav aria-label="Table of contents">
-        <p className="m-0 text-sm font-bold text-[#1a1f29]">&#47785;&#52264;</p>
+      <nav aria-label={label}>
+        <p className="m-0 text-sm font-bold text-[#1a1f29]">{label}</p>
         <ol className="m-0 mt-4 flex list-none flex-col gap-2 p-0">
           {groups.map((group) => {
             const expanded = expandedIds.has(group.item.id);
@@ -114,7 +118,7 @@ export function WhatIsTableOfContents({
                     <button
                       type="button"
                       aria-expanded={expanded}
-                      aria-label="Toggle subheadings"
+                      aria-label={toggleLabel}
                       onClick={() => toggleGroup(group.item.id)}
                       className="inline-flex size-5 shrink-0 items-center justify-center rounded text-[#8b95a1] transition-colors hover:bg-[#f2f4f6] hover:text-[#3182f6]"
                     >
