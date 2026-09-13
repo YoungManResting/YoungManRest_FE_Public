@@ -24,10 +24,9 @@ export function WhatIsHero({ href, locale = "ko" }: { href?: string; locale?: Wh
       />
       <div aria-hidden="true" className="absolute inset-0 -z-10 bg-white/20" />
       <div className="mx-auto w-full max-w-[1000px] text-center">
-        <h1 className="inline-block min-h-[2.3em] text-[36px] font-medium leading-[1.15] tracking-[-0.055em] text-[#1d1d1f] min-[480px]:text-[44px]">
-          <span className="whitespace-nowrap">What Is</span>
-          <br />
-          <span className="whitespace-nowrap">{copy.tagline}</span>
+        <h1 className="mx-auto max-w-[760px] text-balance text-[36px] font-medium leading-[1.15] tracking-[-0.055em] text-[#1d1d1f] min-[480px]:text-[44px]">
+          <span className="block whitespace-nowrap">What Is</span>
+          <span className="block [overflow-wrap:anywhere]">{copy.tagline}</span>
         </h1>
         <div className="mx-auto mt-7 max-w-[760px] space-y-3 text-[15px] leading-[1.6] tracking-[-0.02em] text-[#4e5968] sm:text-base">
           {indexCopy.paragraphs.map((paragraph) => <p key={paragraph}>{paragraph}</p>)}
