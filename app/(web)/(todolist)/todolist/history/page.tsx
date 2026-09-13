@@ -14,7 +14,7 @@ export default async function TodoHistoryRoute({
 
   const { page: pageParam } = await searchParams;
   const page = Math.max(Number(pageParam) || 0, 0);
-  const history = await getSessionTodoHistory(page, "scheduled");
+  const history = await getSessionTodoHistory(page);
   return (
     <TodoListPage
       initialDate={initialDate}

@@ -1,0 +1,6 @@
+@media (width < 768px) {
+  /* Panel classes style an inner element; hide the flex-sized wrapper as well. */
+  .workspace [id="todo-list-sidebar-panel"] {
+    display: none !important;
+  }
+}

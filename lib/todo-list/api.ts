@@ -1,8 +1,16 @@
 import { csrfHeader, request } from "@/lib/api-client";
-import type { TodoDraft, TodoItem } from "@/lib/todo-list/types";
+import type { TodoDraft, TodoGoal, TodoGoalDraft, TodoItem } from "@/lib/todo-list/types";
 
 export async function createTodo(input: TodoDraft) {
   return request<TodoItem>("/api/todos", {
+    method: "POST",
+    headers: { ...(await csrfHeader()), "Content-Type": "application/json" },
+    body: JSON.stringify(input),
+  });
+}
+
+export async function createTodoGoal(input: TodoGoalDraft) {
+  return request<TodoGoal>("/api/todo-goals", {
     method: "POST",
     headers: { ...(await csrfHeader()), "Content-Type": "application/json" },
     body: JSON.stringify(input),
@@ -19,6 +27,14 @@ export async function updateTodo(todoId: number, input: TodoDraft) {
 
 export async function updateTodoCompletion(todoId: number, completed: boolean) {
   return request<TodoItem>(`/api/todos/${todoId}/completion`, {
+    method: "PATCH",
+    headers: { ...(await csrfHeader()), "Content-Type": "application/json" },
+    body: JSON.stringify({ completed }),
+  });
+}
+
+export async function updateTodoGoalCompletion(goalId: number, completed: boolean) {
+  return request<TodoGoal>(`/api/todo-goals/${goalId}/completion`, {
     method: "PATCH",
     headers: { ...(await csrfHeader()), "Content-Type": "application/json" },
     body: JSON.stringify({ completed }),
