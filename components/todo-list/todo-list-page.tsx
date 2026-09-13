@@ -16,18 +16,20 @@ import {
   useSortable,
   verticalListSortingStrategy,
 } from "@dnd-kit/sortable";
-import { CalendarDays, Check, GripVertical, X } from "lucide-react";
+import { Check, ChevronLeft, ChevronRight, GripVertical } from "lucide-react";
 import Link from "next/link";
-import { type CSSProperties, useEffect, useRef, useState } from "react";
+import { useRouter } from "next/navigation";
+import { type CSSProperties, useRef, useState } from "react";
 
+import { getBusinessTodayKey } from "@/lib/business-time";
+import { TodoListPlanDialog } from "@/components/todo-list/todo-list-create-dialog";
 import {
-  createTodo,
   deleteTodo,
   updateTodo,
   updateTodoCompletion,
   updateTodoOrder,
 } from "@/lib/todo-list/api";
-import type { TodoDraft, TodoItem } from "@/lib/todo-list/types";
+import type { TodoDraft, TodoItem, TodoPageResponse } from "@/lib/todo-list/types";
 
 const DND_ACCESSIBILITY = {
   announcements: {
@@ -46,180 +48,261 @@ const DND_ACCESSIBILITY = {
 function formatDate(dateKey: string) {
   const [year, month, day] = dateKey.split("-").map(Number);
   const weekday = new Intl.DateTimeFormat("ko-KR", {
-    weekday: "long",
-    timeZone: "UTC",
-  }).format(new Date(Date.UTC(year, month - 1, day, 12)));
-
-  return `${year}년 ${month}월 ${day}일 · ${weekday}`;
-}
-
-function formatDatePickerValue(dateKey: string) {
-  if (!dateKey) return "날짜 선택";
-
-  const [year, month, day] = dateKey.split("-").map(Number);
-  const weekday = new Intl.DateTimeFormat("ko-KR", {
     weekday: "short",
     timeZone: "UTC",
   }).format(new Date(Date.UTC(year, month - 1, day, 12)));
 
-  return `${year}. ${String(month).padStart(2, "0")}. ${String(day).padStart(2, "0")}. (${weekday})`;
+  return `${year}.${String(month).padStart(2, "0")}.${String(day).padStart(2, "0")} ${weekday}`;
 }
 
-function createCalendarMonths(anchorDate: string) {
-  const [anchorYear, anchorMonth] = anchorDate.split("-").map(Number);
+function formatTodaySubheading(dateKey: string) {
+  const [year, month, day] = dateKey.split("-").map(Number);
+  const weekday = new Intl.DateTimeFormat("ko-KR", {
+    weekday: "long",
+    timeZone: "UTC",
+  }).format(new Date(Date.UTC(year, month - 1, day, 12)));
 
-  return Array.from({ length: 25 }, (_, index) => {
-    const date = new Date(Date.UTC(anchorYear, anchorMonth - 1 + index - 8, 1, 12));
-    return { year: date.getUTCFullYear(), month: date.getUTCMonth() + 1 };
-  });
+  return `${month}월 ${day}일 · ${weekday}`;
 }
 
 function createDateKey(year: number, month: number, day: number) {
   return `${year}-${String(month).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
 }
 
-function formatCalendarMonth(dateKey: string) {
-  const [year, month] = dateKey.split("-").map(Number);
-  return `${year}년 ${month}월`;
+const CALENDAR_WEEKDAYS = ["일", "월", "화", "수", "목", "금", "토"] as const;
+
+function dateFromKey(dateKey: string) {
+  const [year, month, day] = dateKey.split("-").map(Number);
+  return new Date(Date.UTC(year, month - 1, day, 12));
 }
 
-function DatePickerField({
-  label,
-  value,
-  anchorDate,
-  minDate,
-  isOpen,
-  onChange,
-  onToggle,
-}: {
-  label: string;
-  value: string;
-  anchorDate: string;
-  minDate?: string;
-  isOpen: boolean;
-  onChange: (date: string) => void;
-  onToggle: () => void;
-}) {
-  const selectedDateRef = useRef<HTMLButtonElement>(null);
-  const months = (() => createCalendarMonths(value || anchorDate))();
-  const [visibleMonth, setVisibleMonth] = useState<string | null>(null);
+function keyFromDate(date: Date) {
+  return createDateKey(date.getUTCFullYear(), date.getUTCMonth() + 1, date.getUTCDate());
+}
 
-  useEffect(() => {
-    if (!isOpen) return;
-    selectedDateRef.current?.scrollIntoView({ block: "center" });
-  }, [isOpen]);
+function shiftDate(dateKey: string, days: number) {
+  const date = dateFromKey(dateKey);
+  date.setUTCDate(date.getUTCDate() + days);
+  return keyFromDate(date);
+}
+
+function shiftMonth(dateKey: string, months: number) {
+  const date = dateFromKey(dateKey);
+  const day = date.getUTCDate();
+  date.setUTCDate(1);
+  date.setUTCMonth(date.getUTCMonth() + months);
+  const lastDay = new Date(
+    Date.UTC(date.getUTCFullYear(), date.getUTCMonth() + 1, 0, 12),
+  ).getUTCDate();
+  date.setUTCDate(Math.min(day, lastDay));
+  return keyFromDate(date);
+}
+
+function isScheduledForDate(item: TodoItem, date: string) {
+  const dueDate = item.dueDate ?? item.date;
+  return item.date <= date && date <= dueDate;
+}
+
+function TodoCalendar({
+  items,
+  anchorDate,
+  onAnchorDateChange,
+  onEdit,
+}: {
+  items: TodoItem[];
+  anchorDate: string;
+  onAnchorDateChange: (date: string) => void;
+  onEdit: (item: TodoItem) => void;
+}) {
+  const calendarPointerStart = useRef<{ x: number; y: number } | null>(null);
+
+  const anchor = dateFromKey(anchorDate);
+  const monthStart = new Date(Date.UTC(anchor.getUTCFullYear(), anchor.getUTCMonth(), 1, 12));
+  const monthEnd = new Date(Date.UTC(anchor.getUTCFullYear(), anchor.getUTCMonth() + 1, 0, 12));
+  const calendarStart = new Date(monthStart);
+  calendarStart.setUTCDate(calendarStart.getUTCDate() - calendarStart.getUTCDay());
+  const calendarEnd = new Date(monthEnd);
+  calendarEnd.setUTCDate(calendarEnd.getUTCDate() + (6 - calendarEnd.getUTCDay()));
+  const visibleDates = Array.from(
+    { length: Math.round((calendarEnd.getTime() - calendarStart.getTime()) / 86_400_000) + 1 },
+    (_, index) => shiftDate(keyFromDate(calendarStart), index),
+  );
+  const visibleWeeks = Array.from(
+    { length: Math.ceil(visibleDates.length / 7) },
+    (_, index) => visibleDates.slice(index * 7, index * 7 + 7),
+  );
+  const today = getBusinessTodayKey();
+
+  const move = (direction: -1 | 1) => {
+    onAnchorDateChange(shiftMonth(anchorDate, direction));
+  };
 
   return (
-    <div className="relative min-w-0" data-date-picker>
-      {isOpen ? (
-        <div
-          aria-label={`${label} 날짜 선택`}
-          role="dialog"
-          className="absolute inset-x-0 bottom-[calc(100%+0.5rem)] z-30 flex max-h-72 flex-col overflow-hidden rounded-2xl border border-[#dedee3] bg-white shadow-[0_16px_40px_rgba(0,0,0,0.18)]"
-        >
-          <div className="border-b border-[#e5e5ea] px-3 py-2.5 text-sm font-bold text-[#171719]">
-            {visibleMonth ?? formatCalendarMonth(value || anchorDate)}
-          </div>
-          <div
-            className="min-h-0 flex-1 overscroll-contain overflow-y-auto p-2"
-            onScroll={(event) => {
-              const container = event.currentTarget;
-              const containerCenter =
-                container.getBoundingClientRect().top + container.clientHeight / 2;
-              const monthSections = Array.from(
-                container.querySelectorAll<HTMLElement>("[data-calendar-month]"),
-              );
-              const closestMonth = monthSections.reduce<HTMLElement | null>(
-                (closest, section) => {
-                  if (!closest) return section;
-                  const sectionRect = section.getBoundingClientRect();
-                  const closestRect = closest.getBoundingClientRect();
-                  const sectionDistance = Math.abs(
-                    sectionRect.top + sectionRect.height / 2 - containerCenter,
-                  );
-                  const closestDistance = Math.abs(
-                    closestRect.top + closestRect.height / 2 - containerCenter,
-                  );
-                  return sectionDistance < closestDistance ? section : closest;
-                },
-                null,
-              );
-              const monthLabel = closestMonth?.dataset.calendarMonth;
-              if (monthLabel) setVisibleMonth(monthLabel);
-            }}
+    <section
+      aria-label={`${anchor.getUTCFullYear()}년 ${anchor.getUTCMonth() + 1}월 Todo 캘린더`}
+      className="min-h-full w-full touch-pan-y bg-white"
+      onPointerDown={(event) => {
+        if (event.pointerType !== "touch") return;
+        calendarPointerStart.current = { x: event.clientX, y: event.clientY };
+      }}
+      onPointerUp={(event) => {
+        const start = calendarPointerStart.current;
+        calendarPointerStart.current = null;
+        if (!start || event.pointerType !== "touch") return;
+        const horizontalDistance = event.clientX - start.x;
+        if (Math.abs(horizontalDistance) > 42) move(horizontalDistance < 0 ? 1 : -1);
+      }}
+    >
+      <div className="sticky top-0 z-20 bg-white">
+        <div className="relative flex items-center justify-between px-3 pb-3 pt-4 sm:px-6">
+          <button
+            type="button"
+            aria-label="이전 달"
+            onClick={() => move(-1)}
+            className="inline-flex size-10 items-center justify-center rounded-full text-[#171719] transition-colors hover:bg-[#f2f2f7]"
           >
-            {months.map(({ year, month }) => {
-              const firstWeekday = new Date(Date.UTC(year, month - 1, 1, 12)).getUTCDay();
-              const dayCount = new Date(Date.UTC(year, month, 0, 12)).getUTCDate();
+            <ChevronLeft aria-hidden className="size-5" />
+          </button>
+          <div className="absolute left-1/2 -translate-x-1/2 text-center">
+            <h2 className="text-[15px] font-bold text-[#171719] sm:text-[17px]">
+              {anchor.getUTCFullYear()}년 {anchor.getUTCMonth() + 1}월
+            </h2>
+          </div>
+          <button
+            type="button"
+            aria-label="다음 달"
+            onClick={() => move(1)}
+            className="inline-flex size-10 items-center justify-center rounded-full text-[#171719] transition-colors hover:bg-[#f2f2f7]"
+          >
+            <ChevronRight aria-hidden className="size-5" />
+          </button>
+        </div>
+        <div className="grid grid-cols-7 border-y border-[#e5e5ea] bg-[#fafafa] text-center text-[15px] font-semibold text-[#8e8e93]">
+          {CALENDAR_WEEKDAYS.map((weekday, index) => (
+            <div
+              className={`border-r border-[#e5e5ea] py-2.5 last:border-r-0 ${
+                index === 0 ? "text-[#ff3b30]" : index === 6 ? "text-[#0a84ff]" : ""
+              }`}
+              key={weekday}
+            >
+              {weekday}
+            </div>
+          ))}
+        </div>
+      </div>
+
+      <div>
+        <div role="grid">
+          {visibleWeeks.map((weekDates) => {
+              const weekStartDate = weekDates[0];
+              const weekEndDate = weekDates[weekDates.length - 1];
+              const bars = items
+                .flatMap((item) => {
+                  const dueDate = item.dueDate ?? item.date;
+                  if (item.date > weekEndDate || dueDate < weekStartDate) return [];
+
+                  const start = item.date < weekStartDate ? 0 : weekDates.indexOf(item.date);
+                  const end = dueDate > weekEndDate ? 6 : weekDates.indexOf(dueDate);
+                  return [{ dueDate, end, item, start, startDate: item.date }];
+                })
+                .sort((left, right) => left.start - right.start || right.end - left.end);
+              const positionBars = (group: typeof bars, laneOffset: number) => {
+                const laneEnds: number[] = [];
+                const positioned = group.map((bar) => {
+                  let lane = laneEnds.findIndex((end) => end < bar.start);
+                  if (lane < 0) lane = laneEnds.length;
+                  laneEnds[lane] = bar.end;
+                  return { ...bar, lane: lane + laneOffset };
+                });
+                return { laneCount: laneEnds.length, positioned };
+              };
+              const activeBars = positionBars(
+                bars.filter(({ item }) => !item.completed),
+                0,
+              );
+              const completedBars = positionBars(
+                bars.filter(({ item }) => item.completed),
+                activeBars.laneCount,
+              );
+              const positionedBars = [...activeBars.positioned, ...completedBars.positioned];
+              const laneCount = activeBars.laneCount + completedBars.laneCount;
+              const rowHeight = Math.max(128, 48 + laneCount * 26 + 8);
 
               return (
-                <section
-                  className="mb-4 last:mb-0"
-                  data-calendar-month={`${year}년 ${month}월`}
-                  key={`${year}-${month}`}
+                <div
+                  className="relative grid grid-cols-7"
+                  key={weekStartDate}
+                  role="row"
+                  style={{ minHeight: `${rowHeight}px` }}
                 >
-                  <div aria-hidden className="mb-1 grid grid-cols-7 text-center text-[10px] text-[#8e8e93]">
-                    {['일', '월', '화', '수', '목', '금', '토'].map((weekday) => (
-                      <span key={weekday}>{weekday}</span>
-                    ))}
-                  </div>
-                  <div className="grid grid-cols-7 gap-y-1">
-                    {Array.from({ length: firstWeekday }, (_, index) => (
-                      <span aria-hidden key={`blank-${index}`} />
-                    ))}
-                    {Array.from({ length: dayCount }, (_, index) => {
-                      const day = index + 1;
-                      const dateKey = createDateKey(year, month, day);
-                      const selected = dateKey === value;
-                      const scrollAnchor = dateKey === (value || anchorDate);
-                      const disabled = Boolean(minDate && dateKey < minDate);
+                  {weekDates.map((dateKey, index) => {
+                    const date = dateFromKey(dateKey);
+                    const outsideMonth = date.getUTCMonth() !== anchor.getUTCMonth();
+                    const isToday = dateKey === today;
+
+                    return (
+                      <div
+                        aria-label={formatDate(dateKey)}
+                        className={`h-full border-b border-r border-[#e5e5ea] p-2 ${
+                          index === 6 ? "border-r-0" : ""
+                        } ${outsideMonth ? "bg-[#fafafa]" : "bg-white"} ${
+                          isToday ? "ring-1 ring-inset ring-[#ff3b30]/40" : ""
+                        }`}
+                        key={dateKey}
+                        role="gridcell"
+                      >
+                        <time
+                          dateTime={dateKey}
+                          className={`inline-flex h-7 items-center justify-center text-[15px] font-bold ${
+                            outsideMonth ? "text-[#c7c7cc]" : "text-[#3a3a3c]"
+                          }`}
+                        >
+                          {date.getUTCDate()}
+                        </time>
+                      </div>
+                    );
+                  })}
+                  <div
+                    className="pointer-events-none absolute inset-x-0 top-10 grid grid-cols-7"
+                    style={{ gridAutoRows: "24px", rowGap: "2px" }}
+                  >
+                    {positionedBars.map(({ dueDate, end, item, lane, start, startDate }) => {
+                      const startsThisWeek = startDate >= weekStartDate;
+                      const endsThisWeek = dueDate <= weekEndDate;
+                      const showTitle =
+                        startsThisWeek ||
+                        (weekStartDate === visibleDates[0] && startDate < weekStartDate);
 
                       return (
                         <button
-                          key={dateKey}
-                          ref={scrollAnchor ? selectedDateRef : undefined}
                           type="button"
-                          aria-label={`${year}년 ${month}월 ${day}일`}
-                          aria-pressed={selected}
-                          disabled={disabled}
-                          onClick={() => onChange(dateKey)}
-                          className={`aspect-square min-w-0 rounded-full text-[11px] font-semibold transition-colors sm:text-xs ${
-                            selected
-                              ? "bg-[#0a84ff] text-white"
-                              : "text-[#171719] hover:bg-[#ececf1]"
-                          } disabled:cursor-not-allowed disabled:text-[#d1d1d6] disabled:hover:bg-transparent`}
+                          aria-label={`${item.title} 편집`}
+                          className={`pointer-events-auto mx-1 min-w-0 truncate px-2 text-left text-[11px] font-semibold leading-6 shadow-sm transition-[filter] hover:brightness-95 focus-visible:z-10 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#171719] ${
+                            startsThisWeek ? "rounded-l-md" : "rounded-l-none"
+                          } ${endsThisWeek ? "rounded-r-md" : "rounded-r-none"} ${
+                            item.completed
+                              ? "bg-[#c7c7cc] text-[#636366] line-through"
+                              : "bg-[#0a84ff] text-white"
+                          }`}
+                          key={`${weekStartDate}-${item.todoId}`}
+                          onClick={() => onEdit(item)}
+                          style={{
+                            gridColumn: `${start + 1} / span ${end - start + 1}`,
+                            gridRow: lane + 1,
+                          }}
+                          title={item.title}
                         >
-                          {day}
+                          {showTitle ? item.title : <span className="sr-only">{item.title}</span>}
                         </button>
                       );
                     })}
                   </div>
-                </section>
+                </div>
               );
-            })}
-          </div>
+          })}
         </div>
-      ) : null}
-
-      <button
-        type="button"
-        aria-expanded={isOpen}
-        aria-haspopup="dialog"
-        onClick={() => {
-          if (!isOpen) setVisibleMonth(formatCalendarMonth(value || anchorDate));
-          onToggle();
-        }}
-        className="flex min-h-16 w-full min-w-0 cursor-pointer items-center gap-3 rounded-2xl bg-[#ececf1] px-4 text-left text-[#171719] transition-colors hover:bg-[#dfdfe5] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0a84ff]"
-      >
-        <CalendarDays aria-hidden className="size-5 shrink-0" />
-        <span className="min-w-0 flex-1">
-          <span className="block text-xs font-semibold text-[#8e8e93]">{label}</span>
-          <span className="mt-0.5 block truncate text-sm font-semibold">
-            {formatDatePickerValue(value)}
-          </span>
-        </span>
-      </button>
-    </div>
+      </div>
+    </section>
   );
 }
 
@@ -231,9 +314,9 @@ function moveTodoItem(
   const activeItem = items.find((item) => item.todoId === activeId);
   const overItem = items.find((item) => item.todoId === overId);
 
-  if (!activeItem || !overItem) return items;
+  if (!activeItem || !overItem || activeItem.date !== overItem.date) return items;
 
-  const itemsByDate = new Map<string, TodoItem[]>();
+  const itemsByDate = new Map<string | null, TodoItem[]>();
   for (const item of items) {
     itemsByDate.set(item.date, [...(itemsByDate.get(item.date) ?? []), item]);
   }
@@ -247,17 +330,7 @@ function moveTodoItem(
   if (sourceIndex < 0 || overIndex < 0) return items;
 
   sourceItems.splice(sourceIndex, 1);
-  const movedItem =
-    activeItem.date === overItem.date
-      ? activeItem
-      : {
-          ...activeItem,
-          date: overItem.date,
-          dueDate:
-            activeItem.dueDate && activeItem.dueDate < overItem.date
-              ? null
-              : activeItem.dueDate,
-        };
+  const movedItem = activeItem;
   const targetIndex = targetItems.findIndex((item) => item.todoId === overId);
   const insertIndex =
     activeItem.date === overItem.date && sourceIndex < overIndex
@@ -271,34 +344,6 @@ function moveTodoItem(
   );
 }
 
-function ProgressRing({ completed, total }: { completed: number; total: number }) {
-  const radius = 11;
-  const circumference = 2 * Math.PI * radius;
-  const progress = total === 0 ? 0 : completed / total;
-
-  return (
-    <svg
-      aria-label={`할 일 ${Math.round(progress * 100)}% 완료`}
-      className="size-8 -rotate-90"
-      role="img"
-      viewBox="0 0 28 28"
-    >
-      <circle cx="14" cy="14" fill="none" r={radius} stroke="#e5e5ea" strokeWidth="3" />
-      <circle
-        cx="14"
-        cy="14"
-        fill="none"
-        r={radius}
-        stroke="#0a84ff"
-        strokeDasharray={circumference}
-        strokeDashoffset={circumference * (1 - progress)}
-        strokeLinecap="round"
-        strokeWidth="3"
-      />
-    </svg>
-  );
-}
-
 function TodoRow({
   item,
   onEdit,
@@ -308,6 +353,7 @@ function TodoRow({
   onEdit: (item: TodoItem) => void;
   onToggle: (todoId: number) => void;
 }) {
+  const overdue = !item.completed && Boolean(item.dueDate && item.dueDate < getBusinessTodayKey());
   const {
     attributes,
     isDragging,
@@ -332,30 +378,39 @@ function TodoRow({
         isDragging ? "z-10 opacity-40" : ""
       }`}
     >
-      <button
-        type="button"
-        aria-label={`${item.title} ${item.completed ? "완료됨" : "미완료"}`}
-        aria-pressed={item.completed}
-        onClick={() => onToggle(item.todoId)}
-        className={`inline-flex size-6 shrink-0 cursor-pointer items-center justify-center rounded-full border-2 transition-colors ${
-          item.completed
-            ? "border-[#0a84ff] bg-[#0a84ff] text-white"
-            : "border-[#8e8e93] bg-white text-transparent hover:border-[#0a84ff]"
-        }`}
-      >
-        <Check aria-hidden className="size-4" strokeWidth={3} />
-      </button>
+      <div className="flex shrink-0 items-center">
+        <button
+          type="button"
+          aria-label={`${item.title} ${item.completed ? "완료됨" : "미완료"}`}
+          aria-pressed={item.completed}
+          onClick={() => onToggle(item.todoId)}
+          className={`inline-flex size-6 cursor-pointer items-center justify-center rounded-full border-2 transition-colors ${
+            item.completed
+              ? "border-[#0a84ff] bg-[#0a84ff] text-white"
+              : "border-[#8e8e93] bg-white text-transparent hover:border-[#0a84ff]"
+          }`}
+        >
+          <Check aria-hidden className="size-4" strokeWidth={3} />
+        </button>
+      </div>
       <button
         type="button"
         onClick={() => onEdit(item)}
         className="min-w-0 flex-1 cursor-pointer bg-transparent py-3 text-left"
       >
-        <span
-          className={`line-clamp-2 text-[17px] leading-6 ${
-            item.completed ? "text-[#8e8e93] line-through" : "text-[#171719]"
-          }`}
-        >
-          {item.title}
+        <span className="flex items-center gap-2">
+          <span
+            className={`min-w-0 flex-1 line-clamp-2 text-[17px] leading-6 ${
+              item.completed ? "text-[#8e8e93] line-through" : "text-[#171719]"
+            }`}
+          >
+            {item.title}
+          </span>
+          {overdue ? (
+            <span className="shrink-0 rounded-full bg-[#fff0ee] px-2 py-0.5 text-xs font-bold text-[#ff3b30]">
+              기한 지남
+            </span>
+          ) : null}
         </span>
         {item.description ? (
           <span className="mt-0.5 line-clamp-1 text-sm leading-5 text-[#8e8e93]">
@@ -363,6 +418,11 @@ function TodoRow({
           </span>
         ) : null}
       </button>
+      {item.dueDate ? (
+        <span className="shrink-0 text-right text-[10px] font-medium leading-4 text-[#8e8e93] sm:text-xs sm:leading-5">
+          마감 : {item.dueDate.replaceAll("-", ".")}
+        </span>
+      ) : null}
       <button
         ref={setActivatorNodeRef}
         type="button"
@@ -377,227 +437,51 @@ function TodoRow({
   );
 }
 
-function TodoAddRow({ onClick }: { onClick: () => void }) {
-  return (
-    <li className="border-b border-[#e5e5ea]">
-      <button
-        type="button"
-        onClick={onClick}
-        className="flex min-h-14 w-full cursor-pointer items-center gap-3 text-left text-[#8e8e93] transition-colors hover:text-[#0a84ff]"
-      >
-        <span
-          aria-hidden
-          className="inline-flex size-6 shrink-0 items-center justify-center rounded-full border-2 border-current"
-        />
-        <span className="py-3 text-[17px] leading-6">계획 추가</span>
-      </button>
-    </li>
-  );
-}
-
-type ComposerProps = {
-  initialDate: string;
-  item: TodoItem | null;
-  onClose: () => void;
-  onDelete: (todoId: number) => void;
-  onSave: (draft: TodoDraft) => void;
-};
-
-function TodoComposer({
-  initialDate,
-  item,
-  onClose,
-  onDelete,
-  onSave,
-}: ComposerProps) {
-  const [title, setTitle] = useState(item?.title ?? "");
-  const [description, setDescription] = useState(item?.description ?? "");
-  const [date, setDate] = useState(item?.date ?? initialDate);
-  const [dueDate, setDueDate] = useState(item?.dueDate ?? "");
-  const [openDatePicker, setOpenDatePicker] = useState<"start" | "due" | null>(null);
-
-  useEffect(() => {
-    const previousOverflow = document.body.style.overflow;
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") onClose();
-    };
-    const onPointerDown = (event: PointerEvent) => {
-      if (event.target instanceof Element && !event.target.closest("[data-date-picker]")) {
-        setOpenDatePicker(null);
-      }
-    };
-
-    document.body.style.overflow = "hidden";
-    window.addEventListener("keydown", onKeyDown);
-    window.addEventListener("pointerdown", onPointerDown);
-    return () => {
-      document.body.style.overflow = previousOverflow;
-      window.removeEventListener("keydown", onKeyDown);
-      window.removeEventListener("pointerdown", onPointerDown);
-    };
-  }, [onClose]);
-
-  return (
-    <div
-      className="fixed inset-0 z-50 flex items-end justify-center bg-black/40 backdrop-blur-[3px] sm:items-center sm:p-6"
-      onMouseDown={(event) => {
-        if (event.currentTarget === event.target) onClose();
-      }}
-    >
-      <section
-        aria-label={item ? "플랜 편집" : "새 플랜"}
-        aria-modal="true"
-        role="dialog"
-        className="flex min-h-[72dvh] w-full max-w-[700px] flex-col overflow-hidden rounded-t-[32px] bg-[#f9f9fc] shadow-[0_-20px_60px_rgba(0,0,0,0.16)] sm:min-h-[560px] sm:max-h-[86dvh] sm:rounded-[28px] sm:shadow-2xl"
-      >
-        <div
-          aria-hidden
-          className="mx-auto mt-3 h-1 w-10 rounded-full bg-[#d1d1d6] sm:hidden"
-        />
-        <header className="flex justify-end px-5 pb-3 pt-4 sm:px-7 sm:pt-6">
-          <button
-            type="button"
-            aria-label="닫기"
-            onClick={onClose}
-            className="inline-flex size-10 cursor-pointer items-center justify-center rounded-full bg-[#ececf1] text-[#3a3a3c] transition-colors hover:bg-[#dfdfe5] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0a84ff]"
-          >
-            <X aria-hidden className="size-5" />
-          </button>
-        </header>
-
-        <form
-          className="flex min-h-0 flex-1 flex-col"
-          onSubmit={(event) => {
-            event.preventDefault();
-            const normalizedTitle = title.trim();
-            if (!normalizedTitle) return;
-            onSave({
-              title: normalizedTitle,
-              description: description.trim(),
-              date,
-              dueDate: dueDate || null,
-            });
-          }}
-        >
-          <div className="flex min-h-0 flex-1 flex-col overflow-y-auto px-5 pb-5 pt-3 sm:px-8 sm:pt-5">
-            <label className="block">
-              <span className="sr-only">플랜 제목</span>
-              <input
-                autoFocus
-                maxLength={120}
-                onChange={(event) => setTitle(event.target.value)}
-                placeholder="플랜 제목"
-                value={title}
-                className="w-full border-0 bg-transparent py-2 text-[30px] font-bold leading-tight tracking-[-0.03em] text-[#171719] outline-none placeholder:font-semibold placeholder:text-[#aeaeb2] sm:text-[34px]"
-              />
-            </label>
-            <label className="mt-3 flex min-h-[180px] flex-1 flex-col sm:min-h-[220px]">
-              <span className="sr-only">상세 내용</span>
-              <textarea
-                maxLength={1000}
-                onChange={(event) => setDescription(event.target.value)}
-                placeholder="상세 내용 입력(선택)"
-                value={description}
-                className="min-h-[180px] w-full flex-1 resize-none border-0 bg-transparent py-2 text-[17px] leading-7 text-[#3a3a3c] outline-none placeholder:text-[#aeaeb2] sm:min-h-[220px] sm:text-lg"
-              />
-            </label>
-          </div>
-
-          <div className="border-t border-[#dedee3] bg-[#f9f9fc] px-5 pb-[max(1.5rem,env(safe-area-inset-bottom))] pt-4 sm:px-7 sm:pb-6 sm:pt-5">
-            <div className="mb-4 grid grid-cols-2 gap-3">
-              <DatePickerField
-                anchorDate={date}
-                isOpen={openDatePicker === "start"}
-                label="시작일"
-                onChange={(nextDate) => {
-                  setDate(nextDate);
-                  if (dueDate && dueDate < nextDate) setDueDate("");
-                  setOpenDatePicker(null);
-                }}
-                onToggle={() =>
-                  setOpenDatePicker((current) => (current === "start" ? null : "start"))
-                }
-                value={date}
-              />
-              <DatePickerField
-                anchorDate={date}
-                isOpen={openDatePicker === "due"}
-                label="마감일(선택)"
-                minDate={date}
-                onChange={(nextDate) => {
-                  setDueDate(nextDate);
-                  setOpenDatePicker(null);
-                }}
-                onToggle={() =>
-                  setOpenDatePicker((current) => (current === "due" ? null : "due"))
-                }
-                value={dueDate}
-              />
-            </div>
-            <div className="flex items-center gap-3 border-t border-[#e5e5ea] pt-4">
-              {item ? (
-                <button
-                  type="button"
-                  onClick={() => onDelete(item.todoId)}
-                  className="h-12 min-w-24 cursor-pointer rounded-full bg-[#ff3b30] px-6 font-bold text-white transition-colors hover:bg-[#e5322a] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#ff3b30]"
-                >
-                  삭제
-                </button>
-              ) : null}
-              <button
-                type="submit"
-                disabled={!title.trim() || !date}
-                className="ml-auto h-12 min-w-24 cursor-pointer rounded-full bg-[#0a84ff] px-6 font-bold text-white transition-colors hover:bg-[#0077e6] disabled:cursor-not-allowed disabled:bg-[#dedee3] disabled:text-[#aeaeb2]"
-              >
-                저장
-              </button>
-            </div>
-          </div>
-        </form>
-      </section>
-    </div>
-  );
-}
-
 export function TodoListPage({
   initialDate,
   initialItems,
+  pagination,
   view,
 }: {
   initialDate: string;
   initialItems: TodoItem[];
-  view: "today" | "history";
+  pagination?: TodoPageResponse;
+  view: "calendar" | "history" | "today";
 }) {
   const [items, setItems] = useState(initialItems);
-  const [composerOpen, setComposerOpen] = useState(false);
+  const [sourceItems, setSourceItems] = useState(initialItems);
+  if (sourceItems !== initialItems) {
+    setSourceItems(initialItems);
+    setItems(initialItems);
+  }
   const [editingItem, setEditingItem] = useState<TodoItem | null>(null);
-  const showAllDates = view === "history";
+  const [calendarAnchorDate, setCalendarAnchorDate] = useState(initialDate);
+  const router = useRouter();
+  const calendarView = view === "calendar";
+  const todayView = view === "today";
+  const historyView = view === "history";
+
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 6 } }),
     useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
   );
 
-  const todayItems = (() => items.filter((item) => item.date === initialDate))();
-  const dateSections = (() => {
+  const historyDateSections = (() => {
     const groups = new Map<string, TodoItem[]>();
-    for (const item of items) groups.set(item.date, [...(groups.get(item.date) ?? []), item]);
-    return [...groups.entries()].sort(([left], [right]) => left.localeCompare(right));
+    for (const item of items) {
+      groups.set(item.date, [...(groups.get(item.date) ?? []), item]);
+    }
+    return [...groups.entries()];
   })();
-  const visibleItems = showAllDates ? [] : todayItems;
-  const completedCount = visibleItems.filter((item) => item.completed).length;
-
-  const openNewComposer = () => {
-    setEditingItem(null);
-    setComposerOpen(true);
-  };
+  const todayItems = items
+    .filter((item) => isScheduledForDate(item, initialDate))
+    .sort((left, right) => left.position - right.position);
 
   const openEditComposer = (item: TodoItem) => {
     setEditingItem(item);
-    setComposerOpen(true);
   };
 
   const closeComposer = () => {
-    setComposerOpen(false);
     setEditingItem(null);
   };
 
@@ -606,25 +490,26 @@ export function TodoListPage({
     if (!currentItem) return;
     const updated = await updateTodoCompletion(todoId, !currentItem.completed);
     setItems((current) => current.map((item) => (item.todoId === todoId ? updated : item)));
+    router.refresh();
   };
 
   const saveTodo = async (draft: TodoDraft) => {
-    if (editingItem) {
-      const updated = await updateTodo(editingItem.todoId, draft);
-      setItems((current) =>
-        current.map((item) => (item.todoId === editingItem.todoId ? updated : item)),
-      );
-    } else {
-      const created = await createTodo(draft);
-      setItems((current) => [...current, created]);
-    }
-    closeComposer();
+    if (!editingItem) return;
+    const updated = await updateTodo(editingItem.todoId, draft);
+    setItems((current) =>
+      current.map((item) => (item.todoId === editingItem.todoId ? updated : item)),
+    );
+    if (calendarView) setCalendarAnchorDate(draft.date);
   };
 
   const removeTodo = async (todoId: number) => {
     await deleteTodo(todoId);
     setItems((current) => current.filter((item) => item.todoId !== todoId));
-    closeComposer();
+    if (!calendarView && pagination && items.length === 1 && pagination.page > 0) {
+      router.push(`/todolist/history?page=${pagination.page - 1}`);
+      return;
+    }
+    router.refresh();
   };
 
   const handleDragEnd = ({ active, over }: DragEndEvent) => {
@@ -635,47 +520,81 @@ export function TodoListPage({
   };
 
   return (
-    <div className="relative mx-auto min-h-[calc(100dvh-52px)] w-full max-w-[740px] px-5 pb-32 pt-10 sm:pt-14">
-      <header className="mb-10 flex items-center justify-between gap-4">
-        <div className="flex min-w-0 items-center gap-2">
-          <h1 className="text-[34px] font-extrabold leading-tight tracking-[-0.03em] text-[#171719]">
-            {showAllDates ? "목록" : "할 일"}
-          </h1>
-        </div>
-        {!showAllDates ? (
-          <Link
-            aria-label="날짜별 전체 할 일 보기"
-            href="/todolist/history"
-            className="inline-flex size-11 cursor-pointer items-center justify-center rounded-full text-[#171719] hover:bg-[#f2f2f7]"
-          >
-            <CalendarDays aria-hidden className="size-6" />
-          </Link>
-        ) : null}
-      </header>
+    <div
+      className={
+        calendarView
+          ? "relative min-h-full w-full"
+          : todayView
+            ? "relative mx-auto w-full max-w-[740px] px-5 pb-[max(6.5rem,calc(5.5rem+env(safe-area-inset-bottom)))] pt-10 sm:pt-14"
+            : "relative mx-auto w-full max-w-[740px] px-5 pb-[max(6.5rem,calc(5.5rem+env(safe-area-inset-bottom)))] pt-10 sm:pt-14"
+      }
+    >
+      {!calendarView ? (
+        <header className="mb-10 flex items-center justify-between gap-4">
+          <div>
+            <h1 className="text-[34px] font-extrabold leading-tight tracking-[-0.03em] text-[#171719]">
+              {todayView ? "오늘" : "목록"}
+            </h1>
+            {todayView ? (
+              <p className="mt-2 text-[15px] font-medium text-[#8e8e93]">
+                {formatTodaySubheading(initialDate)}
+              </p>
+            ) : null}
+          </div>
+        </header>
+      ) : null}
 
-      {showAllDates ? (
+      {calendarView ? (
+        <TodoCalendar
+          anchorDate={calendarAnchorDate}
+          items={items}
+          onAnchorDateChange={setCalendarAnchorDate}
+          onEdit={openEditComposer}
+        />
+      ) : (
         <DndContext
           accessibility={DND_ACCESSIBILITY}
           collisionDetection={closestCenter}
-          id="todo-list-history-dnd"
+          id={todayView ? "todo-list-today-dnd" : "todo-list-history-dnd"}
           onDragEnd={handleDragEnd}
           sensors={sensors}
         >
-          <div className="space-y-6">
-            {dateSections.map(([date, sectionItems]) => {
-              const sectionCompleted = sectionItems.filter((item) => item.completed).length;
-              return (
-                <section key={date}>
-                  <div className="flex items-center justify-between gap-4 py-2">
-                    <h2 className="text-[18px] font-bold text-[#171719]">{formatDate(date)}</h2>
-                    <ProgressRing completed={sectionCompleted} total={sectionItems.length} />
-                  </div>
-                  <SortableContext
-                    id={`date-${date}`}
-                    items={sectionItems.map((item) => item.todoId)}
-                    strategy={verticalListSortingStrategy}
-                  >
-                    <ul>
+          {todayView ? (
+            todayItems.length ? (
+              <SortableContext
+                id="todo-today"
+                items={todayItems.map((item) => item.todoId)}
+                strategy={verticalListSortingStrategy}
+              >
+                <ul className="rounded-2xl bg-white">
+                  {todayItems.map((item) => (
+                    <TodoRow
+                      item={item}
+                      key={item.todoId}
+                      onEdit={openEditComposer}
+                      onToggle={toggleTodo}
+                    />
+                  ))}
+                </ul>
+              </SortableContext>
+            ) : (
+              <p className="rounded-2xl bg-[#f7f7f9] px-5 py-8 text-center text-sm font-medium text-[#8e8e93]">
+                오늘 예정된 Todo가 없습니다.
+              </p>
+            )
+          ) : items.length ? (
+            <SortableContext
+              id="todo-history"
+              items={items.map((item) => item.todoId)}
+              strategy={verticalListSortingStrategy}
+            >
+              <div className="space-y-7">
+                {historyDateSections.map(([date, sectionItems]) => (
+                  <section key={date}>
+                    <div className="sticky top-0 z-10 -mx-1 px-1 py-2">
+                      <h2 className="text-sm font-extrabold text-[#171719]">{formatDate(date)}</h2>
+                    </div>
+                    <ul className="rounded-2xl bg-white">
                       {sectionItems.map((item) => (
                         <TodoRow
                           item={item}
@@ -685,58 +604,38 @@ export function TodoListPage({
                         />
                       ))}
                     </ul>
-                  </SortableContext>
-                </section>
-              );
-            })}
-          </div>
-        </DndContext>
-      ) : (
-        <DndContext
-          accessibility={DND_ACCESSIBILITY}
-          collisionDetection={closestCenter}
-          id="todo-list-today-dnd"
-          onDragEnd={handleDragEnd}
-          sensors={sensors}
-        >
-          <section>
-            <div className="flex items-center justify-between gap-4 py-2">
-              <h2 className="text-[22px] font-bold tracking-[-0.02em] text-[#171719]">
-                {formatDate(initialDate)}
-              </h2>
-              <ProgressRing completed={completedCount} total={todayItems.length} />
-            </div>
-            {todayItems.length ? (
-              <SortableContext
-                id={`date-${initialDate}`}
-                items={todayItems.map((item) => item.todoId)}
-                strategy={verticalListSortingStrategy}
-              >
-                <ul className="mt-3">
-                  {todayItems.map((item) => (
-                    <TodoRow
-                      item={item}
-                      key={item.todoId}
-                      onEdit={openEditComposer}
-                      onToggle={toggleTodo}
-                    />
-                  ))}
-                  <TodoAddRow onClick={openNewComposer} />
-                </ul>
-              </SortableContext>
-            ) : (
-              <div className="mt-3">
-                <ul>
-                  <TodoAddRow onClick={openNewComposer} />
-                </ul>
+                  </section>
+                ))}
               </div>
-            )}
-          </section>
+            </SortableContext>
+          ) : (
+            <p className="rounded-2xl bg-[#f7f7f9] px-5 py-8 text-center text-sm font-medium text-[#8e8e93]">
+              등록된 Todo가 없습니다.
+            </p>
+          )}
+          {historyView && pagination && pagination.totalPages > 1 ? (
+            <nav aria-label="날짜 있는 Todo 페이지" className="mt-6 flex items-center justify-center gap-2">
+              {Array.from({ length: pagination.totalPages }, (_, index) => (
+                <Link
+                  aria-current={index === pagination.page ? "page" : undefined}
+                  className={`inline-flex size-9 items-center justify-center rounded-full text-sm font-bold ${
+                    index === pagination.page
+                      ? "bg-[#171719] text-white"
+                      : "text-[#8e8e93] hover:bg-[#f2f2f7]"
+                  }`}
+                  href={`/todolist/history?page=${index}`}
+                  key={index}
+                >
+                  {index + 1}
+                </Link>
+              ))}
+            </nav>
+          ) : null}
         </DndContext>
       )}
 
-      {composerOpen ? (
-        <TodoComposer
+      {editingItem ? (
+        <TodoListPlanDialog
           initialDate={initialDate}
           item={editingItem}
           onClose={closeComposer}

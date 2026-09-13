@@ -19,5 +19,10 @@ export function GET() {
       changeFrequency: "monthly",
       priority: 0.8,
     },
+    {
+      url: `${SITE_ORIGIN}/todolist`,
+      changeFrequency: "monthly",
+      priority: 0.8,
+    },
   ]);
 }
