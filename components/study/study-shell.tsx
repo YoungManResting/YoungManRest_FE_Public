@@ -45,10 +45,14 @@ export function StudySidebarFooter({ nickname }: { nickname: string }) {
 
 export function StudyShell({
   sidebar,
+  rightSidebar,
+  rightSidebarDefaultSize = 240,
   children,
   frameContent = true,
 }: {
   sidebar: ReactNode;
+  rightSidebar?: ReactNode;
+  rightSidebarDefaultSize?: number;
   children: ReactNode;
   frameContent?: boolean;
 }) {
@@ -79,6 +83,19 @@ export function StudyShell({
             {children}
           </main>
         </Panel>
+        {rightSidebar && (
+          <>
+            <Separator className="relative hidden w-2 shrink-0 cursor-col-resize md:block before:absolute before:inset-y-0 before:left-1/2 before:w-px before:-translate-x-1/2 before:bg-transparent hover:before:bg-accent-soft focus-visible:before:bg-accent-soft active:before:bg-accent-soft" />
+            <Panel
+              id="study-right-sidebar-panel"
+              defaultSize={rightSidebarDefaultSize}
+              maxSize={420}
+              className="hidden overflow-hidden rounded-md border border-code-border bg-code-panel md:block"
+            >
+              {rightSidebar}
+            </Panel>
+          </>
+        )}
       </Group>
     </div>
   );
