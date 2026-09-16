@@ -11,7 +11,7 @@ const MIN_HEIGHT = 48;
 const MAX_HEIGHT = 144;
 
 /** 바이브 코치 우측 패널 하단에 고정되는 채팅 입력 목업. */
-export function VibeCoachChatComposer() {
+export function VibeCoachChatComposer({ problemId }: { problemId: number }) {
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const [message, setMessage] = useState("");
@@ -86,7 +86,7 @@ export function VibeCoachChatComposer() {
     setIsSending(true);
 
     try {
-      const response = await sendVibeCoachMessage({ message: text, conversationId });
+      const response = await sendVibeCoachMessage({ problemId, message: text, conversationId });
       setConversationId(response.conversationId);
       setMessages((current) => [
         ...current,

@@ -3,7 +3,7 @@ import { Sparkles } from "lucide-react";
 import { VibeCoachChatComposer } from "./vibe-coach-chat-composer";
 
 /** AI 프롬프트를 작성하는 우측 보조 패널. */
-export function VibeCoachAgentPanel() {
+export function VibeCoachAgentPanel({ problemId }: { problemId: number }) {
   return (
     <aside
       aria-label="AI 에이전트"
@@ -13,7 +13,7 @@ export function VibeCoachAgentPanel() {
         <Sparkles className="size-4 text-[#3182f6]" aria-hidden="true" />
         <h2 className="text-sm font-semibold text-[#202020]">AI 에이전트</h2>
       </header>
-      <VibeCoachChatComposer />
+      <VibeCoachChatComposer problemId={problemId} />
     </aside>
   );
 }

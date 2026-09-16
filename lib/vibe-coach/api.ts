@@ -8,6 +8,7 @@ export type VibeCoachMessageResponse = {
 };
 
 export async function sendVibeCoachMessage(input: {
+  problemId: number;
   message: string;
   conversationId: string | null;
 }) {
