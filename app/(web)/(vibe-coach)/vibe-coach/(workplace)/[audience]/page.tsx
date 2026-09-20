@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 
 import { StudyShell } from "@/components/study/study-shell";
+import { VibeCoachAudienceLanding } from "@/components/vibe-coach/vibe-coach-audience-landing";
 import { VibeCoachSidebar } from "@/components/vibe-coach/vibe-coach-sidebar";
 import { getVibeCoachProblems } from "@/lib/vibe-coach/server-api";
 import { decodeVibeCoachSegment } from "@/lib/vibe-coach/urls";
@@ -40,11 +41,11 @@ export default async function VibeCoachAudiencePage({
         />
       }
     >
-      <div className="size-full px-5 py-8 sm:px-12 sm:py-12">
-        <h1 className="m-0 text-3xl font-bold tracking-[-0.03em] text-[#1a1f29]">
-          {result.audienceName} 바이브코치
-        </h1>
-      </div>
+      <VibeCoachAudienceLanding
+        audienceName={result.audienceName}
+        audienceSlug={result.audienceSlug}
+        problems={result.problems}
+      />
     </StudyShell>
   );
 }

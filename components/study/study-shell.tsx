@@ -5,6 +5,7 @@ import type { ReactNode } from "react";
 import { Group, Panel, Separator } from "react-resizable-panels";
 import { StudyMobileNavigation } from "./study-mobile-navigation";
 import styles from "./study-mobile.module.css";
+import shellStyles from "./study-shell.module.css";
 
 export function StudySidebar({
   children,
@@ -57,7 +58,7 @@ export function StudyShell({
   frameContent?: boolean;
 }) {
   return (
-    <div className={`${styles.shell} flex min-h-0 w-full flex-1 flex-col overflow-hidden bg-code-panel md:px-2 md:pb-2 [&_*]:text-[max(14px,1em)]`}>
+    <div className={`${styles.shell} ${shellStyles.textFloor} flex min-h-0 w-full flex-1 flex-col overflow-hidden bg-code-panel md:px-2 md:pb-2`}>
       <StudyMobileNavigation>{sidebar}</StudyMobileNavigation>
       <Group
         className="min-h-0 flex-1 overflow-hidden"

@@ -1,0 +1,7 @@
+/*
+ * 워크스페이스 내부 글자 크기 하한(14px)을 보장한다.
+ * data-text-floor-exempt가 붙은 요소의 하위는 자체 타이포그래피를 그대로 쓴다.
+ */
+.textFloor *:not([data-text-floor-exempt] *) {
+  font-size: max(14px, 1em);
+}
