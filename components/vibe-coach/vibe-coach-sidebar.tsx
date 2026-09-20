@@ -26,14 +26,14 @@ export function VibeCoachSidebar({
               key={problem.id}
               href={vibeCoachProblemHref(audienceSlug, problem)}
               aria-current={active ? "page" : undefined}
-              className={`flex min-h-10 items-start gap-2 px-3 py-2 text-[12.5px] leading-5 transition-colors ${
+              className={`flex min-h-11 items-start gap-2 px-3 py-2 text-sm leading-5 transition-colors ${
                 active
                   ? "bg-[#e8f3ff] font-semibold text-[#1b64da]"
                   : "text-[#4e5968] hover:bg-[#f2f4f6] hover:text-[#202020]"
               }`}
             >
               <span className="w-6 shrink-0 text-right tabular-nums">{problem.displayOrder}.</span>
-              <span>{problem.title}</span>
+              <span className="min-w-0 break-words">{problem.title}</span>
             </Link>
           );
         })}

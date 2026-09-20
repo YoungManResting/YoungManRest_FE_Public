@@ -1,0 +1,51 @@
+.workspace {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+  min-width: 0;
+  overflow: hidden;
+  background: white;
+}
+.panels { display: flex; flex: 1; min-height: 0; min-width: 0; }
+.sidebar, .problem, .coach { min-height: 0; min-width: 0; overflow: hidden; }
+.sidebar { flex: 0 0 var(--sidebar-width); }
+.problem { flex: 1; }
+.coach { flex: 0 0 var(--coach-width); }
+.sidebarSeparator, .coachSeparator {
+  width: 8px;
+  flex-shrink: 0;
+  cursor: col-resize;
+  background: #f2f4f6;
+  touch-action: none;
+  user-select: none;
+}
+.sidebarSeparator:hover, .coachSeparator:hover,
+.sidebarSeparator:focus-visible, .coachSeparator:focus-visible { background: #dbeafe; }
+.drawer {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  max-width: none;
+  height: 100dvh;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  overflow: hidden;
+  background: transparent;
+  color: #333d4b;
+}
+.drawer::backdrop { background: rgb(0 0 0 / 35%); }
+@media (width < 1280px) {
+  .workspace [id="vibe-sidebar"], .sidebarSeparator { display: none; }
+}
+@media (width < 1024px) {
+  .coachSeparator,
+  .workspace[data-view="problem"] [id="vibe-coach"],
+  .workspace[data-view="coach"] [id="vibe-problem"] { display: none; }
+}
+
+@media (width < 1024px) {
+  .coach { flex: 1; }
+}

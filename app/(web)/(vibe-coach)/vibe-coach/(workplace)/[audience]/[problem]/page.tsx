@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 
-import { StudyShell } from "@/components/study/study-shell";
+import { VibeCoachWorkspace } from "@/components/vibe-coach/vibe-coach-workspace";
 import { VibeCoachAgentPanel } from "@/components/vibe-coach/vibe-coach-agent-panel";
 import { VibeCoachProblem } from "@/components/vibe-coach/vibe-coach-problem";
 import { VibeCoachSidebar } from "@/components/vibe-coach/vibe-coach-sidebar";
@@ -50,7 +50,8 @@ export default async function VibeCoachProblemPage({
   if (data.requestedSlug !== data.problem.slug) redirect(canonical);
 
   return (
-    <StudyShell
+    <VibeCoachWorkspace
+      key={data.problem.id}
       sidebar={
         <VibeCoachSidebar
           audienceSlug={data.list.audienceSlug}
@@ -58,17 +59,9 @@ export default async function VibeCoachProblemPage({
           problems={data.list.problems}
         />
       }
-      rightSidebar={<VibeCoachAgentPanel key={data.problem.id} problemId={data.problem.id} />}
-      rightSidebarDefaultSize={400}
+      coach={<VibeCoachAgentPanel key={data.problem.id} problemId={data.problem.id} />}
     >
-      <div className="flex size-full min-h-0 flex-col">
-        <div className="min-h-0 flex-1">
-          <VibeCoachProblem problem={data.problem} />
-        </div>
-        <div className="h-[42%] min-h-64 shrink-0 border-t border-[#e4e5e6] bg-white md:hidden">
-          <VibeCoachAgentPanel problemId={data.problem.id} />
-        </div>
-      </div>
-    </StudyShell>
+      <VibeCoachProblem problem={data.problem} />
+    </VibeCoachWorkspace>
   );
 }

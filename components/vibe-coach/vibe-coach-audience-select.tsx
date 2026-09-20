@@ -45,10 +45,10 @@ export function VibeCoachAudienceSelect({
                 className="absolute inset-x-0 bottom-0 h-24 bg-gradient-to-t from-[rgba(12,17,27,0.82)] via-[rgba(12,17,27,0.36)] to-transparent"
               />
               <div className="relative flex min-w-0 items-center justify-between gap-2 px-3 pb-3 sm:px-4 sm:pb-4">
-                <span className="min-w-0 text-[20px] leading-[1.25] font-semibold tracking-[-0.03em] text-white sm:text-[24px] lg:text-[22px]">
+                <span className="min-w-0 text-base leading-[1.25] font-semibold tracking-[-0.03em] text-white sm:text-[24px] lg:text-[22px]">
                   {audience.name}
                 </span>
-                <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-white/18 text-white transition-colors duration-200 group-hover:bg-white group-hover:text-[#0063c1] sm:size-12 lg:size-11">
+                <span className="hidden size-10 shrink-0 items-center justify-center rounded-full bg-white/18 text-white transition-colors duration-200 group-hover:bg-white group-hover:text-[#0063c1] sm:flex sm:size-12 lg:size-11">
                   <ArrowRight className="size-5 sm:size-6" aria-hidden />
                 </span>
               </div>
