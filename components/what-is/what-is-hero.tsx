@@ -17,9 +17,8 @@ export function WhatIsHero({ href, locale = "ko" }: { href?: string; locale?: Wh
         alt=""
         aria-hidden="true"
         fill
-        preload
-        placeholder="blur"
-        sizes="100vw"
+        loading="eager"
+        unoptimized
         className="-z-20 object-cover object-center"
       />
       <div aria-hidden="true" className="absolute inset-0 -z-10 bg-white/20" />

@@ -5,6 +5,7 @@ import { WHAT_IS_LOCALES } from "@/lib/what-is/locales";
 const SITEMAP_PATHS = [
   "/sitemaps/sitemap-landing.xml",
   "/sitemaps/sitemap-ai-competency.xml",
+  "/sitemaps/sitemap-vibe-coach.xml",
   "/sitemaps/sitemap-study.xml",
   "/sitemaps/sitemap-community.xml",
   ...Object.keys(WHAT_IS_LOCALES).map(locale => `/sitemaps/sitemap-what-is-${locale}.xml`),

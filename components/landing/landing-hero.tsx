@@ -25,9 +25,8 @@ export function LandingHero({
         alt=""
         aria-hidden="true"
         fill
-        preload
-        placeholder="blur"
-        sizes="100vw"
+        loading="eager"
+        unoptimized
         className="-z-20 object-cover object-center"
       />
       <div

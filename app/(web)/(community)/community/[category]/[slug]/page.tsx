@@ -18,6 +18,8 @@ import {
 import { getSessionUser } from "@/lib/session";
 import { SITE_ORIGIN } from "@/lib/site";
 
+const IT_ISSUE_AUTHOR_GITHUB_URL = "https://github.com/jihyukboin";
+
 export async function generateMetadata({
   params,
 }: {
@@ -86,7 +88,11 @@ export default async function CommunityDetailPage({
             "@type": "DiscussionForumPosting",
             headline: post.title,
             datePublished: post.createdAt,
-            author: { "@type": "Person", name: authorName },
+            author: {
+              "@type": "Person",
+              name: authorName,
+              ...(post.boardSlug === "it" ? { url: IT_ISSUE_AUTHOR_GITHUB_URL } : {}),
+            },
             commentCount: post.commentCount,
             keywords,
             url: canonicalUrl,

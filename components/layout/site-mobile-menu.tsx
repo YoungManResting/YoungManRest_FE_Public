@@ -19,11 +19,13 @@ export function SiteMobileMenu({
   dark,
   loggedIn,
   navigationItems,
+  navigationTextSize = "sm",
   serviceIcon = false,
 }: {
   dark: boolean;
   loggedIn: boolean;
   navigationItems: MenuItem[];
+  navigationTextSize?: "sm" | "base";
   serviceIcon?: boolean;
 }) {
   const pathname = usePathname();
@@ -154,7 +156,7 @@ export function SiteMobileMenu({
                     key={item.href}
                     href={item.href}
                     onClick={closeMenu}
-                    className={`flex w-full items-center border-b py-3.5 text-left text-[15px] font-semibold leading-5 no-underline transition-colors focus-visible:outline-none ${linkClassName}`}
+                    className={`flex w-full items-center border-b py-3.5 text-left ${navigationTextSize === "base" ? "text-base" : "text-[15px]"} font-semibold leading-5 no-underline transition-colors focus-visible:outline-none ${linkClassName}`}
                   >
                     {item.label}
                   </Link>
