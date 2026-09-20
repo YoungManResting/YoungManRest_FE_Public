@@ -16,7 +16,7 @@ export function vibeCoachProblemHref(
   audienceSlug: string,
   problem: Pick<VibeCoachProblemSummary, "id" | "slug">,
 ) {
-  return `/vibe-coach/${encodeURIComponent(audienceSlug)}/${encodeURIComponent(`${problem.slug}-${problem.id}`)}`;
+  return `${vibeCoachAudienceHref(audienceSlug)}/${encodeURIComponent(`${problem.slug}-${problem.id}`)}`;
 }
 
 export function parseProblemPath(value: string): { id: number; slug: string } | null {

@@ -10,7 +10,10 @@ import { sendVibeCoachMessage } from "@/lib/vibe-coach/api";
 const MIN_HEIGHT = 48;
 const MAX_HEIGHT = 144;
 
-/** 바이브 코치 우측 패널 하단에 고정되는 채팅 입력 목업. */
+type ChatMessage =
+  | { id: number; role: "user"; text: string }
+  | { id: number; role: "assistant"; text: string; evaluation: string; score: number };
+
 export function VibeCoachChatComposer({ problemId }: { problemId: number }) {
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const messagesEndRef = useRef<HTMLDivElement>(null);
@@ -18,15 +21,7 @@ export function VibeCoachChatComposer({ problemId }: { problemId: number }) {
   const [conversationId, setConversationId] = useState<string | null>(null);
   const [isSending, setIsSending] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [messages, setMessages] = useState<
-    {
-      id: number;
-      role: "user" | "assistant";
-      text: string;
-      evaluation?: string;
-      score?: number;
-    }[]
-  >([]);
+  const [messages, setMessages] = useState<ChatMessage[]>([]);
 
   useLayoutEffect(() => {
     const input = inputRef.current;
@@ -44,14 +39,15 @@ export function VibeCoachChatComposer({ problemId }: { problemId: number }) {
 
   useEffect(() => {
     const latest = messages.at(-1);
-    if (latest?.role !== "assistant" || latest.score === undefined || latest.score < 50) return;
+    if (latest?.role !== "assistant" || latest.score < 50) return;
 
     let cancelled = false;
+    let timer: number | undefined;
     const end = Date.now() + 1800;
     void import("canvas-confetti").then(({ default: confetti }) => {
       if (cancelled) return;
 
-      const timer = window.setInterval(() => {
+      timer = window.setInterval(() => {
         confetti({
           particleCount: 8,
           angle: 60,
@@ -72,6 +68,7 @@ export function VibeCoachChatComposer({ problemId }: { problemId: number }) {
 
     return () => {
       cancelled = true;
+      window.clearInterval(timer);
     };
   }, [messages]);
 
@@ -146,21 +143,17 @@ export function VibeCoachChatComposer({ problemId }: { problemId: number }) {
                     {chat.text}
                   </ReactMarkdown>
                 </div>
-                {chat.evaluation && (
-                  <div className="mt-3 border-t border-[#e5e8eb] pt-3">
-                    <div className="flex items-center justify-between gap-3">
-                      <p className="text-[11px] font-semibold text-[#3182f6]">프롬프트 피드백</p>
-                      {chat.score !== undefined && (
-                        <span className="rounded-full bg-white px-2 py-0.5 text-[11px] font-semibold text-[#3182f6]">
-                          {chat.score}점
-                        </span>
-                      )}
-                    </div>
-                    <p className="mt-1 whitespace-pre-wrap break-words text-[#6b7684]">
-                      {chat.evaluation}
-                    </p>
+                <div className="mt-3 border-t border-[#e5e8eb] pt-3">
+                  <div className="flex items-center justify-between gap-3">
+                    <p className="text-[11px] font-semibold text-[#3182f6]">프롬프트 피드백</p>
+                    <span className="rounded-full bg-white px-2 py-0.5 text-[11px] font-semibold text-[#3182f6]">
+                      {chat.score}점
+                    </span>
                   </div>
-                )}
+                  <p className="mt-1 whitespace-pre-wrap break-words text-[#6b7684]">
+                    {chat.evaluation}
+                  </p>
+                </div>
               </div>
             </div>
           ),
@@ -176,7 +169,7 @@ export function VibeCoachChatComposer({ problemId }: { problemId: number }) {
           <textarea
             ref={inputRef}
             aria-label="바이브 코치 채팅 메시지 입력"
-            placeholder="프롬포트를 입력해보세요"
+            placeholder="프롬프트를 입력해보세요"
             rows={1}
             value={message}
             onChange={(event) => setMessage(event.target.value)}
