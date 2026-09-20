@@ -10,7 +10,7 @@ export function VibeCoachSidebar({
   problems,
 }: {
   audienceSlug: string;
-  activeProblemId: number;
+  activeProblemId: number | null;
   problems: VibeCoachProblemSummary[];
 }) {
   return (

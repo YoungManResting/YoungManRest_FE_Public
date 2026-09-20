@@ -1,7 +1,25 @@
-import { notFound, redirect } from "next/navigation";
+import type { Metadata } from "next";
+import { notFound } from "next/navigation";
 
+import { StudyShell } from "@/components/study/study-shell";
+import { VibeCoachSidebar } from "@/components/vibe-coach/vibe-coach-sidebar";
 import { getVibeCoachProblems } from "@/lib/vibe-coach/server-api";
-import { decodeVibeCoachSegment, vibeCoachProblemHref } from "@/lib/vibe-coach/urls";
+import { decodeVibeCoachSegment } from "@/lib/vibe-coach/urls";
+
+export async function generateMetadata({
+  params,
+}: PageProps<"/vibe-coach/[audience]">): Promise<Metadata> {
+  const { audience } = await params;
+  const audienceSlug = decodeVibeCoachSegment(audience);
+  if (!audienceSlug) return {};
+
+  const result = await getVibeCoachProblems(audienceSlug);
+  if (!result) return {};
+
+  return {
+    title: `바이브코치 - ${result.audienceName} - 쉬었음.com`,
+  };
+}
 
 export default async function VibeCoachAudiencePage({
   params,
@@ -10,7 +28,23 @@ export default async function VibeCoachAudiencePage({
   const audienceSlug = decodeVibeCoachSegment(audience);
   if (!audienceSlug) notFound();
   const result = await getVibeCoachProblems(audienceSlug);
-  const firstProblem = result?.problems[0];
-  if (!result || !firstProblem) notFound();
-  redirect(vibeCoachProblemHref(result.audienceSlug, firstProblem));
+  if (!result) notFound();
+
+  return (
+    <StudyShell
+      sidebar={
+        <VibeCoachSidebar
+          audienceSlug={result.audienceSlug}
+          activeProblemId={null}
+          problems={result.problems}
+        />
+      }
+    >
+      <div className="size-full px-5 py-8 sm:px-12 sm:py-12">
+        <h1 className="m-0 text-3xl font-bold tracking-[-0.03em] text-[#1a1f29]">
+          {result.audienceName} 바이브코치
+        </h1>
+      </div>
+    </StudyShell>
+  );
 }

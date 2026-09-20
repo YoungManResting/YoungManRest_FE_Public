@@ -1,5 +1,10 @@
 export type VibeCoachConstraintValue = string | number | boolean | string[];
 
+export type VibeCoachAudience = {
+  name: string;
+  slug: string;
+};
+
 export type VibeCoachConstraint = {
   key: string;
   value: VibeCoachConstraintValue;

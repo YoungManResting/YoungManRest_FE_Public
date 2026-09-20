@@ -1,4 +1,5 @@
 import type {
+  VibeCoachAudience,
   VibeCoachProblemListResponse,
   VibeCoachProblemResponse,
 } from "@/lib/vibe-coach/types";
@@ -15,6 +16,10 @@ async function get<T>(path: string): Promise<T | null> {
     if (error instanceof Error && error.message.startsWith("Vibe Coach API failed")) throw error;
     throw new Error("Vibe Coach API에 연결할 수 없습니다.", { cause: error });
   }
+}
+
+export function getVibeCoachAudiences() {
+  return get<VibeCoachAudience[]>("/api/vibe-coach/audiences");
 }
 
 export function getVibeCoachProblems(audienceSlug: string) {
