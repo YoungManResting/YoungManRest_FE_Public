@@ -15,6 +15,7 @@ type MenuItem = {
 const MENUS: MenuItem[] = [
   { label: "스터디", href: "/study" },
   { label: "AI 역량검사", href: "/ai-%EC%97%AD%EB%9F%89%EA%B2%80%EC%82%AC" },
+  { label: "바이브코치", href: "/vibe-coach" },
   { label: "커뮤니티", href: "/community" },
   { label: "What Is", href: "/what-is" },
   { label: "Todo", href: "/todolist" },
@@ -24,16 +25,32 @@ const MENUS: MenuItem[] = [
 export function SiteBrand({
   dark = false,
   href = "/",
+  title,
 }: {
   dark?: boolean;
   href?: string | null;
+  title?: string;
 }) {
   const className = `inline-flex min-h-9 w-full items-center gap-2 no-underline transition-colors focus-visible:outline-none ${
     dark
       ? "text-code-fg hover:text-code-fg focus-visible:text-code-fg"
       : "text-[rgba(26,31,41,0.89)] hover:text-[rgba(26,31,41,0.89)] focus-visible:text-[rgba(26,31,41,0.89)]"
   }`;
-  const brand = (
+  const brand = title ? (
+    <>
+      <Image
+        src="/images/brand/rested-header-logo.svg"
+        alt=""
+        aria-hidden="true"
+        width={32}
+        height={32}
+        className="block h-[18px] w-auto shrink-0"
+      />
+      <span className="min-w-0 text-lg font-bold leading-none tracking-normal">
+        {title}
+      </span>
+    </>
+  ) : (
     <>
       <Image
         src="/images/brand/rested-header-logo.svg"
@@ -55,11 +72,17 @@ export function SiteBrand({
   );
 
   return (
-    <div className="mr-auto inline-flex min-w-0 items-center min-[840px]:mr-0 min-[840px]:w-28 min-[840px]:min-w-28">
+    <div
+      className={
+        title
+          ? "mr-auto inline-flex min-w-0 flex-1 items-center min-[840px]:mr-0 min-[840px]:flex-none"
+          : "mr-auto inline-flex min-w-0 items-center min-[840px]:mr-0 min-[840px]:w-28 min-[840px]:min-w-28"
+      }
+    >
       {href ? (
         <Link
           href={href}
-          aria-label="쉬었음.com 홈으로 이동"
+          aria-label={`${title ?? "쉬었음.com"} 홈으로 이동`}
           className={className}
         >
           {brand}
@@ -111,6 +134,8 @@ function SiteHeaderContent({
   showNavigation,
   adminNavigationOnly,
   navigationItems,
+  navigationTextSize,
+  navigationAlignment,
   rightAction,
   dark,
   hasLeftAction,
@@ -119,6 +144,8 @@ function SiteHeaderContent({
   showNavigation: boolean;
   adminNavigationOnly: boolean;
   navigationItems?: MenuItem[];
+  navigationTextSize: "sm" | "base";
+  navigationAlignment: "start" | "center";
   rightAction?: ReactNode;
   dark: boolean;
   hasLeftAction: boolean;
@@ -135,17 +162,19 @@ function SiteHeaderContent({
 
   return (
     <>
-      <div className="hidden min-w-0 items-center justify-start min-[840px]:inline-flex min-[840px]:w-full">
+      <div
+        className={`hidden min-w-0 items-center ${navigationAlignment === "center" ? "justify-center" : "justify-start"} min-[840px]:inline-flex min-[840px]:w-full`}
+      >
         {showNavigation && (
           <nav
             aria-label="메뉴 바"
-            className="flex min-w-0 flex-nowrap items-center justify-start gap-0.5 overflow-visible whitespace-nowrap"
+            className={`flex min-w-0 flex-nowrap items-center ${navigationAlignment === "center" ? "justify-center" : "justify-start"} gap-0.5 overflow-visible whitespace-nowrap`}
           >
             {menus.map((item) => (
               <Link
                 key={item.label}
                 href={item.href}
-                className={`relative inline-flex min-h-9 min-w-9 shrink-0 items-center justify-center overflow-visible whitespace-nowrap rounded-lg border-0 bg-transparent px-3 py-2 text-sm font-medium leading-5 no-underline transition-colors focus-visible:outline-none ${
+                className={`relative inline-flex min-h-9 min-w-9 shrink-0 items-center justify-center overflow-visible whitespace-nowrap rounded-lg border-0 bg-transparent px-3 py-2 ${navigationTextSize === "base" ? "text-base" : "text-sm"} font-medium leading-5 no-underline transition-colors focus-visible:outline-none ${
                   dark
                     ? "text-white/62 hover:text-white focus-visible:text-white"
                     : "text-[#23242a] hover:text-[#23242a] focus-visible:text-[#23242a]"
@@ -169,6 +198,7 @@ function SiteHeaderContent({
           dark={dark}
           loggedIn={loggedIn}
           navigationItems={menus}
+          navigationTextSize={navigationTextSize}
         />
       )}
     </>
@@ -180,7 +210,10 @@ export async function SiteHeader({
   showNavigation = true,
   adminNavigationOnly = false,
   brandHref = "/",
+  brandTitle,
   navigationItems,
+  navigationTextSize = "sm",
+  navigationAlignment = "start",
   rightAction,
   dark = false,
   transparent = false,
@@ -190,7 +223,10 @@ export async function SiteHeader({
   showNavigation?: boolean;
   adminNavigationOnly?: boolean;
   brandHref?: string | null;
+  brandTitle?: string;
   navigationItems?: MenuItem[];
+  navigationTextSize?: "sm" | "base";
+  navigationAlignment?: "start" | "center";
   rightAction?: ReactNode;
   dark?: boolean;
   transparent?: boolean;
@@ -210,7 +246,7 @@ export async function SiteHeader({
     >
       <div className="relative box-border flex min-h-[50px] w-full items-center justify-between px-4 min-[840px]:grid min-[840px]:grid-cols-[auto_minmax(0,1fr)_auto_auto]">
       {leftAction && <div className="mr-2 flex shrink-0 md:hidden">{leftAction}</div>}
-      <SiteBrand dark={dark} href={brandHref} />
+      <SiteBrand dark={dark} href={brandHref} title={brandTitle} />
 
         {!minimal && (
           <SiteHeaderContent
@@ -218,6 +254,8 @@ export async function SiteHeader({
             showNavigation={showNavigation}
             adminNavigationOnly={adminNavigationOnly}
             navigationItems={navigationItems}
+            navigationTextSize={navigationTextSize}
+            navigationAlignment={navigationAlignment}
             rightAction={rightAction}
             dark={dark}
             hasLeftAction={Boolean(leftAction)}

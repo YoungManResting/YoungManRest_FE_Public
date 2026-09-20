@@ -18,6 +18,7 @@ const SECTIONS: FooterSection[] = [
     title: "서비스",
     links: [
       { label: "스터디", href: "/study" },
+      { label: "바이브코치", href: "/vibe-coach" },
       { label: "AI 역량검사", href: "/ai-%EC%97%AD%EB%9F%89%EA%B2%80%EC%82%AC" },
       { label: "Todo", href: "/todolist" },
       { label: "만다라트", href: "/mandalart" },
@@ -38,6 +39,11 @@ const SECTIONS: FooterSection[] = [
       {
         label: "김원석",
         href: "https://github.com/dnjstjt1297",
+        external: true,
+      },
+      {
+        label: "박미르",
+        href: "https://github.com/NIGHTPURI",
         external: true,
       },
       {

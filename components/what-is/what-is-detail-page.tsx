@@ -24,6 +24,8 @@ import { SITE_ORIGIN } from "@/lib/site";
 
 const SOCIAL_IMAGE = "/images/brand/rested-social-card.png";
 const PUBLISHER_NAME = "쉬었음.com";
+const AUTHOR_NAME = "jihyukboin";
+const AUTHOR_GITHUB_URL = "https://github.com/jihyukboin";
 
 export async function generateMetadata({
   params,
@@ -43,8 +45,8 @@ export async function generateMetadata({
     title: `${article.metaTitle} - 쉬었음.com`,
     description: article.metaDescription,
     keywords: article.primaryKeywords,
-    authors: [{ name: PUBLISHER_NAME, url: SITE_ORIGIN }],
-    creator: PUBLISHER_NAME,
+    authors: [{ name: AUTHOR_NAME, url: AUTHOR_GITHUB_URL }],
+    creator: AUTHOR_NAME,
     publisher: PUBLISHER_NAME,
     alternates: { canonical: `${SITE_ORIGIN}${whatIsHref(locale, article.slug)}`, languages },
     openGraph: {
@@ -88,7 +90,7 @@ export default async function WhatIsDetailPage({
       description: article.metaDescription, datePublished: article.publishedAt,
       dateModified: article.updatedAt, mainEntityOfPage: url, inLanguage: WHAT_IS_LOCALES[locale].tag,
       image: `${SITE_ORIGIN}${SOCIAL_IMAGE}`, isAccessibleForFree: true,
-      author: { "@type": "Organization", name: PUBLISHER_NAME, url: SITE_ORIGIN },
+      author: { "@type": "Person", name: AUTHOR_NAME, url: AUTHOR_GITHUB_URL },
       publisher: { "@type": "Organization", name: PUBLISHER_NAME, url: SITE_ORIGIN } },
     { "@context": "https://schema.org", "@type": "BreadcrumbList", itemListElement: [
       { "@type": "ListItem", position: 1, name: copy.home, item: SITE_ORIGIN },
@@ -114,6 +116,8 @@ export default async function WhatIsDetailPage({
         tableOfContents={tableOfContents}
         updatedAt={article.updatedAt}
         locale={locale}
+        authorName={AUTHOR_NAME}
+        authorUrl={AUTHOR_GITHUB_URL}
       />
       {article.faqs.length > 0 && (
         <section className="space-y-5 pb-12 text-[#333d4b]" aria-label={copy.faq}>

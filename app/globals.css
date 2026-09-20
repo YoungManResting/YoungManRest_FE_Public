@@ -59,7 +59,7 @@
     scrollbar-width: thin;
   }
 
-  html:has([data-study-workspace]) {
+  html:has([data-viewport-workspace]) {
     scrollbar-gutter: auto;
   }
 

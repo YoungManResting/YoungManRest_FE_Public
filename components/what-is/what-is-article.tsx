@@ -28,12 +28,16 @@ export function WhatIsArticle({
   tableOfContents,
   updatedAt,
   locale = "ko",
+  authorName,
+  authorUrl,
 }: {
   markdown: string;
   publishedAt: string;
   tableOfContents: WhatIsTableOfContentsItem[];
   updatedAt: string;
   locale?: WhatIsLocale;
+  authorName: string;
+  authorUrl: string;
 }) {
   const copy = WHAT_IS_COPY[locale];
   const h2Items = tableOfContents.filter((item) => item.level === 2);
@@ -57,7 +61,7 @@ export function WhatIsArticle({
                 aria-label={copy.articleInfo}
                 className="mb-8 flex flex-wrap items-center gap-x-3 gap-y-1 border-b border-[#e5e8eb] pb-5 text-sm text-[#6b7684]"
               >
-                <span>{copy.author} <strong className="font-semibold text-[#4e5968]">쉬었음.com</strong></span>
+                <span>{copy.author} <a className="font-semibold text-[#4e5968] hover:underline" href={authorUrl} rel="noreferrer" target="_blank">{authorName}</a></span>
                 <span aria-hidden="true">·</span>
                 <time dateTime={publishedAt}>{copy.published} {publishedDate}</time>
                 {updatedDate !== publishedDate && (
