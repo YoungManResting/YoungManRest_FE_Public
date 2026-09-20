@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 
-import { StudyShell } from "@/components/study/study-shell";
+import { VibeCoachWorkspace } from "@/components/vibe-coach/vibe-coach-workspace";
 import { VibeCoachAudienceLanding } from "@/components/vibe-coach/vibe-coach-audience-landing";
 import { VibeCoachSidebar } from "@/components/vibe-coach/vibe-coach-sidebar";
 import { getVibeCoachProblems } from "@/lib/vibe-coach/server-api";
@@ -32,7 +32,7 @@ export default async function VibeCoachAudiencePage({
   if (!result) notFound();
 
   return (
-    <StudyShell
+    <VibeCoachWorkspace key={audienceSlug}
       sidebar={
         <VibeCoachSidebar
           audienceSlug={result.audienceSlug}
@@ -46,6 +46,6 @@ export default async function VibeCoachAudiencePage({
         audienceSlug={result.audienceSlug}
         problems={result.problems}
       />
-    </StudyShell>
+    </VibeCoachWorkspace>
   );
 }
