@@ -108,7 +108,7 @@ export function VibeCoachChatComposer({ problemId }: { problemId: number }) {
         {messages.map((chat) =>
           chat.role === "user" ? (
             <div key={chat.id} className="flex justify-end">
-              <p className="max-w-[85%] whitespace-pre-wrap break-words rounded-2xl rounded-br-md bg-[#3182f6] px-3 py-2 text-[13px] leading-5 text-white">
+              <p className="max-w-[85%] whitespace-pre-wrap break-words rounded-2xl rounded-br-md bg-[#3182f6] px-3 py-2 text-[15px] leading-6 text-white">
                 {chat.text}
               </p>
             </div>
@@ -123,7 +123,7 @@ export function VibeCoachChatComposer({ problemId }: { problemId: number }) {
                   className="size-4"
                 />
               </span>
-              <div className="max-w-[85%] rounded-2xl rounded-tl-md bg-[#f2f4f6] px-3 py-2 text-[13px] leading-5 text-[#4e5968]">
+              <div className="min-w-0 max-w-[85%] rounded-2xl rounded-tl-md bg-[#f2f4f6] px-3 py-2 text-[15px] leading-6 text-[#4e5968]">
                 <div className="break-words [&_code]:rounded [&_code]:bg-white [&_code]:px-1 [&_code]:font-mono [&_code]:text-[12px] [&_h1]:mb-2 [&_h1]:text-[16px] [&_h1]:font-semibold [&_h2]:mb-1.5 [&_h2]:text-[14px] [&_h2]:font-semibold [&_h3]:mb-1 [&_h3]:text-[13px] [&_h3]:font-semibold [&_li]:ml-4 [&_ol]:my-2 [&_ol]:list-decimal [&_ol]:space-y-1 [&_p+p]:mt-3 [&_pre]:my-2 [&_pre]:overflow-x-auto [&_pre]:rounded [&_pre]:bg-white [&_pre]:p-2 [&_pre_code]:bg-transparent [&_pre_code]:p-0 [&_ul]:my-2 [&_ul]:list-disc [&_ul]:space-y-1">
                   <ReactMarkdown
                     remarkPlugins={[remarkGfm]}
@@ -164,7 +164,7 @@ export function VibeCoachChatComposer({ problemId }: { problemId: number }) {
         <div ref={messagesEndRef} />
       </div>
 
-      <footer className="shrink-0 border-t border-[#e4e5e6] bg-white px-3 pb-3 pt-4">
+      <footer className="shrink-0 border-t border-[#e4e5e6] bg-white px-3 pt-4" style={{ paddingBottom: "max(0.75rem, env(safe-area-inset-bottom))" }}>
         <div className="relative">
           <textarea
             ref={inputRef}
@@ -178,7 +178,7 @@ export function VibeCoachChatComposer({ problemId }: { problemId: number }) {
               event.preventDefault();
               void sendMessage();
             }}
-            className="block min-h-12 max-h-36 w-full resize-none rounded-[26px] border border-[#0063c1]/80 bg-white px-4 py-3 pr-[52px] text-[13px] leading-5 text-[#202020] shadow-[inset_0_1px_3px_rgba(0,0,0,0.08),0_0_12px_rgba(0,99,193,0.2)] outline-none placeholder:text-[#999999] focus:border-[#0063c1] focus:shadow-[inset_0_1px_3px_rgba(0,0,0,0.08),0_0_16px_rgba(0,99,193,0.3)]"
+            className="block min-h-12 max-h-36 w-full resize-none rounded-[26px] border border-[#0063c1]/80 bg-white px-4 py-3 pr-[52px] text-base leading-6 text-[#202020] shadow-[inset_0_1px_3px_rgba(0,0,0,0.08),0_0_12px_rgba(0,99,193,0.2)] outline-none placeholder:text-[#999999] focus:border-[#0063c1] focus:shadow-[inset_0_1px_3px_rgba(0,0,0,0.08),0_0_16px_rgba(0,99,193,0.3)]"
           />
           <button
             type="button"
